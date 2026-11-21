@@ -1,6 +1,6 @@
 # Completion plan for the 41 missing NeetCode problems
 
-Created: 2026-11-21. Status: All seven batches are complete locally. Public publishing is pending.
+Created: 2026-11-21. Status: All seven batches are complete and published to https://dsa-demystified.vercel.app/ on 2026-11-21 (deployment `dpl_jiUr2wWjMtXBMsGHKz9FtG6d9pND`, with next 16.4.6).
 
 ## Goal and baseline
 
@@ -252,4 +252,4 @@ Two deliberate differences from Batches 2-6: the Edit Distance and Regular Expre
 
 Website results: the catalog has 150/150 problems with material, 0 planned problems, 49/55 written patterns, 108 NeetCode versions, 75 Blind 75 memberships, and 21 Foundations topics. All seven Batch 7 problems have non-null `notebook`, `interactive`, and `explanation` paths. All four patterns have `source` and `interactive`. `neetcode_150/README.md` was regenerated with `pattern_plan.py index` and reports 108/150 native problems and 36/55 fully populated native pattern folders. `prepare:content`, `check:content`, `typecheck`, and `check:links` pass, with 276 website HTML pages and 9,508 local links/assets.
 
-`npm run build` compiled and exported all 276 pages, then exited 1. The known Next.js security warning for `next@16.4.2` is now a fatal `SecurityFatalError`. Every page in `out/` was rewritten by this run, and the link check passed against it. Dependencies were not changed. Before public publishing, upgrade Next.js and rerun the build.
+`npm run build` compiled and exported all 276 pages, then exited 1. The known Next.js security warning for `next@16.4.2` is now a fatal `SecurityFatalError`. Every page in `out/` was rewritten by this run, and the link check passed against it. Next.js was then upgraded to 16.4.6, which clears the advisories. `npm audit` reports 0 vulnerabilities and all five site checks pass, including `build`. The release was deployed manually from `site/out` and verified on the public domain.
