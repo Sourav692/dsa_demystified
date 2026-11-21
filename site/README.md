@@ -22,7 +22,7 @@ npm run build
 npm run preview
 ```
 
-Stop the existing preview before starting another server on port 3000. `out/` is the generated static website; no application server or database is required to host it. Deployment and a public domain have not been configured.
+Stop the existing preview before starting another server on port 3000. `out/` is the generated static website; no application server or database is required to host it. The public site is https://dsa-demystified.vercel.app/, deployed manually from `out/` (no Git auto-deploy).
 
 ## Website sections
 
@@ -42,7 +42,7 @@ Stop the existing preview before starting another server on port 3000. `out/` is
 | `/saved/`                  | Bookmarks across all sections and local progress reset controls.                                                                  |
 | `/search/`                 | Full search results, including shareable queries.                                                                                 |
 
-At the current source snapshot, all 75 Blind 75 notebooks and 67 native NeetCode notebooks exist. There are 109 unique problems with local material and 41 with material still planned. Twenty-seven of the 55 patterns have written explainers. These figures are generated from the files, not hardcoded into the interface. A NeetCode catalog entry may use shared Blind 75 material even before its native NeetCode version is written.
+At the current source snapshot, all 75 Blind 75 notebooks and 108 native NeetCode notebooks exist. All 150 unique problems have local material. Forty-nine of the 55 patterns have written explainers. These figures are generated from the files, not hardcoded into the interface. A NeetCode catalog entry may use shared Blind 75 material even before its native NeetCode version is written.
 
 ## Content pipeline
 

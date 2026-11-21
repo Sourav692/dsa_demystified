@@ -171,10 +171,21 @@ assert.equal(
   library.problems.find((p) => p.slug === "two-sum").variants.length,
   2,
 );
-assert.equal(
-  library.problems.find((p) => p.slug === "add-two-numbers").variants.length,
-  0,
-);
+const addTwoNumbers = library.problems.find((p) => p.slug === "add-two-numbers");
+assert.equal(addTwoNumbers.variants.length, 1);
+assert.equal(addTwoNumbers.variants[0].track, "neetcode-150");
+for (const field of ["notebook", "interactive", "explanation"])
+  assert.ok(addTwoNumbers.variants[0][field], `Add Two Numbers lacks ${field}`);
+const searchEntries = JSON.parse(await readFile("generated/search.json", "utf8"));
+for (const problem of library.problems) {
+  const entry = searchEntries.find((item) => item.href === `/problems/${problem.slug}/`);
+  assert.ok(entry, `Search entry missing for ${problem.slug}`);
+  assert.equal(
+    entry.description.includes("Study material planned"),
+    problem.variants.length === 0,
+    `Search availability is stale for ${problem.slug}`,
+  );
+}
 assert.equal(
   library.problems.find((p) => p.slug === "maximum-depth-of-binary-tree")
     .topics["blind-75"],
