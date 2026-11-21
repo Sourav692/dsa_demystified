@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Step through Plus One with a copied digit list or an in-place carry scan. Explore trailing nines, overflow, and zero.">
+<title>66. Plus One | Interactive walkthrough</title>
+<style>
+/* Hallmark · v2.0.0 · shape: app screen · genre: modern-minimal · theme: existing DSA website · signature: carry moving through the digit list · posture: restrained */
+/* Hallmark · pre-emit critique: P4 H4 E4 S5 R4 V3 · weakest: V, preserve familiar lesson controls and make the carry state the teaching focus */
+:root {
+  --bg: #f8f9fb; --surface: #fefeff; --surface-2: #f0f3f8;
+  --ink: #192331; --muted: #536174; --line: #c8d0dd;
+  --blue: #345fe5; --blue-soft: #edf2ff; --green: #246d4e; --green-soft: #eaf6ee;
+  --control-border: #748197; --accent-ink: #fefeff; --color-accent-ink: #fefeff;
+  --font-body: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-code: ui-monospace, "SFMono-Regular", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #11161f; --surface: #171e29; --surface-2: #202a39;
+    --ink: #edf1f8; --muted: #b0bdcf; --line: #46536a;
+    --blue: #a2baff; --blue-soft: #202e4c; --green: #8cd4ac; --green-soft: #1c352b;
+    --control-border: #8596af; --accent-ink: #11161f; --color-accent-ink: #11161f;
+    color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+html { scroll-padding-top: 1rem; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 400 16px/1.6 var(--font-body); font-synthesis: none; }
+main, footer { width: min(100% - 2rem, 56rem); margin-inline: auto; }
+header { padding-block: 1.5rem 1rem; }
+nav { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; font-size: .875rem; }
+a { color: var(--blue); text-underline-offset: .2em; }
+a:hover { text-decoration-thickness: 2px; }
+h1, h2 { overflow-wrap: break-word; min-width: 0; line-height: 1.2; text-wrap: balance; font-weight: 700; }
+h1 { font-size: 2rem; margin-block: 1.25rem .5rem; }
+h2 { font-size: 1.5rem; margin-block: 0 .75rem; }
+p { max-width: 68ch; text-wrap: pretty; margin-block: .75rem; }
+.meta, .source-state, .complexity { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .875rem; }
+section { padding-block: 1.75rem; border-top: 1px solid var(--line); }
+.input-picker { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; margin-top: 1.25rem; }
+label { font-size: .875rem; }
+select, button { font: inherit; font-size: .875rem; min-height: 44px; border: 1px solid var(--control-border); border-radius: 6px; padding: .5rem .75rem; color: var(--ink); background: var(--surface); max-width: 100%; }
+button { white-space: nowrap; cursor: pointer; }
+button:hover, select:hover { border-color: var(--blue); background: var(--blue-soft); }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .5; cursor: not-allowed; background: var(--surface-2); border-style: dashed; transform: none; }
+:where(a, button, select, summary, [tabindex]):focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+figure { margin: 1rem 0; }
+.digits { display: flex; flex-wrap: wrap; gap: .5rem; padding-block: .5rem; min-height: 90px; }
+.digit { min-width: 3.5rem; padding: .5rem .65rem; border: 2px solid var(--line); border-radius: 6px; background: var(--surface); text-align: center; font-size: 1.75rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.digit.current { border-color: var(--blue); background: var(--blue-soft); }
+.digit.answer { border-color: var(--green); background: var(--green-soft); }
+.digit small { display: block; font-size: .75rem; font-weight: 400; color: var(--muted); }
+figcaption { font-size: .875rem; min-height: 2.8em; }
+.state { padding-block: .5rem; color: var(--muted); min-height: 3em; font-size: .875rem; font-variant-numeric: tabular-nums; }
+.controls { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem; }
+.counter { font-size: .875rem; color: var(--muted); font-variant-numeric: tabular-nums; margin-left: .5rem; }
+details { margin-top: 1.25rem; }
+summary { cursor: pointer; font-size: .875rem; padding-block: .5rem; color: var(--blue); }
+summary:hover { text-decoration: underline; }
+pre { overflow-x: auto; background: var(--surface-2); border: 1px solid var(--line); padding: .75rem; font-size: .8rem; line-height: 1.7; }
+code { font-family: var(--font-code); }
+pre code { display: block; min-width: max-content; }
+pre [data-line] { display: inline-block; min-width: 100%; padding-inline: .25rem; }
+pre .current-line { background: var(--blue-soft); outline: 1px solid var(--blue); }
+.table-scroll { overflow-x: auto; margin-top: .75rem; }
+table { font-variant-numeric: tabular-nums; width: 100%; border-collapse: collapse; font-size: .875rem; }
+caption { text-align: left; color: var(--muted); padding-bottom: .5rem; }
+th, td { padding: .6rem; text-align: left; border: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 700; background: var(--surface-2); }
+td code { white-space: nowrap; font-size: .8rem; }
+tr.final { background: var(--green-soft); }
+footer { padding-block: 1rem 2.5rem; color: var(--muted); font-size: .875rem; }
+.demo-result { color: var(--green); font-variant-numeric: tabular-nums; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none; transition: none; scroll-behavior: auto; } button:active { transform: none; } }
+@media (max-width: 480px) { h1 { font-size: 1.75rem; } h2 { font-size: 1.25rem; } .counter { flex-basis: 100%; margin-left: 0; } }
+</style>
+</head>
+<body>
+<main id="main">
+<header>
+<nav aria-label="Lesson links"><a href="../../index.html">NeetCode tracker</a><a href="plus_one.ipynb" download>Download notebook</a><a href="plus_one_explained.md">Written trace</a></nav>
+<h1>66. Plus One</h1>
+<p>Add one to a digit list, carrying left through each nine.</p>
+<p class="meta">Easy / Math &amp; Geometry</p>
+</header>
+<section aria-labelledby="problem-title" data-demo>
+<h2 id="problem-title">The problem in plain words</h2>
+<p>Each box holds one decimal digit. Start at the ones place, as you would when adding on paper.</p>
+<figure aria-label="Addition example"><div class="digits" data-demo-digits><div class="digit">1</div><div class="digit">9</div><div class="digit">9</div></div><figcaption data-demo-caption>199 is represented by [1, 9, 9].</figcaption></figure>
+<div class="controls" role="group" aria-label="Addition demo playback"><button type="button" data-demo-prev disabled>Previous</button><button type="button" data-demo-play>Play</button><button type="button" data-demo-next>Next</button><button type="button" data-demo-reset>Reset</button><output data-demo-counter class="counter" aria-live="polite">Step 0 of 1</output></div>
+<noscript><p>199 + 1 = 200, represented by [2, 0, 0]. The full traces below work without JavaScript.</p></noscript>
+</section>
+<section class="solution" aria-labelledby="copy-title" data-player="copy">
+<h2 id="copy-title">1. Copy and carry</h2>
+<p>Copy the input. At each index, split digit + carry into a stored digit and the next carry. This baseline visits every digit.</p>
+<div class="input-picker"><label for="copy-example">Example</label><select id="copy-example" data-example>
+<option value="0">199: carry through two 9s</option><option value="1">123: no carry</option><option value="2">99: add a digit</option><option value="3">0: start at zero</option><option value="4">999: every digit overflows</option></select></div>
+<p class="source-state" data-original>Input: [1, 9, 9]</p>
+<figure aria-label="Current digit state">
+<div class="digits" data-digits><div class="digit">1<small>Index 0</small></div><div class="digit">9<small>Index 1</small></div><div class="digit">9<small>Index 2</small></div></div>
+<figcaption data-caption>Start with [1, 9, 9].</figcaption>
+</figure>
+<p class="state" data-state>Press Next to inspect the first operation.</p>
+<div class="controls" role="group" aria-label="1. Copy and carry playback">
+<button type="button" data-prev disabled>Previous</button><button type="button" data-play>Play</button><button type="button" data-next>Next</button><button type="button" data-reset>Reset</button>
+<output class="counter" data-counter aria-live="polite">Step 0</output></div>
+<details class="code-details"><summary>Python code from the notebook</summary><pre><code><span data-line="1">def plus_one_copy(digits: list[int]) -&gt; list[int]:</span>
+<span data-line="2">    result = digits.copy()  # Preserve the caller&#x27;s list.</span>
+<span data-line="3">    carry = 1</span>
+<span data-line="4">    for i in range(len(result) - 1, -1, -1):</span>
+<span data-line="5">        total = result[i] + carry</span>
+<span data-line="6">        result[i] = total % 10  # Keep only this place&#x27;s digit.</span>
+<span data-line="7">        carry = total // 10  # Pass the tens place to the left.</span>
+<span data-line="8">    if carry:</span>
+<span data-line="9">        result.insert(0, carry)  # All original digits were 9.</span>
+<span data-line="10">    return result</span>
+</code></pre></details>
+<p class="complexity">Time: O(n) for every input. Extra space: O(n). The input list stays unchanged.</p>
+<details class="trace-details"><summary>Full trace for [1, 9, 9]</summary>
+<div class="table-scroll" tabindex="0" aria-label="Scrollable execution trace"><table class="trace"><caption>Complete execution, including the returned answer.</caption><thead><tr><th scope="col">Step</th><th scope="col">Operation</th><th scope="col">State after operation</th></tr></thead><tbody><tr><td>0</td><td>Start with [1, 9, 9].</td><td><code>i=None; total=None; carry=None; result=None</code></td></tr>
+<tr><td>1</td><td>Copy the input into result.</td><td><code>i=None; total=None; carry=None; result=[1, 9, 9]</code></td></tr>
+<tr><td>2</td><td>Set carry to 1.</td><td><code>i=None; total=None; carry=1; result=[1, 9, 9]</code></td></tr>
+<tr><td>3</td><td>Visit index 2.</td><td><code>i=2; total=None; carry=1; result=[1, 9, 9]</code></td></tr>
+<tr><td>4</td><td>Add the digit and carry: total = 10.</td><td><code>i=2; total=10; carry=1; result=[1, 9, 9]</code></td></tr>
+<tr><td>5</td><td>Store total % 10 = 0 at index 2.</td><td><code>i=2; total=10; carry=1; result=[1, 9, 0]</code></td></tr>
+<tr><td>6</td><td>Pass total // 10 = 1 to the left.</td><td><code>i=2; total=10; carry=1; result=[1, 9, 0]</code></td></tr>
+<tr><td>7</td><td>Visit index 1.</td><td><code>i=1; total=10; carry=1; result=[1, 9, 0]</code></td></tr>
+<tr><td>8</td><td>Add the digit and carry: total = 10.</td><td><code>i=1; total=10; carry=1; result=[1, 9, 0]</code></td></tr>
+<tr><td>9</td><td>Store total % 10 = 0 at index 1.</td><td><code>i=1; total=10; carry=1; result=[1, 0, 0]</code></td></tr>
+<tr><td>10</td><td>Pass total // 10 = 1 to the left.</td><td><code>i=1; total=10; carry=1; result=[1, 0, 0]</code></td></tr>
+<tr><td>11</td><td>Visit index 0.</td><td><code>i=0; total=10; carry=1; result=[1, 0, 0]</code></td></tr>
+<tr><td>12</td><td>Add the digit and carry: total = 2.</td><td><code>i=0; total=2; carry=1; result=[1, 0, 0]</code></td></tr>
+<tr><td>13</td><td>Store total % 10 = 2 at index 0.</td><td><code>i=0; total=2; carry=1; result=[2, 0, 0]</code></td></tr>
+<tr><td>14</td><td>Pass total // 10 = 0 to the left.</td><td><code>i=0; total=2; carry=0; result=[2, 0, 0]</code></td></tr>
+<tr><td>15</td><td>Check whether a carry remains.</td><td><code>i=0; total=2; carry=0; result=[2, 0, 0]</code></td></tr>
+<tr class="final"><td>16</td><td>Return [2, 0, 0].</td><td><code>i=0; total=2; carry=0; result=[2, 0, 0]; output=[2, 0, 0]</code></td></tr></tbody></table></div>
+</details>
+</section><section class="solution" aria-labelledby="optimal-title" data-player="optimal">
+<h2 id="optimal-title">2. Carry until it stops</h2>
+<p>Turn each trailing 9 into 0. Increment the first smaller digit and return. If every digit overflows, allocate a longer answer starting with 1.</p>
+<div class="input-picker"><label for="optimal-example">Example</label><select id="optimal-example" data-example>
+<option value="0">199: carry through two 9s</option><option value="1">123: no carry</option><option value="2">99: add a digit</option><option value="3">0: start at zero</option><option value="4">999: every digit overflows</option></select></div>
+<p class="source-state" data-original>Input: [1, 9, 9]</p>
+<figure aria-label="Current digit state">
+<div class="digits" data-digits><div class="digit">1<small>Index 0</small></div><div class="digit">9<small>Index 1</small></div><div class="digit">9<small>Index 2</small></div></div>
+<figcaption data-caption>Start with [1, 9, 9].</figcaption>
+</figure>
+<p class="state" data-state>Press Next to inspect the first operation.</p>
+<div class="controls" role="group" aria-label="2. Carry until it stops playback">
+<button type="button" data-prev disabled>Previous</button><button type="button" data-play>Play</button><button type="button" data-next>Next</button><button type="button" data-reset>Reset</button>
+<output class="counter" data-counter aria-live="polite">Step 0</output></div>
+<details class="code-details"><summary>Python code from the notebook</summary><pre><code><span data-line="1">def plus_one_optimal(digits: list[int]) -&gt; list[int]:</span>
+<span data-line="2">    for i in range(len(digits) - 1, -1, -1):</span>
+<span data-line="3">        if digits[i] &lt; 9:</span>
+<span data-line="4">            digits[i] += 1</span>
+<span data-line="5">            return digits  # No carry remains, so the prefix stays unchanged.</span>
+<span data-line="6">        digits[i] = 0  # A 9 becomes 0 and carries one to the left.</span>
+<span data-line="7">    return [1] + digits  # All n digits overflowed; allocate the n+1 digit output.</span>
+</code></pre></details>
+<p class="complexity">Time: O(1) best case, O(n) worst case. Auxiliary space: O(1). An all-9s result allocates O(n) output storage.</p>
+<details class="trace-details"><summary>Full trace for [1, 9, 9]</summary>
+<div class="table-scroll" tabindex="0" aria-label="Scrollable execution trace"><table class="trace"><caption>Complete execution, including the returned answer.</caption><thead><tr><th scope="col">Step</th><th scope="col">Operation</th><th scope="col">State after operation</th></tr></thead><tbody><tr><td>0</td><td>Start with [1, 9, 9].</td><td><code>i=None; digits=[1, 9, 9]</code></td></tr>
+<tr><td>1</td><td>Visit index 2.</td><td><code>i=2; digits=[1, 9, 9]</code></td></tr>
+<tr><td>2</td><td>Check 9 &lt; 9: False.</td><td><code>i=2; digits=[1, 9, 9]</code></td></tr>
+<tr><td>3</td><td>Set index 2 to 0; carry one left.</td><td><code>i=2; digits=[1, 9, 0]</code></td></tr>
+<tr><td>4</td><td>Visit index 1.</td><td><code>i=1; digits=[1, 9, 0]</code></td></tr>
+<tr><td>5</td><td>Check 9 &lt; 9: False.</td><td><code>i=1; digits=[1, 9, 0]</code></td></tr>
+<tr><td>6</td><td>Set index 1 to 0; carry one left.</td><td><code>i=1; digits=[1, 0, 0]</code></td></tr>
+<tr><td>7</td><td>Visit index 0.</td><td><code>i=0; digits=[1, 0, 0]</code></td></tr>
+<tr><td>8</td><td>Check 1 &lt; 9: True.</td><td><code>i=0; digits=[1, 0, 0]</code></td></tr>
+<tr><td>9</td><td>Increment index 0; the carry ends.</td><td><code>i=0; digits=[2, 0, 0]</code></td></tr>
+<tr class="final"><td>10</td><td>Return the updated input [2, 0, 0].</td><td><code>i=0; digits=[2, 0, 0]; output=[2, 0, 0]</code></td></tr></tbody></table></div>
+</details>
+</section><section aria-labelledby="recognition-title"><h2 id="recognition-title">When to use this</h2><p>Use a carry scan when a number arrives as separate digits. Stop when the carry ends. Only an all-9s input needs a longer output.</p><p>The in-place version changes its input. On overflow, the original list contains zeros and the returned answer is a new list.</p></section>
+</main>
+<footer><a href="https://leetcode.com/problems/plus-one/">Original problem on LeetCode</a><p>Examples, code, and traces match the companion notebook. Both solutions use individual digits without whole-number conversion.</p></footer>
+<script id="lesson-data" type="application/json">{"copy": "def plus_one_copy(digits: list[int]) -> list[int]:\n    result = digits.copy()  # Preserve the caller's list.\n    carry = 1\n    for i in range(len(result) - 1, -1, -1):\n        total = result[i] + carry\n        result[i] = total % 10  # Keep only this place's digit.\n        carry = total // 10  # Pass the tens place to the left.\n    if carry:\n        result.insert(0, carry)  # All original digits were 9.\n    return result\n", "optimal": "def plus_one_optimal(digits: list[int]) -> list[int]:\n    for i in range(len(digits) - 1, -1, -1):\n        if digits[i] \u003c 9:\n            digits[i] += 1\n            return digits  # No carry remains, so the prefix stays unchanged.\n        digits[i] = 0  # A 9 becomes 0 and carries one to the left.\n    return [1] + digits  # All n digits overflowed; allocate the n+1 digit output.\n", "samples": [[1, 9, 9], [1, 2, 3], [9, 9], [0], [9, 9, 9]], "frames": {"copy": [[{"action": "Start with [1, 9, 9].", "line": null, "i": null, "carry": null, "total": null, "digits": [1, 9, 9], "result": null, "output": null}, {"action": "Copy the input into result.", "line": 2, "i": null, "carry": null, "total": null, "digits": [1, 9, 9], "result": [1, 9, 9], "output": null}, {"action": "Set carry to 1.", "line": 3, "i": null, "carry": 1, "total": null, "digits": [1, 9, 9], "result": [1, 9, 9], "output": null}, {"action": "Visit index 2.", "line": 4, "i": 2, "carry": 1, "total": null, "digits": [1, 9, 9], "result": [1, 9, 9], "output": null}, {"action": "Add the digit and carry: total = 10.", "line": 5, "i": 2, "carry": 1, "total": 10, "digits": [1, 9, 9], "result": [1, 9, 9], "output": null}, {"action": "Store total % 10 = 0 at index 2.", "line": 6, "i": 2, "carry": 1, "total": 10, "digits": [1, 9, 9], "result": [1, 9, 0], "output": null}, {"action": "Pass total // 10 = 1 to the left.", "line": 7, "i": 2, "carry": 1, "total": 10, "digits": [1, 9, 9], "result": [1, 9, 0], "output": null}, {"action": "Visit index 1.", "line": 4, "i": 1, "carry": 1, "total": 10, "digits": [1, 9, 9], "result": [1, 9, 0], "output": null}, {"action": "Add the digit and carry: total = 10.", "line": 5, "i": 1, "carry": 1, "total": 10, "digits": [1, 9, 9], "result": [1, 9, 0], "output": null}, {"action": "Store total % 10 = 0 at index 1.", "line": 6, "i": 1, "carry": 1, "total": 10, "digits": [1, 9, 9], "result": [1, 0, 0], "output": null}, {"action": "Pass total // 10 = 1 to the left.", "line": 7, "i": 1, "carry": 1, "total": 10, "digits": [1, 9, 9], "result": [1, 0, 0], "output": null}, {"action": "Visit index 0.", "line": 4, "i": 0, "carry": 1, "total": 10, "digits": [1, 9, 9], "result": [1, 0, 0], "output": null}, {"action": "Add the digit and carry: total = 2.", "line": 5, "i": 0, "carry": 1, "total": 2, "digits": [1, 9, 9], "result": [1, 0, 0], "output": null}, {"action": "Store total % 10 = 2 at index 0.", "line": 6, "i": 0, "carry": 1, "total": 2, "digits": [1, 9, 9], "result": [2, 0, 0], "output": null}, {"action": "Pass total // 10 = 0 to the left.", "line": 7, "i": 0, "carry": 0, "total": 2, "digits": [1, 9, 9], "result": [2, 0, 0], "output": null}, {"action": "Check whether a carry remains.", "line": 8, "i": 0, "carry": 0, "total": 2, "digits": [1, 9, 9], "result": [2, 0, 0], "output": null}, {"action": "Return [2, 0, 0].", "line": 10, "i": 0, "carry": 0, "total": 2, "digits": [1, 9, 9], "result": [2, 0, 0], "output": [2, 0, 0]}], [{"action": "Start with [1, 2, 3].", "line": null, "i": null, "carry": null, "total": null, "digits": [1, 2, 3], "result": null, "output": null}, {"action": "Copy the input into result.", "line": 2, "i": null, "carry": null, "total": null, "digits": [1, 2, 3], "result": [1, 2, 3], "output": null}, {"action": "Set carry to 1.", "line": 3, "i": null, "carry": 1, "total": null, "digits": [1, 2, 3], "result": [1, 2, 3], "output": null}, {"action": "Visit index 2.", "line": 4, "i": 2, "carry": 1, "total": null, "digits": [1, 2, 3], "result": [1, 2, 3], "output": null}, {"action": "Add the digit and carry: total = 4.", "line": 5, "i": 2, "carry": 1, "total": 4, "digits": [1, 2, 3], "result": [1, 2, 3], "output": null}, {"action": "Store total % 10 = 4 at index 2.", "line": 6, "i": 2, "carry": 1, "total": 4, "digits": [1, 2, 3], "result": [1, 2, 4], "output": null}, {"action": "Pass total // 10 = 0 to the left.", "line": 7, "i": 2, "carry": 0, "total": 4, "digits": [1, 2, 3], "result": [1, 2, 4], "output": null}, {"action": "Visit index 1.", "line": 4, "i": 1, "carry": 0, "total": 4, "digits": [1, 2, 3], "result": [1, 2, 4], "output": null}, {"action": "Add the digit and carry: total = 2.", "line": 5, "i": 1, "carry": 0, "total": 2, "digits": [1, 2, 3], "result": [1, 2, 4], "output": null}, {"action": "Store total % 10 = 2 at index 1.", "line": 6, "i": 1, "carry": 0, "total": 2, "digits": [1, 2, 3], "result": [1, 2, 4], "output": null}, {"action": "Pass total // 10 = 0 to the left.", "line": 7, "i": 1, "carry": 0, "total": 2, "digits": [1, 2, 3], "result": [1, 2, 4], "output": null}, {"action": "Visit index 0.", "line": 4, "i": 0, "carry": 0, "total": 2, "digits": [1, 2, 3], "result": [1, 2, 4], "output": null}, {"action": "Add the digit and carry: total = 1.", "line": 5, "i": 0, "carry": 0, "total": 1, "digits": [1, 2, 3], "result": [1, 2, 4], "output": null}, {"action": "Store total % 10 = 1 at index 0.", "line": 6, "i": 0, "carry": 0, "total": 1, "digits": [1, 2, 3], "result": [1, 2, 4], "output": null}, {"action": "Pass total // 10 = 0 to the left.", "line": 7, "i": 0, "carry": 0, "total": 1, "digits": [1, 2, 3], "result": [1, 2, 4], "output": null}, {"action": "Check whether a carry remains.", "line": 8, "i": 0, "carry": 0, "total": 1, "digits": [1, 2, 3], "result": [1, 2, 4], "output": null}, {"action": "Return [1, 2, 4].", "line": 10, "i": 0, "carry": 0, "total": 1, "digits": [1, 2, 3], "result": [1, 2, 4], "output": [1, 2, 4]}], [{"action": "Start with [9, 9].", "line": null, "i": null, "carry": null, "total": null, "digits": [9, 9], "result": null, "output": null}, {"action": "Copy the input into result.", "line": 2, "i": null, "carry": null, "total": null, "digits": [9, 9], "result": [9, 9], "output": null}, {"action": "Set carry to 1.", "line": 3, "i": null, "carry": 1, "total": null, "digits": [9, 9], "result": [9, 9], "output": null}, {"action": "Visit index 1.", "line": 4, "i": 1, "carry": 1, "total": null, "digits": [9, 9], "result": [9, 9], "output": null}, {"action": "Add the digit and carry: total = 10.", "line": 5, "i": 1, "carry": 1, "total": 10, "digits": [9, 9], "result": [9, 9], "output": null}, {"action": "Store total % 10 = 0 at index 1.", "line": 6, "i": 1, "carry": 1, "total": 10, "digits": [9, 9], "result": [9, 0], "output": null}, {"action": "Pass total // 10 = 1 to the left.", "line": 7, "i": 1, "carry": 1, "total": 10, "digits": [9, 9], "result": [9, 0], "output": null}, {"action": "Visit index 0.", "line": 4, "i": 0, "carry": 1, "total": 10, "digits": [9, 9], "result": [9, 0], "output": null}, {"action": "Add the digit and carry: total = 10.", "line": 5, "i": 0, "carry": 1, "total": 10, "digits": [9, 9], "result": [9, 0], "output": null}, {"action": "Store total % 10 = 0 at index 0.", "line": 6, "i": 0, "carry": 1, "total": 10, "digits": [9, 9], "result": [0, 0], "output": null}, {"action": "Pass total // 10 = 1 to the left.", "line": 7, "i": 0, "carry": 1, "total": 10, "digits": [9, 9], "result": [0, 0], "output": null}, {"action": "Check whether a carry remains.", "line": 8, "i": 0, "carry": 1, "total": 10, "digits": [9, 9], "result": [0, 0], "output": null}, {"action": "Insert the remaining carry at the front.", "line": 9, "i": 0, "carry": 1, "total": 10, "digits": [9, 9], "result": [1, 0, 0], "output": null}, {"action": "Return [1, 0, 0].", "line": 10, "i": 0, "carry": 1, "total": 10, "digits": [9, 9], "result": [1, 0, 0], "output": [1, 0, 0]}], [{"action": "Start with [0].", "line": null, "i": null, "carry": null, "total": null, "digits": [0], "result": null, "output": null}, {"action": "Copy the input into result.", "line": 2, "i": null, "carry": null, "total": null, "digits": [0], "result": [0], "output": null}, {"action": "Set carry to 1.", "line": 3, "i": null, "carry": 1, "total": null, "digits": [0], "result": [0], "output": null}, {"action": "Visit index 0.", "line": 4, "i": 0, "carry": 1, "total": null, "digits": [0], "result": [0], "output": null}, {"action": "Add the digit and carry: total = 1.", "line": 5, "i": 0, "carry": 1, "total": 1, "digits": [0], "result": [0], "output": null}, {"action": "Store total % 10 = 1 at index 0.", "line": 6, "i": 0, "carry": 1, "total": 1, "digits": [0], "result": [1], "output": null}, {"action": "Pass total // 10 = 0 to the left.", "line": 7, "i": 0, "carry": 0, "total": 1, "digits": [0], "result": [1], "output": null}, {"action": "Check whether a carry remains.", "line": 8, "i": 0, "carry": 0, "total": 1, "digits": [0], "result": [1], "output": null}, {"action": "Return [1].", "line": 10, "i": 0, "carry": 0, "total": 1, "digits": [0], "result": [1], "output": [1]}], [{"action": "Start with [9, 9, 9].", "line": null, "i": null, "carry": null, "total": null, "digits": [9, 9, 9], "result": null, "output": null}, {"action": "Copy the input into result.", "line": 2, "i": null, "carry": null, "total": null, "digits": [9, 9, 9], "result": [9, 9, 9], "output": null}, {"action": "Set carry to 1.", "line": 3, "i": null, "carry": 1, "total": null, "digits": [9, 9, 9], "result": [9, 9, 9], "output": null}, {"action": "Visit index 2.", "line": 4, "i": 2, "carry": 1, "total": null, "digits": [9, 9, 9], "result": [9, 9, 9], "output": null}, {"action": "Add the digit and carry: total = 10.", "line": 5, "i": 2, "carry": 1, "total": 10, "digits": [9, 9, 9], "result": [9, 9, 9], "output": null}, {"action": "Store total % 10 = 0 at index 2.", "line": 6, "i": 2, "carry": 1, "total": 10, "digits": [9, 9, 9], "result": [9, 9, 0], "output": null}, {"action": "Pass total // 10 = 1 to the left.", "line": 7, "i": 2, "carry": 1, "total": 10, "digits": [9, 9, 9], "result": [9, 9, 0], "output": null}, {"action": "Visit index 1.", "line": 4, "i": 1, "carry": 1, "total": 10, "digits": [9, 9, 9], "result": [9, 9, 0], "output": null}, {"action": "Add the digit and carry: total = 10.", "line": 5, "i": 1, "carry": 1, "total": 10, "digits": [9, 9, 9], "result": [9, 9, 0], "output": null}, {"action": "Store total % 10 = 0 at index 1.", "line": 6, "i": 1, "carry": 1, "total": 10, "digits": [9, 9, 9], "result": [9, 0, 0], "output": null}, {"action": "Pass total // 10 = 1 to the left.", "line": 7, "i": 1, "carry": 1, "total": 10, "digits": [9, 9, 9], "result": [9, 0, 0], "output": null}, {"action": "Visit index 0.", "line": 4, "i": 0, "carry": 1, "total": 10, "digits": [9, 9, 9], "result": [9, 0, 0], "output": null}, {"action": "Add the digit and carry: total = 10.", "line": 5, "i": 0, "carry": 1, "total": 10, "digits": [9, 9, 9], "result": [9, 0, 0], "output": null}, {"action": "Store total % 10 = 0 at index 0.", "line": 6, "i": 0, "carry": 1, "total": 10, "digits": [9, 9, 9], "result": [0, 0, 0], "output": null}, {"action": "Pass total // 10 = 1 to the left.", "line": 7, "i": 0, "carry": 1, "total": 10, "digits": [9, 9, 9], "result": [0, 0, 0], "output": null}, {"action": "Check whether a carry remains.", "line": 8, "i": 0, "carry": 1, "total": 10, "digits": [9, 9, 9], "result": [0, 0, 0], "output": null}, {"action": "Insert the remaining carry at the front.", "line": 9, "i": 0, "carry": 1, "total": 10, "digits": [9, 9, 9], "result": [1, 0, 0, 0], "output": null}, {"action": "Return [1, 0, 0, 0].", "line": 10, "i": 0, "carry": 1, "total": 10, "digits": [9, 9, 9], "result": [1, 0, 0, 0], "output": [1, 0, 0, 0]}]], "optimal": [[{"action": "Start with [1, 9, 9].", "line": null, "i": null, "carry": null, "total": null, "digits": [1, 9, 9], "result": null, "output": null}, {"action": "Visit index 2.", "line": 2, "i": 2, "carry": null, "total": null, "digits": [1, 9, 9], "result": null, "output": null}, {"action": "Check 9 \u003c 9: False.", "line": 3, "i": 2, "carry": null, "total": null, "digits": [1, 9, 9], "result": null, "output": null}, {"action": "Set index 2 to 0; carry one left.", "line": 6, "i": 2, "carry": null, "total": null, "digits": [1, 9, 0], "result": null, "output": null}, {"action": "Visit index 1.", "line": 2, "i": 1, "carry": null, "total": null, "digits": [1, 9, 0], "result": null, "output": null}, {"action": "Check 9 \u003c 9: False.", "line": 3, "i": 1, "carry": null, "total": null, "digits": [1, 9, 0], "result": null, "output": null}, {"action": "Set index 1 to 0; carry one left.", "line": 6, "i": 1, "carry": null, "total": null, "digits": [1, 0, 0], "result": null, "output": null}, {"action": "Visit index 0.", "line": 2, "i": 0, "carry": null, "total": null, "digits": [1, 0, 0], "result": null, "output": null}, {"action": "Check 1 \u003c 9: True.", "line": 3, "i": 0, "carry": null, "total": null, "digits": [1, 0, 0], "result": null, "output": null}, {"action": "Increment index 0; the carry ends.", "line": 4, "i": 0, "carry": null, "total": null, "digits": [2, 0, 0], "result": null, "output": null}, {"action": "Return the updated input [2, 0, 0].", "line": 5, "i": 0, "carry": null, "total": null, "digits": [2, 0, 0], "result": null, "output": [2, 0, 0]}], [{"action": "Start with [1, 2, 3].", "line": null, "i": null, "carry": null, "total": null, "digits": [1, 2, 3], "result": null, "output": null}, {"action": "Visit index 2.", "line": 2, "i": 2, "carry": null, "total": null, "digits": [1, 2, 3], "result": null, "output": null}, {"action": "Check 3 \u003c 9: True.", "line": 3, "i": 2, "carry": null, "total": null, "digits": [1, 2, 3], "result": null, "output": null}, {"action": "Increment index 2; the carry ends.", "line": 4, "i": 2, "carry": null, "total": null, "digits": [1, 2, 4], "result": null, "output": null}, {"action": "Return the updated input [1, 2, 4].", "line": 5, "i": 2, "carry": null, "total": null, "digits": [1, 2, 4], "result": null, "output": [1, 2, 4]}], [{"action": "Start with [9, 9].", "line": null, "i": null, "carry": null, "total": null, "digits": [9, 9], "result": null, "output": null}, {"action": "Visit index 1.", "line": 2, "i": 1, "carry": null, "total": null, "digits": [9, 9], "result": null, "output": null}, {"action": "Check 9 \u003c 9: False.", "line": 3, "i": 1, "carry": null, "total": null, "digits": [9, 9], "result": null, "output": null}, {"action": "Set index 1 to 0; carry one left.", "line": 6, "i": 1, "carry": null, "total": null, "digits": [9, 0], "result": null, "output": null}, {"action": "Visit index 0.", "line": 2, "i": 0, "carry": null, "total": null, "digits": [9, 0], "result": null, "output": null}, {"action": "Check 9 \u003c 9: False.", "line": 3, "i": 0, "carry": null, "total": null, "digits": [9, 0], "result": null, "output": null}, {"action": "Set index 0 to 0; carry one left.", "line": 6, "i": 0, "carry": null, "total": null, "digits": [0, 0], "result": null, "output": null}, {"action": "Every digit overflowed. Return a new list [1, 0, 0].", "line": 7, "i": 0, "carry": null, "total": null, "digits": [0, 0], "result": null, "output": [1, 0, 0]}], [{"action": "Start with [0].", "line": null, "i": null, "carry": null, "total": null, "digits": [0], "result": null, "output": null}, {"action": "Visit index 0.", "line": 2, "i": 0, "carry": null, "total": null, "digits": [0], "result": null, "output": null}, {"action": "Check 0 \u003c 9: True.", "line": 3, "i": 0, "carry": null, "total": null, "digits": [0], "result": null, "output": null}, {"action": "Increment index 0; the carry ends.", "line": 4, "i": 0, "carry": null, "total": null, "digits": [1], "result": null, "output": null}, {"action": "Return the updated input [1].", "line": 5, "i": 0, "carry": null, "total": null, "digits": [1], "result": null, "output": [1]}], [{"action": "Start with [9, 9, 9].", "line": null, "i": null, "carry": null, "total": null, "digits": [9, 9, 9], "result": null, "output": null}, {"action": "Visit index 2.", "line": 2, "i": 2, "carry": null, "total": null, "digits": [9, 9, 9], "result": null, "output": null}, {"action": "Check 9 \u003c 9: False.", "line": 3, "i": 2, "carry": null, "total": null, "digits": [9, 9, 9], "result": null, "output": null}, {"action": "Set index 2 to 0; carry one left.", "line": 6, "i": 2, "carry": null, "total": null, "digits": [9, 9, 0], "result": null, "output": null}, {"action": "Visit index 1.", "line": 2, "i": 1, "carry": null, "total": null, "digits": [9, 9, 0], "result": null, "output": null}, {"action": "Check 9 \u003c 9: False.", "line": 3, "i": 1, "carry": null, "total": null, "digits": [9, 9, 0], "result": null, "output": null}, {"action": "Set index 1 to 0; carry one left.", "line": 6, "i": 1, "carry": null, "total": null, "digits": [9, 0, 0], "result": null, "output": null}, {"action": "Visit index 0.", "line": 2, "i": 0, "carry": null, "total": null, "digits": [9, 0, 0], "result": null, "output": null}, {"action": "Check 9 \u003c 9: False.", "line": 3, "i": 0, "carry": null, "total": null, "digits": [9, 0, 0], "result": null, "output": null}, {"action": "Set index 0 to 0; carry one left.", "line": 6, "i": 0, "carry": null, "total": null, "digits": [0, 0, 0], "result": null, "output": null}, {"action": "Every digit overflowed. Return a new list [1, 0, 0, 0].", "line": 7, "i": 0, "carry": null, "total": null, "digits": [0, 0, 0], "result": null, "output": [1, 0, 0, 0]}]]}}</script>
+<script>
+"use strict";
+const lesson = JSON.parse(document.getElementById('lesson-data').textContent);
+function format(value) { return value === null ? 'not set' : JSON.stringify(value); }
+for (const section of document.querySelectorAll('[data-player]')) {
+  const kind = section.dataset.player;
+  const get = selector => section.querySelector(selector);
+  const picker = get('[data-example]');
+  const prev = get('[data-prev]'), next = get('[data-next]'), play = get('[data-play]');
+  let position = 0, timer = null;
+  const frames = () => lesson.frames[kind][Number(picker.value)];
+  function pause() { clearInterval(timer); timer = null; play.textContent = 'Play'; play.setAttribute('aria-pressed', 'false'); }
+  function draw() {
+    const f = frames()[position];
+    const values = f.output || (kind === 'copy' ? f.result || f.digits : f.digits);
+    const row = get('[data-digits]'); row.replaceChildren();
+    values.forEach((value, index) => {
+      const cell = document.createElement('div'); cell.className = 'digit';
+      if (f.output) cell.classList.add('answer'); else if (index === f.i) cell.classList.add('current');
+      cell.append(String(value));
+      const label = document.createElement('small');
+      label.textContent = 'Index ' + index + (index === f.i && !f.output ? ' (current)' : '');
+      cell.append(label); row.append(cell);
+    });
+    get('[data-original]').textContent = 'Input: ' + format(lesson.samples[Number(picker.value)]);
+    get('[data-caption]').textContent = f.action;
+    get('[data-state]').textContent = kind === 'copy'
+      ? 'i: ' + format(f.i) + ' / total: ' + format(f.total) + ' / carry: ' + format(f.carry)
+      : 'i: ' + format(f.i) + ' / input now: ' + format(f.digits) + (f.output ? ' / returned: ' + format(f.output) : '');
+    get('[data-counter]').textContent = 'Step ' + position + ' of ' + (frames().length - 1);
+    prev.disabled = position === 0; next.disabled = position === frames().length - 1;
+    play.disabled = next.disabled;
+    section.querySelectorAll('[data-line]').forEach(line => line.classList.toggle('current-line', Number(line.dataset.line) === f.line));
+  }
+  function advance() { if (position < frames().length - 1) position++; if (position === frames().length - 1) pause(); draw(); }
+  prev.addEventListener('click', () => { pause(); position = Math.max(0, position - 1); draw(); });
+  next.addEventListener('click', () => { pause(); advance(); });
+  get('[data-reset]').addEventListener('click', () => { pause(); position = 0; draw(); });
+  picker.addEventListener('change', () => { pause(); position = 0; draw(); });
+  play.addEventListener('click', () => {
+    if (timer !== null) { pause(); return; }
+    play.textContent = 'Pause'; play.setAttribute('aria-pressed', 'true');
+    timer = setInterval(advance, 650);
+  });
+  section.addEventListener('mouseenter', pause);
+  section.addEventListener('focusin', event => { if (timer !== null && event.target !== play) pause(); });
+  window.addEventListener('pagehide', pause);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  draw();
+}
+const demo = document.querySelector('[data-demo]');
+let demoPosition = 0, demoTimer = null;
+function demoPause() { clearInterval(demoTimer); demoTimer = null; demo.querySelector('[data-demo-play]').textContent = 'Play'; demo.querySelector('[data-demo-play]').setAttribute('aria-pressed', 'false'); }
+function demoDraw() {
+  const answer = demoPosition === 1;
+  demo.querySelectorAll('[data-demo-digits] .digit').forEach((cell, index) => { cell.textContent = (answer ? [2,0,0] : [1,9,9])[index]; cell.classList.toggle('answer', answer); });
+  demo.querySelector('[data-demo-caption]').textContent = answer ? '199 + 1 = 200. Two 9s overflow before the 1 absorbs the carry.' : '199 is represented by [1, 9, 9].';
+  demo.querySelector('[data-demo-counter]').textContent = 'Step ' + demoPosition + ' of 1';
+  demo.querySelector('[data-demo-prev]').disabled = !answer;
+  demo.querySelector('[data-demo-next]').disabled = answer;
+  demo.querySelector('[data-demo-play]').disabled = answer;
+}
+demo.querySelector('[data-demo-next]').addEventListener('click', () => { demoPause(); demoPosition = 1; demoDraw(); });
+demo.querySelector('[data-demo-prev]').addEventListener('click', () => { demoPause(); demoPosition = 0; demoDraw(); });
+demo.querySelector('[data-demo-reset]').addEventListener('click', () => { demoPause(); demoPosition = 0; demoDraw(); });
+demo.querySelector('[data-demo-play]').addEventListener('click', () => {
+  if (demoTimer !== null) { demoPause(); return; }
+  demo.querySelector('[data-demo-play]').textContent = 'Pause'; demo.querySelector('[data-demo-play]').setAttribute('aria-pressed', 'true');
+  demoTimer = setTimeout(() => { demoPause(); demoPosition = 1; demoDraw(); }, 650);
+});
+demo.addEventListener('mouseenter', demoPause);
+demo.addEventListener('focusin', event => { if (demoTimer !== null && event.target !== demo.querySelector('[data-demo-play]')) demoPause(); });
+window.addEventListener('pagehide', demoPause);
+document.addEventListener('visibilitychange', () => { if (document.hidden) demoPause(); });
+demoDraw();
+</script>
+</body>
+</html>
