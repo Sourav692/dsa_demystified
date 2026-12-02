@@ -46,8 +46,8 @@ Let n and m be chain lengths, k a group size, and C the cache capacity. Auxiliar
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---|---|---|---|---|---|---|
-| 1 | Copy List with Random Pointer | Medium | Translate both next and random targets | O(n) | O(n) map or O(1) auxiliary weaving, plus O(n) output | [notebook](copy_list_with_random_pointer.ipynb) | [walkthrough](copy_list_with_random_pointer.html) |
-| 2 | LRU Cache | Medium | Locate and promote cached recency nodes | O(1) average per operation | O(C) storage | [notebook](lru_cache.ipynb) | [walkthrough](lru_cache.html) |
+| 1 | Copy List with Random Pointer | Medium | Translate both next and random targets | O(n) | O(n) map or O(1) auxiliary weaving, plus O(n) output | [notebook](copy_list_with_random_pointer.ipynb) | [walkthrough](copy_list_with_random_pointer.html) · [step by step](copy_list_with_random_pointer_optimal_explained.html) |
+| 2 | LRU Cache | Medium | Locate and promote cached recency nodes | O(1) average per operation | O(C) storage | [notebook](lru_cache.ipynb) | [walkthrough](lru_cache.html) · [step by step](lru_cache_optimal_explained.html) |
 
 ## Traps and look-alikes
 

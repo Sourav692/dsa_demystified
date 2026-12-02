@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Redundant Connection, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+  .gcell.good{background:var(--good);border-color:var(--good-bd)}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="redundant_connection.ipynb">← Notebook (all approaches)</a><a href="redundant_connection.html">Short visual explainer</a><a href="README.md">Union Find pattern</a></div>
+<h1>Redundant Connection, step by step</h1>
+<p class="lead">LeetCode 684 · the optimal solution (Approach 2: union-find, also called disjoint-set union), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#graph">Graphs</a></li><li><a href="#idea">The key idea: an edge inside one group closes a cycle</a></li><li><a href="#dsu">Union-find: groups as little trees</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>A <strong>tree</strong> on nodes <code>1 … n</code> is a set of <code>n − 1</code> undirected edges connecting all the nodes with no loop. Someone added one extra edge, so now there's exactly one loop (a <strong>cycle</strong>). Reading the edges in the order given, return the edge that closes the cycle.</p>
+<p><code>[[1, 2], [1, 3], [2, 3]]</code> → <code>[2, 3]</code>: after the first two edges, 2 and 3 are already connected through 1.</p>
+
+<h2 id="graph">2. Graphs</h2>
+<p>A <strong>graph</strong> is a set of <strong>nodes</strong> joined by <strong>edges</strong>. In a <strong>directed</strong> graph each edge points one way, drawn as an arrow (<code>a → b</code>). A <strong>weighted</strong> graph gives each edge a number, such as a travel time or a price. Code usually stores a graph as an <strong>adjacency list</strong>: for each node, the list of nodes its edges lead to.</p><p>Here the edges are <strong>undirected</strong>: they work both ways.</p>
+
+<h2 id="idea">3. The key idea: an edge inside one group closes a cycle</h2>
+
+<p>Add the edges one by one, tracking which nodes are already connected. If an edge joins two nodes that are <strong>already</strong> in the same connected group, there was already a path between them, and this edge closes a loop: that's the answer. Otherwise it merges two groups.</p>
+
+<h2 id="dsu">4. Union-find: groups as little trees</h2>
+
+<p>A <strong>union-find</strong> (or <strong>disjoint-set union</strong>, DSU) structure answers "are these two in the same group?" and "merge these two groups" quickly. Each group is stored as a tree of <code>parent</code> pointers: <code>parent[x]</code> is the node above <code>x</code>, and the top node, whose parent is itself, is the group's <strong>root</strong>, its name tag.</p>
+<ul>
+<li><strong>Find</strong> a node's root by following <code>parent</code> until it points to itself. Two nodes are in the same group exactly when they have the same root.</li>
+<li><strong>Path halving:</strong> while climbing, point each node at its grandparent (<code>parent[a] = parent[parent[a]]</code>). Future climbs get shorter.</li>
+<li><strong>Union by size:</strong> to merge, attach the root of the smaller group under the root of the larger one, so the trees stay shallow. <code>size[root]</code> counts each group's nodes.</li>
+</ul>
+<p>With both tricks, each find takes almost constant time in practice. <code>list(range(n + 1))</code> starts every node as its own root (index 0 is unused, since labels start at 1).</p>
+
+<h2 id="code">5. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–3</td><td>Every node starts as its own group of size 1.</td></tr>
+<tr><td>4–5</td><td>For each edge, start climbing from both ends.</td></tr>
+<tr><td>6–11</td><td>Find each end's root, halving the path on the way.</td></tr>
+<tr><td>12–13</td><td>Same root: this edge closes a cycle.</td></tr>
+<tr><td>14–17</td><td>Otherwise merge: the smaller group goes under the larger root.</td></tr>
+<tr><td>18</td><td>Not reached for valid input.</td></tr>
+</table></div>
+
+<h2 id="walk">6. Interactive walkthrough</h2>
+<p>Pick an example, or type edges as <code>u v</code> pairs separated by <code>;</code> (a tree on nodes 1…n plus one extra edge), and step through.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your edges:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 1 2; 2 3; 3 4; 1 4; 1 5">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>edge being added</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>edges kept</span>
+<span><i class="sw" style="background:var(--bad);border-color:var(--bad-bd)"></i>the redundant edge</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">7. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the number of edges (equal to the number of nodes).</p>
+<h3>Time: about <code>O(n · α(n))</code></h3>
+<p>Each edge does two finds and maybe one union. With path halving and union by size, a find costs <code>α(n)</code>, the "inverse Ackermann" function, which is at most 4 for any input that fits in a computer: effectively constant.</p>
+<h3>Space: <code>O(n)</code></h3>
+<p>The <code>parent</code> and <code>size</code> lists. The notebook's Approach 1 runs a graph search before adding each edge: <code>O(n²)</code>.</p>
+
+<h2 id="mistakes">8. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Comparing <code>parent[u]</code> with <code>parent[v]</code>.</strong> Only the <em>roots</em> identify groups.</li>
+<li><strong>Attaching <code>u</code> to <code>v</code> instead of root to root.</strong> That merges only part of a group.</li>
+<li><strong>Skipping union by size and path compression.</strong> Correct, but chains can grow long and finds become slow.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def redundant_dsu(edges: list[list[int]]) -> list[int]:", "    parent = list(range(len(edges) + 1))", "    size = [1] * len(parent)", "    for u, v in edges:", "        a, b = u, v", "        while a != parent[a]:", "            parent[a] = parent[parent[a]]  # Path halving shortens future root searches.", "            a = parent[a]", "        while b != parent[b]:", "            parent[b] = parent[parent[b]]", "            b = parent[b]", "        if a == b:", "            return [u, v]", "        if size[a] < size[b]:", "            a, b = b, a", "        parent[b] = a  # Attach the smaller component under the larger root.", "        size[a] += size[b]", "    return []"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "[[1,2],[1,3],[2,3]] → [2,3]", text: "1 2; 1 3; 2 3", input: [[1, 2], [1, 3], [2, 3]]},
+  {name: "[[1,2],[2,3],[3,4],[1,4],[1,5]] → [1,4]", text: "1 2; 2 3; 3 4; 1 4; 1 5", input: [[1, 2], [2, 3], [3, 4], [1, 4], [1, 5]]},
+];
+function parseInput(x){
+  const e = x.split(";").map(s => s.trim()).filter(Boolean).map(s => s.split(/[\s,]+/).map(Number));
+  const n = e.length;
+  if (n < 3 || n > 8 || !e.every(p => p.length === 2 && p.every(v => Number.isInteger(v) && v >= 1 && v <= n) && p[0] !== p[1])) return {ok: false, err: "Give 3 to 8 edges; with n edges, node labels go from 1 to n."};
+  // check: exactly one cycle (connected, n nodes, n edges)
+  const par = Array.from({length: n + 1}, (_, i) => i), f = a => par[a] === a ? a : (par[a] = f(par[a]));
+  e.forEach(([u, v]) => par[f(u)] = f(v));
+  if (new Set(Array.from({length: n}, (_, i) => f(i + 1))).size !== 1) return {ok: false, err: "The edges must connect all nodes 1…n (a tree plus one extra edge)."};
+  return {ok: true, value: e};
+}
+function buildSteps(edges){
+  const n = edges.length, parent = Array.from({length: n + 1}, (_, i) => i), size = Array(n + 1).fill(1), steps = [], kept = [];
+  const base = extra => Object.assign({n, edges, parent: parent.slice(), size: size.slice(), kept: kept.slice()}, extra);
+  steps.push(base({lines: [2, 3], vars: {}, cap: `Every node starts in its own group: <code>parent[x] = x</code>.`}));
+  for (let k = 0; k < n; k++){
+    const [u, v] = edges[k]; let a = u, b = v; const pa = [a], pb = [b];
+    while (a !== parent[a]){ parent[a] = parent[parent[a]]; a = parent[a]; pa.push(a); }
+    while (b !== parent[b]){ parent[b] = parent[parent[b]]; b = parent[b]; pb.push(b); }
+    if (a === b){
+      steps.push(base({cur: k, bad: true, lines: [4, 5, 6, 9, 12, 13], vars: {u, v, "root(u)": a, "root(v)": b}, tone: "win", result: [u, v], row: [`[${u}, ${v}]`, a, b, "same group: cycle"],
+        cap: `Edge [${u}, ${v}]: climbing gives ${pa.join(" → ")} and ${pb.join(" → ")}. Both roots are ${a}: ${u} and ${v} are already connected, so this edge closes a cycle. Return <strong>[${u}, ${v}]</strong>.`}));
+      return steps;
+    }
+    let big = a, small = b; if (size[a] < size[b]){ big = b; small = a; }
+    parent[small] = big; size[big] += size[small]; kept.push(k);
+    steps.push(base({cur: k, lines: [4, 5, 6, 9, 12, 14, 15, 16, 17], vars: {u, v, "root(u)": a, "root(v)": b}, row: [`[${u}, ${v}]`, a, b, `merge: ${small} under ${big}`],
+      cap: `Edge [${u}, ${v}]: roots ${a} (path ${pa.join(" → ")}) and ${b} (path ${pb.join(" → ")}) differ. Merge: root ${small} (group of ${size[small]}) goes under root ${big}, now a group of ${size[big]}.`}));
+  }
+  steps.push(base({lines: [18], vars: {}, result: [], cap: "No cycle found."}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// graphSvg(n, edges, {cls: i => class, edgeCls: k => class, labels: i => text, directed, weights, pos: [[x,y]] in 0..1})
+let _gid = 0;
+function graphSvg(n, edges, o = {}){
+  const id = "g" + (++_gid), W = 300, H = 260, cx = W / 2, cy = H / 2, rad = Math.min(W, H) / 2 - 34;
+  const P = i => o.pos ? [30 + o.pos[i][0] * (W - 60), 30 + o.pos[i][1] * (H - 60)] : n === 1 ? [cx, cy] : [cx + rad * Math.cos(2 * Math.PI * i / n - Math.PI / 2), cy + rad * Math.sin(2 * Math.PI * i / n - Math.PI / 2)];
+  const fills = {cur: "var(--hi)", good: "var(--good)", bad: "var(--bad)", seen: "var(--seen)", dim: "var(--bg)"}, strokes = {cur: "var(--hi-bd)", good: "var(--good-bd)", bad: "var(--bad-bd)", seen: "var(--seen-bd)"};
+  const ecol = {cur: "var(--hi-bd)", good: "var(--good-bd)", bad: "var(--bad-bd)", dim: "var(--border)", seen: "var(--seen-bd)"};
+  let g = `<defs>${["muted", "hi-bd", "good-bd", "bad-bd", "border", "seen-bd"].map(c => `<marker id="${id}${c}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--${c})"/></marker>`).join("")}</defs>`;
+  edges.forEach((e, k) => {
+    const [a, b] = e, [x1, y1] = P(a), [x2, y2] = P(b), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, r = 16;
+    const sx = x1 + dx / L * r, sy = y1 + dy / L * r, ex = x2 - dx / L * (r + 2), ey = y2 - dy / L * (r + 2);
+    const c = (o.edgeCls && o.edgeCls(k)) || "", col = ecol[c] || "var(--muted)", mk = {cur: "hi-bd", good: "good-bd", bad: "bad-bd", dim: "border", seen: "seen-bd"}[c] || "muted";
+    g += `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="${c && c !== "dim" ? 2.6 : 1.4}" ${o.directed ? `marker-end="url(#${id}${mk})"` : ""}/>`;
+    if (o.weights) g += `<text x="${(sx + ex) / 2 + 4}" y="${(sy + ey) / 2 - 4}" font-size="10" font-weight="700" fill="var(--accent)">${e[2]}</text>`;
+  });
+  for (let i = 0; i < n; i++){
+    const [x, y] = P(i), c = (o.cls && o.cls(i)) || "";
+    g += `<circle cx="${x}" cy="${y}" r="16" fill="${fills[c] || "var(--card)"}" stroke="${strokes[c] || "var(--muted)"}" stroke-width="${c ? 2.4 : 1.3}"/><text x="${x}" y="${y + 4}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--fg)">${o.labels ? o.labels(i) : i}</text>`;
+    if (o.sub && o.sub(i) !== "") g += `<text x="${x + 18}" y="${y - 14}" font-size="10" font-weight="700" fill="var(--accent)">${o.sub(i)}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="graph">${g}</svg>`;
+}
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+const TRACE_HEAD = ["edge", "root(u)", "root(v)", "result"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const E = st.edges.map(([u, v]) => [u - 1, v - 1]);
+  const ptree = st.parent.slice(1).map((p, i) => i + 1 === p ? null : [i, p - 1]).filter(Boolean);
+  host.innerHTML = `<div class="stkwrap"><div><div class="stklabel">the graph</div><div class="viz">${graphSvg(st.n, E, {labels: i => i + 1, edgeCls: k => k === st.cur ? (st.bad ? "bad" : "cur") : st.kept.includes(k) ? "good" : "dim"})}</div></div>` +
+    `<div><div class="stklabel">union-find trees (arrow = parent)</div><div class="viz">${graphSvg(st.n, ptree, {directed: true, labels: i => i + 1, cls: i => st.parent[i + 1] === i + 1 ? "seen" : ""})}</div></div></div>` +
+    `<div class="panel"><h4>parent / size (index = node)</h4>${arrHtml(st.parent.slice(1), {fmt: v => v, idx: false})}${arrHtml(st.size.slice(1), {fmt: v => v, mini: true, idx: false})}<p class="aidx" style="text-align:center;margin:0">top: parent[1…n] · bottom: size[1…n] (only meaningful at roots, purple)</p></div>`;
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

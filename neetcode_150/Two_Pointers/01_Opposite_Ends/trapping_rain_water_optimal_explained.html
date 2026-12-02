@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trapping Rain Water, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="trapping_rain_water.ipynb">← Notebook (all approaches)</a><a href="trapping_rain_water.html">Short visual explainer</a><a href="README.md">Opposite Ends pattern</a></div>
+<h1>Trapping Rain Water, step by step</h1>
+<p class="lead">LeetCode 42 · the optimal solution (Approach 3: two pointers with running maxes), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#onebar">How much water sits on one bar</a></li><li><a href="#running">Running maximums</a></li><li><a href="#pointers">Two pointers: which side's water is already known?</a></li><li><a href="#python">The Python pieces</a></li><li><a href="#plan">The plan</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>The list <code>height</code> describes a row of bars, each 1 unit wide: bar <code>i</code> is <code>height[i]</code> units tall. Rain falls and water settles in the dips between bars. Return the total units of water trapped.</p>
+<p>For <code>height = [4, 2, 0, 3, 2, 5]</code> the answer is <strong>9</strong>: the bars hold 0, 2, 4, 1, 2 and 0 units of water.</p>
+
+<h2 id="onebar">2. How much water sits on one bar</h2>
+
+<p>Look at a single bar. Water on top of it is held in by the <strong>tallest bar to its left</strong> and the <strong>tallest bar to its right</strong> (counting itself on both sides). The water rises to the <em>shorter</em> of those two, because it would spill over the lower side. So</p>
+<p style="text-align:center"><code>water on bar i = min(tallest on the left, tallest on the right) − height[i]</code></p>
+<p>If the bar is itself the tallest on one side, the result is 0. Tap a bar to work it out.</p>
+<div class="card"><div class="viz" id="oneSvg"></div><div class="out demo-out" id="oneOut">Tap a bar.</div></div>
+
+<h2 id="running">3. Running maximums</h2>
+
+<p>A <strong>running maximum</strong> is the tallest value seen so far while walking in one direction. <code>max(a, b)</code> returns the larger of two numbers, so <code>left_max = max(left_max, height[lo])</code> updates it as the walk reaches a new bar.</p>
+<p>Walking from the left, <code>left_max</code> is exactly "the tallest bar to the left" for the current bar. Walking from the right, <code>right_max</code> plays the same role. The problem is that a bar needs <em>both</em>, and they come from opposite ends.</p>
+
+<h2 id="pointers">4. Two pointers: which side's water is already known?</h2>
+<p>A <strong>pointer</strong> here is just a variable that holds a position in the list, such as <code>lo = 0</code>. The <strong>two pointers from opposite ends</strong> technique starts one pointer at the first position and one at the last, then moves them toward each other, one step at a time, until they meet. Each step looks at the two items under the pointers, decides which pointer to move, and so rules out one item for good. A list of <code>n</code> items needs at most about <code>n</code> steps.</p>
+<p>Here <code>lo</code> walks in from the left keeping <code>left_max</code>, and <code>hi</code> walks in from the right keeping <code>right_max</code>. The trick is choosing which side to move:</p>
+<ul>
+<li>If <code>left_max &lt; right_max</code>: the next bar on the left has a left wall of <code>left_max</code>. Its true right wall is at least <code>right_max</code>, which is already taller. So the shorter wall, which sets the water level, is the left one. Its water is <code>left_max − height</code>, known <em>now</em>, without seeing the middle bars.</li>
+<li>Otherwise the same reasoning works on the right side with <code>right_max</code>.</li>
+</ul>
+<p>Each step fills one bar for good, and the pointers meet after every bar has been filled.</p>
+
+<h2 id="python">5. The Python pieces</h2>
+
+<ul>
+<li><code>if not height:</code> is <code>True</code> when the list is empty. Then there's nothing to fill, and <code>return 0</code>.</li>
+<li><code>lo, hi = 0, len(height) - 1</code> and <code>left_max, right_max = height[lo], height[hi]</code> each set two names at once.</li>
+<li><code>water += amount</code> adds to the running total.</li>
+</ul>
+
+<h2 id="plan">6. The plan</h2>
+
+<ol>
+<li>Pointers at both ends; <code>left_max</code> and <code>right_max</code> start as the two end bars; <code>water = 0</code>.</li>
+<li>While <code>lo &lt; hi</code>: if <code>left_max &lt; right_max</code>, step <code>lo</code> right, update <code>left_max</code>, add <code>left_max − height[lo]</code>.</li>
+<li>Otherwise step <code>hi</code> left, update <code>right_max</code>, add <code>right_max − height[hi]</code>.</li>
+<li>Return <code>water</code>.</li>
+</ol>
+<div class="note">Updating the maximum <em>before</em> adding means a new tallest bar adds <code>max − height = 0</code>: a bar that tall holds no water on top of itself.</div>
+
+<h2 id="code">7. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted">The <code>List</code> import is in the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Defines the function: bar heights in, total water out.</td></tr>
+<tr><td>2–3</td><td>No bars, no water.</td></tr>
+<tr><td>4–6</td><td>Pointers at both ends, running maxes from the end bars, total 0.</td></tr>
+<tr><td>7</td><td>Repeats until the pointers meet.</td></tr>
+<tr><td>8–11</td><td>Left side is the limit: step <code>lo</code> in, update <code>left_max</code>, add the water on that bar.</td></tr>
+<tr><td>12–15</td><td>Otherwise the right side is the limit: the mirror step with <code>hi</code> and <code>right_max</code>.</td></tr>
+<tr><td>16</td><td>Returns the total.</td></tr>
+</table></div>
+
+<h2 id="walk">8. Interactive walkthrough</h2>
+<p>Pick an example, or type your own bar heights (whole numbers from 0 to 12, up to 14 bars), and step through the code. Blue shows water already added.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your heights:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 3, 0, 2, 0, 4">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>bar just reached</span>
+<span><i class="sw" style="background:#6fa8ff;border-color:#6fa8ff;opacity:.6"></i>water added</span>
+<span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>already filled</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">9. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the number of bars.</p>
+<h3>Time: <code>O(n)</code></h3>
+<p>Each round moves one pointer one step and does a fixed amount of work. After <code>n − 1</code> rounds they meet.</p>
+<h3>Space: <code>O(1)</code></h3>
+<p>Two positions, two running maxes and the total. The notebook's Approach 2 stores the left and right maximum for every bar in two lists: also <code>O(n)</code> time, but <code>O(n)</code> memory. Approach 1 rescans both sides for every bar: <code>O(n²)</code>.</p>
+
+<h2 id="mistakes">10. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Adding before updating the maximum.</strong> A new tallest bar would then add a negative amount.</li>
+<li><strong>Moving the side with the larger maximum.</strong> That side's water level isn't known yet: the other side might be lower.</li>
+<li><strong>Using the taller of the two walls.</strong> Water spills over the shorter one, so the level is the <code>min</code>.</li>
+<li><strong>Forgetting the empty list.</strong> <code>height[0]</code> on an empty list raises <code>IndexError</code>; the <code>if not height</code> check prevents it.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def trap_two_pointers(height: List[int]) -> int:", "    if not height:", "        return 0", "    lo, hi = 0, len(height) - 1                # one pointer at each end", "    left_max, right_max = height[lo], height[hi]", "    water = 0", "    while lo < hi:", "        if left_max < right_max:               # left side is the limit: its level is known", "            lo += 1", "            left_max = max(left_max, height[lo])", "            water += left_max - height[lo]     # 0 when height[lo] is a new left_max", "        else:                                  # right side is the limit (or a tie)", "            hi -= 1", "            right_max = max(right_max, height[hi])", "            water += right_max - height[hi]", "    return water"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "[4,2,0,3,2,5] → 9", text: "4, 2, 0, 3, 2, 5", input: [4, 2, 0, 3, 2, 5]},
+  {name: "[0,1,0,2,1,0,1,3,2,1,2,1] → 6", text: "0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1", input: [0, 1, 0, 2, 1, 0, 1, 3, 2, 1, 2, 1]},
+  {name: "[2,0,2,0,2] → 4", text: "2, 0, 2, 0, 2", input: [2, 0, 2, 0, 2]},
+];
+function parseInput(x){
+  const parts = x.split(",").map(s => s.trim()).filter(s => s !== "");
+  if (parts.length > 14) return {ok: false, err: "Use at most 14 bars."};
+  if (!parts.every(p => /^\d+$/.test(p) && Number(p) <= 12)) return {ok: false, err: "Use whole numbers from 0 to 12."};
+  return {ok: true, value: parts.map(Number)};
+}
+function buildSteps(height){
+  const steps = [], level = height.map(() => null);
+  if (!height.length){
+    steps.push({height, level, lines: [2, 3], vars: {}, tone: "win", result: 0, cap: `The list is empty: <code>return 0</code>.`});
+    return steps;
+  }
+  let lo = 0, hi = height.length - 1, lm = height[lo], rm = height[hi], water = 0;
+  level[lo] = height[lo]; level[hi] = height[hi];
+  const base = extra => Object.assign({height, level: level.slice(), lo, hi, lm, rm, water}, extra);
+  steps.push(base({lines: [4, 5, 6], vars: {lo, hi, left_max: lm, right_max: rm, water}, cap: `<code>lo = 0</code>, <code>hi = ${hi}</code>. The end bars can't hold water (nothing walls them in on the outside), so they start the running maxes: <code>left_max = ${lm}</code>, <code>right_max = ${rm}</code>.`}));
+  while (lo < hi){
+    if (lm < rm){
+      lo++; const old = lm; lm = Math.max(lm, height[lo]); const add = lm - height[lo]; water += add; level[lo] = lm;
+      steps.push(base({lines: [7, 8, 9, 10, 11], vars: {lo, hi, left_max: lm, right_max: rm, water}, at: lo, row: ["left", lo, height[lo], `${lm} − ${height[lo]} = ${add}`, water],
+        cap: `<code>left_max = ${old}</code> &lt; <code>right_max = ${rm}</code>, so the left side sets the level. <code>lo</code> → ${lo}. <code>left_max = max(${old}, ${height[lo]}) = ${lm}</code>. Water on bar ${lo}: <code>${lm} - ${height[lo]} = ${add}</code>. Total ${water}.`}));
+    } else {
+      hi--; const old = rm; rm = Math.max(rm, height[hi]); const add = rm - height[hi]; water += add; level[hi] = rm;
+      steps.push(base({lines: [7, 8, 12, 13, 14, 15], vars: {lo, hi, left_max: lm, right_max: rm, water}, at: hi, row: ["right", hi, height[hi], `${rm} − ${height[hi]} = ${add}`, water],
+        cap: `<code>left_max = ${lm}</code> is not less than <code>right_max = ${old}</code>, so the right side sets the level. <code>hi</code> → ${hi}. <code>right_max = max(${old}, ${height[hi]}) = ${rm}</code>. Water on bar ${hi}: <code>${rm} - ${height[hi]} = ${add}</code>. Total ${water}.`}));
+    }
+  }
+  steps.push(base({lines: [7, 16], vars: {water}, tone: "win", result: water, done: true, cap: `The pointers met at bar ${lo}: every bar has been filled. <code>return ${water}</code>.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// barsSvg(heights, {ptrs: {i: "lo"}, fill: i => css color, water: [level per bar] | null, box: [a, b, level] | null})
+function barsSvg(h, o = {}){
+  const n = h.length, top = Math.max(1, ...h, ...(o.water || [0])), W = Math.min(560, Math.max(240, n * 46)), H = 210, padB = 34, padT = 18;
+  const bw = W / n, y = v => H - padB - (v / top) * (H - padB - padT);
+  let g = "";
+  if (o.box){ const [a, b, lv] = o.box; g += `<rect x="${a * bw + bw / 2}" y="${y(lv)}" width="${(b - a) * bw}" height="${y(0) - y(lv)}" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/>`; }
+  h.forEach((v, i) => {
+    const x = i * bw + bw * 0.12, w = bw * 0.76;
+    if (o.water && o.water[i] > v) g += `<rect x="${x}" y="${y(o.water[i])}" width="${w}" height="${y(v) - y(o.water[i])}" fill="#6fa8ff" opacity=".55"/>`;
+    g += `<rect x="${x}" y="${y(v)}" width="${w}" height="${Math.max(0, y(0) - y(v))}" rx="3" fill="${(o.fill && o.fill(i)) || "var(--border)"}" stroke="var(--muted)" stroke-width=".6"/>`;
+    g += `<text x="${x + w / 2}" y="${y(v) - 4}" font-size="11" text-anchor="middle" fill="var(--fg)">${v}</text>`;
+    g += `<text x="${x + w / 2}" y="${H - padB + 13}" font-size="10" text-anchor="middle" fill="var(--muted)">${i}</text>`;
+    if (o.ptrs && o.ptrs[i]) g += `<text x="${x + w / 2}" y="${H - 4}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--accent)">${o.ptrs[i]}</text>`;
+  });
+  g += `<line x1="0" y1="${y(0)}" x2="${W}" y2="${y(0)}" stroke="var(--muted)"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="bar chart">${g}</svg>`;
+}
+
+const TRACE_HEAD = ["side", "bar", "height", "water on it", "total"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const ptrs = {};
+  if (!st.done && st.lo !== undefined){ ptrs[st.lo] = "lo"; ptrs[st.hi] = st.lo === st.hi ? "lo,hi" : "hi"; }
+  host.innerHTML = `<div class="viz">${barsSvg(st.height, {ptrs, water: st.level.map(v => v === null ? 0 : v),
+    fill: i => i === st.at ? "var(--hi)" : st.level[i] !== null ? "var(--seen)" : "var(--border)"})}</div>` +
+    (st.lo !== undefined ? `<div class="row" style="justify-content:center"><span class="chip">left_max = ${st.lm}</span><span class="chip">right_max = ${st.rm}</span><span class="chip probe-miss">water = ${st.water}</span></div>` : "");
+}
+// one-bar demo (section 2)
+const OB = [4, 2, 0, 3, 2, 5];
+function one(sel){
+  let water = null;
+  if (sel !== null){
+    const L = Math.max(...OB.slice(0, sel + 1)), R = Math.max(...OB.slice(sel)), lv = Math.min(L, R);
+    water = OB.map((_, k) => k === sel ? lv : 0);
+    $("oneOut").innerHTML = `bar ${sel} (height ${OB[sel]}): tallest on the left = ${L}, tallest on the right = ${R}<br>water = min(${L}, ${R}) − ${OB[sel]} = <strong>${lv - OB[sel]}</strong>`;
+  }
+  $("oneSvg").innerHTML = barsSvg(OB, {water, fill: i => i === sel ? "var(--hi)" : "var(--border)"});
+  $("oneSvg").querySelectorAll("rect[rx]").forEach((r, i) => { r.style.cursor = "pointer"; r.addEventListener("click", () => one(i)); });
+}
+one(null);
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

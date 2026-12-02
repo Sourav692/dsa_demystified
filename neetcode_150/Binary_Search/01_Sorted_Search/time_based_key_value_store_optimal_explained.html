@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Time Based Key-Value Store, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="time_based_key_value_store.ipynb">← Notebook (all approaches)</a><a href="time_based_key_value_store.html">Short visual explainer</a><a href="README.md">Sorted Search pattern</a></div>
+<h1>Time Based Key-Value Store, step by step</h1>
+<p class="lead">LeetCode 981 · the optimal solution (Approach 2: a hash map of lists plus binary search on time), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#classes">Classes, objects, <code>self</code> and methods</a></li><li><a href="#store">One sorted history list per key</a></li><li><a href="#bs">Binary search for "the last time not after t"</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>Build a store that remembers the <strong>history</strong> of each name (key):</p>
+<ul>
+<li><code>set(key, value, timestamp)</code> records that <code>key</code> had <code>value</code> at time <code>timestamp</code>.</li>
+<li><code>get(key, timestamp)</code> returns the value set at the <strong>latest time that is not after</strong> <code>timestamp</code>. If there's no such entry (unknown key, or every entry is later), return <code>""</code>.</li>
+</ul>
+<p>Example: <code>set("foo", "bar", 1)</code>, then <code>get("foo", 1)</code> is <code>"bar"</code> and <code>get("foo", 3)</code> is still <code>"bar"</code>. After <code>set("foo", "bar2", 4)</code>, both <code>get("foo", 4)</code> and <code>get("foo", 5)</code> are <code>"bar2"</code>.</p>
+<p>LeetCode promises that the timestamps passed to <code>set</code> only ever increase.</p>
+
+<h2 id="classes">2. Classes, objects, <code>self</code> and methods</h2>
+
+<p>The problem asks for a <strong>class</strong>: a blueprint that bundles data with the functions (called <strong>methods</strong>) that use it. <code>obj = TimeMap()</code> builds one object; <code>__init__</code> runs then and sets up <code>self.store</code>, the data stored on the object that every method can reach through <code>self</code>.</p>
+<p>The line <code>LEETCODE_NAME = "TimeMap"</code> is a label the notebook uses to replay LeetCode's test lists; it doesn't affect the algorithm.</p>
+
+<h2 id="store">3. One sorted history list per key</h2>
+
+<p><code>self.store</code> is a <code>defaultdict(list)</code>: a dictionary (key → value) that creates an empty list the first time a key is used. Each key's list holds <code>(timestamp, value)</code> pairs. A pair in round brackets is a <strong>tuple</strong>; <code>pair[0]</code> is its time, <code>pair[1]</code> its value.</p>
+<p><code>set</code> just appends the new pair. Because timestamps only increase, every list stays <strong>sorted by time</strong> without any sorting.</p>
+<p>In <code>get</code>, <code>self.store.get(key, [])</code> reads the key's list, or an empty list if the key was never set. (Plain <code>.get</code> doesn't create the key, unlike <code>self.store[key]</code>.)</p>
+
+<h2 id="bs">4. Binary search for "the last time not after t"</h2>
+<p><strong>Binary search</strong> finds something in a <em>sorted</em> range by repeatedly looking at the middle and throwing away the half that can't contain the answer, like looking up a word in a dictionary by opening it in the middle. The range is tracked by two positions, <code>lo</code> and <code>hi</code>. The middle is <code>mid = (lo + hi) // 2</code>, where <code>//</code> divides and drops the remainder (<code>7 // 2</code> is 3). Each look halves the range: 1,000 items need at most about 10 looks, and a million about 20. The number of halvings of <code>n</code> is written <code>log n</code> (logarithm base 2), so binary search takes <code>O(log n)</code> time.</p>
+<p>This version looks for a <strong>boundary</strong> rather than an exact match. Keep a result <code>res</code>, starting at <code>""</code>:</p>
+<ul>
+<li>If the time at <code>mid</code> is <code>&lt;= timestamp</code>, it's a valid answer. Save its value in <code>res</code>, but a later entry might also qualify, so keep searching to the <strong>right</strong>: <code>lo = mid + 1</code>.</li>
+<li>Otherwise <code>mid</code> is too late; search to the <strong>left</strong>: <code>hi = mid - 1</code>.</li>
+</ul>
+<p>When the range is empty, <code>res</code> holds the value of the latest valid entry, or <code>""</code> if none was valid.</p>
+
+<h2 id="code">5. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted"><code>defaultdict</code> is imported in the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–2</td><td>Starts the class; <code>LEETCODE_NAME</code> is a label for the notebook's test runner.</td></tr>
+<tr><td>4–5</td><td>A new object gets an empty store: key → list of <code>(timestamp, value)</code>.</td></tr>
+<tr><td>7–8</td><td><code>set</code>: append the pair to the key's history (it stays sorted).</td></tr>
+<tr><td>10–11</td><td><code>get</code>: the key's history, or an empty list.</td></tr>
+<tr><td>12–13</td><td>Default answer <code>""</code>; the range is the whole history.</td></tr>
+<tr><td>14–15</td><td>While the range isn't empty, take the middle entry.</td></tr>
+<tr><td>16–18</td><td>Not too late: save its value and look right for a later one.</td></tr>
+<tr><td>19–20</td><td>Too late: look left.</td></tr>
+<tr><td>21</td><td>Returns the saved value.</td></tr>
+</table></div>
+
+<h2 id="walk">6. Interactive walkthrough</h2>
+<p>Pick an example, or type operations separated by <code>;</code>, for example <code>set a x 1; set a y 5; get a 3; get a 7; get b 2</code>. Timestamps in <code>set</code> must increase.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your operations:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. set a x 1; set a y 5; get a 3">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>entry at mid</span>
+<span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>still in the range</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>saved in res</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">7. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>k</code> be the number of entries stored for the key being read.</p>
+<h3><code>set</code>: <code>O(1)</code></h3>
+<p>One dictionary lookup and one append.</p>
+<h3><code>get</code>: <code>O(log k)</code></h3>
+<p>A binary search over that key's history.</p>
+<h3>Space: <code>O(total sets)</code></h3>
+<p>Every <code>set</code> stores one pair. The notebook's brute force scans the whole history on every <code>get</code>: <code>O(k)</code>.</p>
+
+<h2 id="mistakes">8. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Looking for an exact time match.</strong> <code>get("foo", 3)</code> must return the value from time 1.</li>
+<li><strong>Stopping at the first valid <code>mid</code>.</strong> A later entry may also be <code>&lt;= timestamp</code>; keep searching right.</li>
+<li><strong>Reading with <code>self.store[key]</code> in <code>get</code>.</strong> On a <code>defaultdict</code> that silently adds an empty history for every unknown key queried.</li>
+<li><strong>Sorting on every <code>set</code>.</strong> Unneeded: timestamps already arrive in increasing order.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["class TimeMap:", "    LEETCODE_NAME = \"TimeMap\"", "", "    def __init__(self):", "        self.store = defaultdict(list)            # key -> [(timestamp, value), ...], sorted by timestamp", "", "    def set(self, key: str, value: str, timestamp: int) -> None:", "        self.store[key].append((timestamp, value))   # timestamps strictly increase -> list stays sorted", "", "    def get(self, key: str, timestamp: int) -> str:", "        values = self.store.get(key, [])", "        res = \"\"                                  # answer if no entry has time <= timestamp", "        lo, hi = 0, len(values) - 1", "        while lo <= hi:", "            mid = (lo + hi) // 2", "            if values[mid][0] <= timestamp:", "                res = values[mid][1]              # valid candidate; a later one may also fit...", "                lo = mid + 1                      # ...so keep searching to the right", "            else:", "                hi = mid - 1                      # too late: the answer is to the left", "        return res"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "LeetCode example", text: "set foo bar 1; get foo 1; get foo 3; set foo bar2 4; get foo 4; get foo 5",
+   input: [["set", "foo", "bar", 1], ["get", "foo", 1], ["get", "foo", 3], ["set", "foo", "bar2", 4], ["get", "foo", 4], ["get", "foo", 5]]},
+  {name: "too early / unknown key", text: "set a x 3; set a y 6; set a z 9; get a 2; get a 7; get b 7",
+   input: [["set", "a", "x", 3], ["set", "a", "y", 6], ["set", "a", "z", 9], ["get", "a", 2], ["get", "a", 7], ["get", "b", 7]]},
+];
+function parseInput(x){
+  const parts = x.split(";").map(s => s.trim()).filter(Boolean), ops = [], last = {};
+  if (!parts.length) return {ok: false, err: "Type at least one operation."};
+  if (parts.length > 12) return {ok: false, err: "Keep it to 12 operations or fewer."};
+  for (const p of parts){
+    let m;
+    if ((m = p.match(/^set\s+(\w+)\s+(\w+)\s+(\d+)$/i))){
+      const t = Number(m[3]);
+      if (last[m[1]] !== undefined && t <= last[m[1]]) return {ok: false, err: `Timestamps for "${m[1]}" must increase: ${t} isn't after ${last[m[1]]}.`};
+      last[m[1]] = t; ops.push(["set", m[1], m[2], t]);
+    } else if ((m = p.match(/^get\s+(\w+)\s+(\d+)$/i))) ops.push(["get", m[1], Number(m[2])]);
+    else return {ok: false, err: `Couldn't read "${p}". Write set KEY VALUE TIME or get KEY TIME.`};
+  }
+  return {ok: true, value: ops};
+}
+function buildSteps(ops){
+  const store = new Map(), out = [null], steps = [];
+  const snap = () => [...store.entries()].map(([k, v]) => [k, v.map(p => p.slice())]);
+  const base = extra => Object.assign({ops, store: snap()}, extra);
+  steps.push(base({lines: [4, 5], vars: {}, cap: `<code>obj = TimeMap()</code>: <code>self.store</code> starts empty.`}));
+  ops.forEach((op, oi) => {
+    if (op[0] === "set"){
+      const [, key, val, t] = op;
+      if (!store.has(key)) store.set(key, []);
+      store.get(key).push([t, val]); out.push(null);
+      steps.push(base({oi, key, lines: [7, 8], vars: {key: `"${key}"`, value: `"${val}"`, timestamp: t}, row: [`set("${key}", "${val}", ${t})`, "—"],
+        cap: `<code>set("${key}", "${val}", ${t})</code>: append <code>(${t}, "${val}")</code> to the history of "${key}". It stays sorted because times only increase.`}));
+      return;
+    }
+    const [, key, t] = op, values = store.get(key) || [];
+    let res = "", lo = 0, hi = values.length - 1, resIdx = null;
+    steps.push(base({oi, key, values, lo, hi, res, resIdx, lines: [10, 11, 12, 13], vars: {key: `"${key}"`, timestamp: t, lo, hi},
+      cap: `<code>get("${key}", ${t})</code>: ${values.length ? `"${key}" has ${values.length} entr${values.length === 1 ? "y" : "ies"}` : `"${key}" has no history, so the list is empty`}. <code>res = ""</code>, <code>lo = 0</code>, <code>hi = ${hi}</code>.`}));
+    while (lo <= hi){
+      const mid = Math.floor((lo + hi) / 2), [mt, mv] = values[mid];
+      if (mt <= t){
+        res = mv; resIdx = mid;
+        steps.push(base({oi, key, values, lo, hi, mid, res, resIdx, lines: [14, 15, 16, 17, 18], vars: {lo, hi, mid, res: `"${res}"`},
+          cap: `<code>mid = ${mid}</code>, entry <code>(${mt}, "${mv}")</code>. ${mt} ≤ ${t}: valid, so <code>res = "${mv}"</code>. A later entry might also fit: <code>lo = ${mid + 1}</code>.`}));
+        lo = mid + 1;
+      } else {
+        steps.push(base({oi, key, values, lo, hi, mid, res, resIdx, lines: [14, 15, 16, 19, 20], vars: {lo, hi, mid, res: `"${res}"`},
+          cap: `<code>mid = ${mid}</code>, entry <code>(${mt}, "${mv}")</code>. ${mt} &gt; ${t}: too late. <code>hi = ${mid - 1}</code>.`}));
+        hi = mid - 1;
+      }
+    }
+    out.push(res);
+    steps.push(base({oi, key, values, lo, hi, res, resIdx, lines: [14, 21], vars: {res: `"${res}"`}, row: [`get("${key}", ${t})`, `"${res}"`],
+      cap: `The range is empty. <code>return "${res}"</code>${res ? `: the value from time ${values[resIdx][0]}, the latest not after ${t}` : ": no entry was at or before that time"}.`}));
+  });
+  const last = steps[steps.length - 1];
+  last.result = out.slice(); last.tone = "win";
+  last.cap += ` All outputs: <code>[${out.map(v => v === null ? "None" : `"${v}"`).join(", ")}]</code>.`;
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+const TRACE_HEAD = ["operation", "returns"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const opsList = st.ops.map((op, i) => `<span class="chip${st.oi === i ? " new" : ""}" style="${st.oi !== undefined && i < st.oi ? "opacity:.55" : ""}">${op[0]}(${op.slice(1).map(v => typeof v === "string" ? `"${esc(v)}"` : v).join(", ")})</span>`).join("");
+  const rows = st.store.map(([k, list]) => `<tr class="${k === st.key ? "active" : ""}"><td>"${esc(k)}"</td><td>${list.map(([t, v]) => `(${t}, "${esc(v)}")`).join(", ")}</td></tr>`).join("");
+  let search = "";
+  if (st.values){
+    const ptrs = {};
+    const add = (k, l) => { if (k >= 0 && k < st.values.length) ptrs[k] = ptrs[k] ? ptrs[k] + "," + l : l; };
+    add(st.lo, "lo"); add(st.hi, "hi"); if (st.mid !== undefined) add(st.mid, "mid");
+    search = `<div class="panel"><h4>history of "${esc(st.key)}" being searched · res = "${esc(st.res)}"</h4>${st.values.length ? arrHtml(st.values.map(([t, v]) => `${t}: "${esc(v)}"`), {ptrs, fmt: v => v, left: true,
+      cls: k => k === st.mid ? "cur" : k === st.resIdx ? "good" : k >= st.lo && k <= st.hi ? "seen" : "dim"}) : '<span class="emptyset">[ ] (no entries)</span>'}</div>`;
+  }
+  host.innerHTML = `<div class="panel"><h4>operations</h4><span class="chips">${opsList}</span></div>` +
+    `<div class="panel"><h4>self.store (key → history)</h4>${rows ? `<table class="kv"><tr><th>key</th><th>(timestamp, value) list</th></tr>${rows}</table>` : '<span class="emptyset">{ } (empty)</span>'}</div>` + search;
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

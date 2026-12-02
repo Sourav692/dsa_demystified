@@ -55,7 +55,7 @@ def min_eating_speed(piles, h):
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Medium | None: the template as is; `feasible(k)` = total `ceil(p / k)` hours `<= h`, answer in `[1, max(piles)]` | `O(n log M)` | `O(1)` | [notebook](koko_eating_bananas.ipynb) | [interactive](koko_eating_bananas.html) |
+| 1 | [Koko Eating Bananas](https://leetcode.com/problems/koko-eating-bananas/) | Medium | None: the template as is; `feasible(k)` = total `ceil(p / k)` hours `<= h`, answer in `[1, max(piles)]` | `O(n log M)` | `O(1)` | [notebook](koko_eating_bananas.ipynb) | [interactive](koko_eating_bananas.html) · [step by step](koko_eating_bananas_optimal_explained.html) |
 
 `n` = number of piles, `M` = `max(piles)`. The notebook also has the brute force that tries every speed from 1 upward (`O(n·M)`); on `piles = [1..n]`, `h = n` it measured about 4x per doubling, against about 2.2x for the binary search.
 

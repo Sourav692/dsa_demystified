@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Koko Eating Bananas, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="koko_eating_bananas.ipynb">← Notebook (all approaches)</a><a href="koko_eating_bananas.html">Short visual explainer</a><a href="README.md">Search on Answer pattern</a></div>
+<h1>Koko Eating Bananas, step by step</h1>
+<p class="lead">LeetCode 875 · the optimal solution (Approach 2: binary search on the answer), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#hours">Hours for one pile: dividing and rounding up</a></li><li><a href="#answer">The key idea: binary search over speeds, not over a list</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>Koko has piles of bananas: pile <code>i</code> holds <code>piles[i]</code>. She picks one eating speed <code>k</code> (bananas per hour). Each hour she chooses one pile and eats <code>k</code> bananas from it; if the pile has fewer than <code>k</code> left, she finishes it and waits out the rest of that hour. She has <code>h</code> hours. Return the <strong>smallest</strong> speed that lets her finish every pile in time.</p>
+<p>Example: <code>piles = [3, 6, 7, 11]</code>, <code>h = 8</code> → <strong>4</strong>. At speed 4 the piles take 1, 2, 2 and 3 hours: 8 in total. At speed 3 they'd take 1, 2, 3 and 4: 10, too many.</p>
+
+<h2 id="hours">2. Hours for one pile: dividing and rounding up</h2>
+
+<p>A pile of <code>p</code> bananas at speed <code>k</code> takes <code>p / k</code> hours, <strong>rounded up</strong> (a partly eaten hour still counts as a full hour): 7 bananas at speed 4 take 2 hours.</p>
+<p>The code rounds up using only whole numbers: <code>(p + k - 1) // k</code>. <code>//</code> divides and drops the remainder; adding <code>k - 1</code> first pushes any leftover over the next whole number. For 7 and 4: <code>(7 + 3) // 4 = 10 // 4 = 2</code>. For 8 and 4: <code>(8 + 3) // 4 = 2</code>, exactly 2, as it should be.</p>
+<p><code>sum(... for p in piles)</code> adds that up over all piles. Try speeds yourself:</p>
+<div class="card"><div class="row"><label class="opt">speed k <input type="range" id="kSpeed" min="1" max="11" value="4"></label><span id="kVal"></span></div><div class="out demo-out" id="kOut"></div></div>
+
+<h2 id="answer">3. The key idea: binary search over speeds, not over a list</h2>
+<p><strong>Binary search</strong> finds something in a <em>sorted</em> range by repeatedly looking at the middle and throwing away the half that can't contain the answer, like looking up a word in a dictionary by opening it in the middle. The range is tracked by two positions, <code>lo</code> and <code>hi</code>. The middle is <code>mid = (lo + hi) // 2</code>, where <code>//</code> divides and drops the remainder (<code>7 // 2</code> is 3). Each look halves the range: 1,000 items need at most about 10 looks, and a million about 20. The number of halvings of <code>n</code> is written <code>log n</code> (logarithm base 2), so binary search takes <code>O(log n)</code> time.</p>
+<p>Here there's no sorted list to search. Instead, search the <strong>possible answers</strong>: speeds from 1 up to <code>max(piles)</code> (the biggest pile; at that speed every pile takes one hour, so it always works if <code>h</code> ≥ the number of piles).</p>
+<p>What makes binary search possible is that the answers are ordered in a useful way: if speed <code>k</code> works, every faster speed works too; if <code>k</code> is too slow, every slower one is too. So the speeds look like <code>too slow, too slow, …, works, works, works</code>, and the goal is the first "works". Looking at the middle speed tells which side the boundary is on. This trick is called <strong>binary search on the answer</strong>.</p>
+<ul>
+<li>If <code>mid</code> works, the answer is <code>mid</code> or smaller: <code>hi = mid</code> (keep <code>mid</code>, it might be the answer).</li>
+<li>If not, the answer is bigger: <code>lo = mid + 1</code>.</li>
+<li>Stop when <code>lo == hi</code>: one speed left, the smallest that works.</li>
+</ul>
+
+<h2 id="code">4. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted">Lines 1–3 are the helper from the notebook's setup cell; lines 5–13 are Approach 2.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–3</td><td><code>hours_needed</code>: total hours at speed <code>k</code>, rounding each pile up. Line 2 is a docstring (a description for readers).</td></tr>
+<tr><td>5–6</td><td>The answer is a speed between 1 and the biggest pile.</td></tr>
+<tr><td>7–8</td><td>Until one speed is left, take the middle speed.</td></tr>
+<tr><td>9–10</td><td>It works: the answer is <code>mid</code> or slower.</td></tr>
+<tr><td>11–12</td><td>Too slow: the answer is faster than <code>mid</code>.</td></tr>
+<tr><td>13</td><td>The one speed left is the smallest that works.</td></tr>
+</table></div>
+
+<h2 id="walk">5. Interactive walkthrough</h2>
+<p>Pick an example, or type pile sizes, then <code>|</code>, then <code>h</code> (for example <code>3, 6, 7, 11 | 8</code>), and step through the code.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your input:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 3, 6, 7, 11 | 8">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>speed being tried (mid)</span>
+<span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>speeds still possible</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>the answer</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">6. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the number of piles and <code>M</code> the biggest pile.</p>
+<h3>Time: <code>O(n log M)</code></h3>
+<p>The binary search over speeds 1…<code>M</code> takes about <code>log₂ M</code> rounds (about 30 even for a billion bananas), and each round calls <code>hours_needed</code>, which reads all <code>n</code> piles.</p>
+<h3>Space: <code>O(1)</code></h3>
+<p>A few numbers. The notebook's brute force tries speeds 1, 2, 3, … until one works: up to <code>M</code> checks, <code>O(n · M)</code>.</p>
+
+<h2 id="mistakes">7. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Rounding hours down.</strong> <code>p // k</code> undercounts partly eaten hours: 7 bananas at speed 4 need 2 hours, not 1.</li>
+<li><strong><code>hi = mid - 1</code> when <code>mid</code> works.</strong> That can throw away the answer itself.</li>
+<li><strong>Starting <code>lo</code> at 0.</strong> Speed 0 would divide by zero, and eats nothing.</li>
+<li><strong>Searching from <code>lo = min(piles)</code>.</strong> The answer can be smaller than the smallest pile when there are plenty of hours.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def hours_needed(piles: List[int], k: int) -> int:", "    \"\"\"Hours Koko needs to finish every pile at speed k (the feasibility check's cost: O(n)).\"\"\"", "    return sum((p + k - 1) // k for p in piles)    # ceil(p / k) per pile, integers only", "", "def min_eating_speed_binary(piles: List[int], h: int) -> int:", "    lo, hi = 1, max(piles)                     # bounds of the ANSWER (speeds), not of the array", "    while lo < hi:                             # stop when one candidate is left", "        mid = (lo + hi) // 2", "        if hours_needed(piles, mid) <= h:      # feasible: mid works...", "            hi = mid                           # ...so the answer is mid or smaller (keep mid)", "        else:", "            lo = mid + 1                       # too slow: the answer is strictly bigger than mid", "    return lo                                  # lo == hi == smallest feasible speed"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "[3,6,7,11], h=8 → 4", text: "3, 6, 7, 11 | 8", input: {piles: [3, 6, 7, 11], h: 8}},
+  {name: "[30,11,23,4,20], h=5 → 30", text: "30, 11, 23, 4, 20 | 5", input: {piles: [30, 11, 23, 4, 20], h: 5}},
+  {name: "[30,11,23,4,20], h=6 → 23", text: "30, 11, 23, 4, 20 | 6", input: {piles: [30, 11, 23, 4, 20], h: 6}},
+];
+function parseInput(x){
+  const hh = x.split("|");
+  if (hh.length !== 2) return {ok: false, err: "Write the piles, then |, then h, like 3, 6, 7, 11 | 8."};
+  const parts = hh[0].split(",").map(s => s.trim()).filter(Boolean), ht = hh[1].trim();
+  if (!parts.length || parts.length > 8) return {ok: false, err: "Use between 1 and 8 piles."};
+  if (!parts.every(p => /^\d+$/.test(p) && Number(p) >= 1 && Number(p) <= 60)) return {ok: false, err: "Pile sizes must be whole numbers from 1 to 60."};
+  if (!/^\d+$/.test(ht) || Number(ht) < parts.length || Number(ht) > 200) return {ok: false, err: `h must be a whole number from ${parts.length} (one hour per pile) to 200.`};
+  return {ok: true, value: {piles: parts.map(Number), h: Number(ht)}};
+}
+const hoursOf = (piles, k) => piles.map(p => Math.floor((p + k - 1) / k));
+function buildSteps({piles, h}){
+  const steps = [];
+  let lo = 1, hi = Math.max(...piles);
+  const base = extra => Object.assign({piles, h, lo, hi, top: Math.max(...piles)}, extra);
+  steps.push(base({lines: [5, 6], vars: {lo, hi, h}, cap: `The answer is a speed from <code>lo = 1</code> to <code>hi = max(piles) = ${hi}</code>.`}));
+  while (lo < hi){
+    const mid = Math.floor((lo + hi) / 2), per = hoursOf(piles, mid), tot = per.reduce((a, b) => a + b, 0), ok = tot <= h;
+    steps.push(base({mid, per, tot, ok, lines: ok ? [1, 3, 7, 8, 9, 10] : [1, 3, 7, 8, 9, 11, 12], vars: {lo, hi, mid, "hours needed": tot},
+      row: [lo, hi, mid, `${per.join(" + ")} = ${tot}`, ok ? `≤ ${h}: hi = ${mid}` : `> ${h}: lo = ${mid + 1}`],
+      cap: `Speeds ${lo}…${hi} are possible. Try <code>mid = ${mid}</code>: the piles take ${per.join(" + ")} = <strong>${tot}</strong> hours. ${ok ? `${tot} ≤ ${h}, so ${mid} works; the answer is ${mid} or slower. <code>hi = ${mid}</code>.` : `${tot} &gt; ${h}: too slow, and so is anything slower. <code>lo = ${mid + 1}</code>.`}`}));
+    if (ok) hi = mid; else lo = mid + 1;
+  }
+  const per = hoursOf(piles, lo);
+  steps.push(base({mid: lo, per, tot: per.reduce((a, b) => a + b, 0), found: lo, lines: [7, 13], vars: {lo, hi}, tone: "win", result: lo,
+    cap: `<code>lo == hi == ${lo}</code>: one speed left. <code>return ${lo}</code>. At speed ${lo} the piles take ${per.join(" + ")} = ${per.reduce((a, b) => a + b, 0)} hours, within ${h}.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+const TRACE_HEAD = ["lo", "hi", "mid", "hours at mid", "decision"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const speeds = Array.from({length: st.top}, (_, i) => i + 1);
+  const ptrs = {};
+  const add = (k, l) => { ptrs[k - 1] = ptrs[k - 1] ? ptrs[k - 1] + "," + l : l; };
+  add(st.lo, "lo"); add(st.hi, "hi"); if (st.mid !== undefined && !st.found) add(st.mid, "mid");
+  host.innerHTML = `<div class="panel"><h4>piles${st.per ? ` · hours each at speed ${st.mid}` : ""}</h4>${arrHtml(st.piles, {idx: false, fmt: v => v})}${st.per ? arrHtml(st.per, {idx: false, mini: true, fmt: v => v + "h", cls: () => st.ok === false ? "bad" : "good"}) : ""}${st.tot !== undefined ? `<p style="text-align:center;margin:4px 0 0">total ${st.tot} h vs h = ${st.h}</p>` : ""}</div>` +
+    `<div class="panel"><h4>possible speeds 1 … ${st.top}</h4>${arrHtml(speeds, {ptrs, idx: false, mini: true, left: true,
+      cls: i => speeds[i] === st.found ? "good" : speeds[i] === st.mid ? "cur" : speeds[i] >= st.lo && speeds[i] <= st.hi ? "seen" : "dim"})}</div>`;
+}
+// speed slider (section 2)
+const KP = [3, 6, 7, 11];
+function kDemo(){
+  const k = Number($("kSpeed").value), per = KP.map(p => Math.floor((p + k - 1) / k)), tot = per.reduce((a, b) => a + b, 0);
+  $("kVal").textContent = k;
+  $("kOut").innerHTML = KP.map((p, i) => `pile ${p}: (${p} + ${k} − 1) // ${k} = ${per[i]} h`).join("<br>") + `<br><strong>total ${tot} h</strong> → ${tot <= 8 ? "fits in h = 8" : "more than h = 8"}`;
+}
+$("kSpeed").addEventListener("input", kDemo); kDemo();
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

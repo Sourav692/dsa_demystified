@@ -47,7 +47,7 @@ def itinerary_hierholzer(tickets: list[list[str]]) -> list[str]:
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---|---|---|---|---|---|---|
-| 1 | [Reconstruct Itinerary](https://leetcode.com/problems/reconstruct-itinerary/) | Hard | Consume every ticket and build the route when a vertex runs out of edges. | O(E log E) | O(E) | [notebook](reconstruct_itinerary.ipynb) | [interactive](reconstruct_itinerary.html) |
+| 1 | [Reconstruct Itinerary](https://leetcode.com/problems/reconstruct-itinerary/) | Hard | Consume every ticket and build the route when a vertex runs out of edges. | O(E log E) | O(E) | [notebook](reconstruct_itinerary.ipynb) | [interactive](reconstruct_itinerary.html) · [step by step](reconstruct_itinerary_optimal_explained.html) |
 
 ## Traps and look-alikes
 

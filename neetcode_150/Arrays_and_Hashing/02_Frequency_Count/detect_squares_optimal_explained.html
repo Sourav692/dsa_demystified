@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Detect Squares, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="detect_squares.ipynb">← Notebook (all approaches)</a><a href="detect_squares.html">Short visual explainer</a><a href="README.md">Frequency Count pattern</a></div>
+<h1>Detect Squares, step by step</h1>
+<p class="lead">LeetCode 2013 · the optimal solution (Approach 2: a frequency count of points), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#classes">Classes, objects, <code>self</code> and methods</a></li><li><a href="#counter">A <code>Counter</code> of points</a></li><li><a href="#geometry">The key idea: pick the opposite corner</a></li><li><a href="#multiply">Counting with copies: multiply</a></li><li><a href="#plan">The plan</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>Points live on a grid, and each point is written <code>[x, y]</code>: <code>x</code> is how far right, <code>y</code> how far up. You build a small tool with two actions:</p>
+<ul>
+<li><strong><code>add(point)</code></strong> stores a point. The same point can be added more than once, and each copy counts as a separate point.</li>
+<li><strong><code>count(point)</code></strong> takes a <em>query</em> point and answers: in how many ways can you pick three stored points that, together with the query, form a square?</li>
+</ul>
+<p>The squares must be <strong>axis-aligned</strong> (sides go straight left-right and up-down, never tilted) and have <strong>positive area</strong> (side length above 0).</p>
+<p>LeetCode's example: add <code>(3, 10)</code>, <code>(11, 2)</code>, <code>(3, 2)</code>. Then <code>count([11, 10])</code> is 1: those three points and the query form an 8×8 square. After adding <code>(11, 2)</code> a second time, the same query gives 2, because either copy of <code>(11, 2)</code> can be the third corner.</p>
+
+<h2 id="classes">2. Classes, objects, <code>self</code> and methods</h2>
+
+<p>This problem asks for a <strong>class</strong>: a blueprint that bundles data with the functions that use it. <code>obj = DetectSquares()</code> builds one <strong>object</strong> from the blueprint, and every later <code>obj.add(...)</code> or <code>obj.count(...)</code> works on that object's own data.</p>
+<ul>
+<li>Functions defined inside a class are called <strong>methods</strong>.</li>
+<li><code>__init__</code> is the method Python runs automatically when the object is built. It sets up the starting data.</li>
+<li><code>self</code> is the object itself. <code>self.cnt</code> is a piece of data stored on the object, so <code>add</code> and <code>count</code> both see the same <code>cnt</code>.</li>
+</ul>
+
+<h2 id="counter">3. A <code>Counter</code> of points</h2>
+
+<p>A <strong>dictionary</strong> stores pairs of a <em>key</em> and a <em>value</em>. A <code>Counter</code> (from Python's <code>collections</code> module) is a dictionary made for counting. Here the key is a point and the value is how many copies of it were added.</p>
+<ul>
+<li><code>self.cnt[key] += 1</code> adds one copy. A key that was never stored counts as 0, so the first add makes it 1.</li>
+<li>Reading a missing key, like <code>self.cnt[(7, 7)]</code>, returns <code>0</code>. Unlike a <code>defaultdict</code>, it does <em>not</em> store the key. That matters here, because <code>count</code> reads corners while looping over the same Counter, and adding keys during that loop would raise an error.</li>
+<li><code>self.cnt.items()</code> gives each <em>distinct</em> point together with its number of copies.</li>
+</ul>
+<p>The <code>in</code> question is fast because of <strong>hashing</strong>. When a key goes into a dictionary, Python turns it into a number (its <em>hash</em>), and that number decides which slot of the dictionary's internal table holds the key. To find a key, Python computes the hash again and looks in that one slot instead of reading every stored value. That takes about the same time whether the dictionary holds 2 keys or 2 million, which is written <code>O(1)</code>, "constant time".</p>
+<p>A key's hash must never change, so a key must be something that can't be modified. A list such as <code>[3, 10]</code> can be changed, so it can't be a key. A <strong>tuple</strong>, written <code>(3, 10)</code>, can't be modified, so it works. <code>tuple(point)</code> converts the list into a tuple.</p>
+
+<h2 id="geometry">4. The key idea: pick the opposite corner</h2>
+
+<p>Call the query <code>q = (qx, qy)</code>. In any square that has <code>q</code> as a corner, one corner sits diagonally opposite it. Call that one <code>p = (px, py)</code>. Once <code>p</code> is chosen, the other two corners are forced: <code>(qx, py)</code> and <code>(px, qy)</code>. They share one coordinate with each of <code>q</code> and <code>p</code>.</p>
+<p><code>p</code> can only be the opposite corner of a square when:</p>
+<ul>
+<li>it is as far from <code>q</code> sideways as it is up or down: <code>abs(px - qx) == abs(py - qy)</code>. (<code>abs</code> gives a number's distance from 0, dropping a minus sign: <code>abs(-8)</code> is 8.) Otherwise the shape is a rectangle that isn't a square;</li>
+<li>and it is not in the same column: <code>px != qx</code>. Otherwise the side is 0 and the square has no area.</li>
+</ul>
+<p>Tap a point in the grid below to try it as <code>p</code> for the query ★ <code>(5, 5)</code>.</p>
+<div class="card">
+  <div class="viz" id="geoSvg"></div>
+  <div class="out" id="geoOut">Tap a dot.</div>
+</div>
+
+<h2 id="multiply">5. Counting with copies: multiply</h2>
+
+<p>If <code>p</code> was added 2 times, <code>(qx, py)</code> 3 times and <code>(px, qy)</code> once, you can choose any one of 2 copies, then any one of 3, then the single one: 2 × 3 × 1 = 6 different squares. So each valid <code>p</code> adds</p>
+<p style="text-align:center"><code>n × cnt[(qx, py)] × cnt[(px, qy)]</code></p>
+<p>where <code>n</code> is the number of copies of <code>p</code>. If either of the other corners was never added, its count is 0, the product is 0, and nothing is added. No separate "does it exist?" check is needed.</p>
+
+<h2 id="plan">6. The plan</h2>
+
+<ol>
+<li><code>add</code>: add one to the point's count.</li>
+<li><code>count(q)</code>: start <code>res = 0</code>. Visit every distinct stored point <code>p</code> with its copies <code>n</code>.</li>
+<li>Skip <code>p</code> if it can't be the opposite corner (not diagonal, or same column).</li>
+<li>Otherwise add <code>n × cnt[(qx, py)] × cnt[(px, qy)]</code> to <code>res</code>.</li>
+<li>Return <code>res</code>.</li>
+</ol>
+
+<h2 id="code">7. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted">The imports (<code>Counter</code>, <code>List</code>) are in the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Starts the class definition.</td></tr>
+<tr><td>2–3</td><td>When an object is built, give it an empty Counter <code>self.cnt</code>.</td></tr>
+<tr><td>5–6</td><td><code>add</code>: turn the point into a tuple and add one to its count.</td></tr>
+<tr><td>8</td><td><code>count</code>: takes the query point and returns a whole number.</td></tr>
+<tr><td>9</td><td>Splits the query into its two coordinates: <code>qx, qy = [11, 10]</code> sets <code>qx = 11</code> and <code>qy = 10</code>.</td></tr>
+<tr><td>10</td><td>The running total of squares.</td></tr>
+<tr><td>11</td><td>Visits each distinct point, unpacking it into <code>px, py</code> and its copies into <code>n</code>.</td></tr>
+<tr><td>12–13</td><td>Not a diagonal, or zero width: <code>continue</code> jumps to the next point.</td></tr>
+<tr><td>14</td><td>A comment, ignored by Python.</td></tr>
+<tr><td>15</td><td>Adds the number of ways to pick one copy of each of the three corners.</td></tr>
+<tr><td>16</td><td>Returns the total.</td></tr>
+</table></div>
+
+<h2 id="walk">8. Interactive walkthrough</h2>
+<p>Pick an example, or type your own operations separated by <code>;</code>, for example <code>add 1 1; add 1 3; add 3 1; count 3 3</code>. Keep coordinates between 0 and 20.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your operations:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. add 1 1; add 1 3; add 3 1; count 3 3">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>query q</span>
+<span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>candidate p</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>corner found</span>
+<span><i class="sw" style="background:var(--bad);border-color:var(--bad-bd)"></i>corner missing (count 0)</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">9. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>d</code> be the number of <em>distinct</em> points added so far.</p>
+<h3><code>add</code>: <code>O(1)</code></h3>
+<p>One Counter update.</p>
+<h3><code>count</code>: <code>O(d)</code></h3>
+<p>The loop visits each distinct point once and does a few <code>O(1)</code> steps: two subtractions, two <code>abs</code> calls and at most two Counter reads. Every stored point might be the opposite corner, so no method can avoid looking at each one.</p>
+<h3>Space: <code>O(d)</code></h3>
+<p>One Counter entry per distinct point. Adding the same point again only raises a number.</p>
+<p>The notebook's brute-force version keeps a plain list of every point added, duplicates included, and for each candidate rescans that list to count the other two corners. That costs <code>O(n²)</code> per <code>count</code>, where <code>n</code> is the number of points added.</p>
+
+<h2 id="mistakes">10. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Forgetting <code>px != qx</code>.</strong> A copy of the query point itself passes the diagonal test (<code>0 == 0</code>), and would count squares of side 0.</li>
+<li><strong>Using a <code>defaultdict(int)</code> for the reads.</strong> Reading a missing corner would insert it, changing the dictionary while the loop goes over it, which raises <code>RuntimeError</code>.</li>
+<li><strong>Adding 1 per valid <code>p</code> instead of multiplying.</strong> Duplicate points then count only once, and the LeetCode example's last answer comes out 1 instead of 2.</li>
+<li><strong>Only looking for squares in one direction.</strong> <code>p</code> can be up-right, up-left, down-right or down-left of the query. Comparing absolute distances covers all four.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["class DetectSquares:", "    def __init__(self):", "        self.cnt = Counter()                     # (x, y) -> how many times that point was added", "", "    def add(self, point: List[int]) -> None:", "        self.cnt[tuple(point)] += 1              # O(1) tally; tuple because lists aren't hashable", "", "    def count(self, point: List[int]) -> int:", "        qx, qy = point", "        res = 0", "        for (px, py), n in self.cnt.items():     # each DISTINCT point as the diagonal corner", "            if abs(px - qx) != abs(py - qy) or px == qx:", "                continue                         # not a diagonal, or zero area", "            # Counter returns 0 for a missing corner and does not insert it (safe while iterating).", "            res += n * self.cnt[(qx, py)] * self.cnt[(px, qy)]", "        return res"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "LeetCode example", text: "add 3 10; add 11 2; add 3 2; count 11 10; count 14 8; add 11 2; count 11 10",
+   input: [["add", [3, 10]], ["add", [11, 2]], ["add", [3, 2]], ["count", [11, 10]], ["count", [14, 8]], ["add", [11, 2]], ["count", [11, 10]]]},
+  {name: "four directions", text: "add 4 4; add 4 5; add 5 4; add 6 6; add 6 5; add 5 6; add 4 6; add 6 4; count 5 5",
+   input: [["add", [4, 4]], ["add", [4, 5]], ["add", [5, 4]], ["add", [6, 6]], ["add", [6, 5]], ["add", [5, 6]], ["add", [4, 6]], ["add", [6, 4]], ["count", [5, 5]]]},
+  {name: "duplicates multiply", text: "add 0 0; add 0 0; add 1 0; add 1 0; add 0 1; count 1 1",
+   input: [["add", [0, 0]], ["add", [0, 0]], ["add", [1, 0]], ["add", [1, 0]], ["add", [0, 1]], ["count", [1, 1]]]},
+];
+function parseInput(x){
+  const parts = x.split(";").map(s => s.trim()).filter(Boolean);
+  if (!parts.length) return {ok: false, err: "Type at least one operation, like add 1 1; count 2 2."};
+  if (parts.length > 14) return {ok: false, err: "Keep it to 14 operations or fewer."};
+  const ops = [];
+  for (const p of parts){
+    const m = p.match(/^(add|count)\s+(\d+)\s*[ ,]\s*(\d+)$/i);
+    if (!m) return {ok: false, err: `Couldn't read "${p}". Write add x y or count x y.`};
+    const pt = [Number(m[2]), Number(m[3])];
+    if (pt[0] > 20 || pt[1] > 20) return {ok: false, err: "Keep coordinates between 0 and 20 so the grid stays readable."};
+    ops.push([m[1].toLowerCase(), pt]);
+  }
+  return {ok: true, value: ops};
+}
+function buildSteps(ops){
+  const cnt = new Map(), out = [null], steps = [];
+  const K = (x, y) => x + "," + y, get = (x, y) => cnt.get(K(x, y)) || 0;
+  const base = extra => Object.assign({ops, cnt: [...cnt.entries()], out: out.slice()}, extra);
+  steps.push(base({lines: [2, 3], vars: {}, cap: `<code>obj = DetectSquares()</code> runs <code>__init__</code>: <code>self.cnt</code> starts as an empty Counter.`}));
+  ops.forEach(([op, [x, y]], oi) => {
+    if (op === "add"){
+      cnt.set(K(x, y), get(x, y) + 1); out.push(null);
+      steps.push(base({oi, add: [x, y], lines: [5, 6], vars: {point: `[${x}, ${y}]`}, row: [`add(${x}, ${y})`, "—", `cnt[(${x}, ${y})] = ${get(x, y)}`],
+        cap: `<code>add([${x}, ${y}])</code>: <code>self.cnt[(${x}, ${y})] += 1</code>, so this point now has ${get(x, y)} cop${get(x, y) === 1 ? "y" : "ies"}.`}));
+      return;
+    }
+    const q = [x, y]; let res = 0;
+    steps.push(base({oi, q, res, lines: [8, 9, 10], vars: {qx: x, qy: y, res: 0},
+      cap: `<code>count([${x}, ${y}])</code>: <code>qx = ${x}</code>, <code>qy = ${y}</code>, <code>res = 0</code>. Now try every distinct stored point as the opposite corner <code>p</code>.`}));
+    for (const [k, n] of [...cnt.entries()]){
+      const [px, py] = k.split(",").map(Number);
+      const dx = Math.abs(px - x), dy = Math.abs(py - y);
+      if (dx !== dy || px === x){
+        const why = px === x ? `<code>px == qx</code> (${px} = ${x}): same column, so the side would be 0` : `<code>abs(${px} - ${x}) = ${dx}</code> but <code>abs(${py} - ${y}) = ${dy}</code>: not a diagonal, so no square`;
+        steps.push(base({oi, q, p: [px, py], res, lines: [11, 12, 13], vars: {qx: x, qy: y, px, py, n, res}, skip: true,
+          cap: `Try <code>p = (${px}, ${py})</code>, ${n} cop${n === 1 ? "y" : "ies"}. ${why}. <code>continue</code>.`}));
+        continue;
+      }
+      const a = get(x, py), b = get(px, y), add = n * a * b;
+      res += add;
+      steps.push(base({oi, q, p: [px, py], c1: [x, py], c2: [px, y], a, b, res, lines: [11, 12, 15], vars: {qx: x, qy: y, px, py, n, res},
+        cap: `Try <code>p = (${px}, ${py})</code>, ${n} cop${n === 1 ? "y" : "ies"}. Diagonal (${dx} = ${dy}) and not the same column. The other corners are <code>(${x}, ${py})</code> with count ${a} and <code>(${px}, ${y})</code> with count ${b}. <code>res += ${n} × ${a} × ${b} = ${add}</code> → <code>res = ${res}</code>.${add === 0 ? " A missing corner makes the product 0." : ""}`}));
+    }
+    out.push(res);
+    steps.push(base({oi, q, res, lines: [16], vars: {qx: x, qy: y, res}, tone: "win", row: [`count(${x}, ${y})`, res, "returned"],
+      cap: `Every stored point has been tried. <code>count([${x}, ${y}])</code> returns <strong>${res}</strong>.`}));
+  });
+  steps[steps.length - 1].result = out.slice();
+  steps[steps.length - 1].cap += ` All outputs: <code>[${out.map(v => v === null ? "None" : v).join(", ")}]</code>.`;
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const TRACE_HEAD = ["operation", "returns", "note"];
+function traceRow(s){ return s.row || null; }
+function gridSvg(points, opt){
+  // points: [[x, y, n]]; opt: {q, p, c1, c2, a, b, onTap}
+  const all = points.map(p => [p[0], p[1]]).concat([opt.q, opt.c1, opt.c2].filter(Boolean));
+  let x0 = Math.min(...all.map(p => p[0]), 0), x1 = Math.max(...all.map(p => p[0]), 4), y0 = Math.min(...all.map(p => p[1]), 0), y1 = Math.max(...all.map(p => p[1]), 4);
+  const span = Math.max(x1 - x0, y1 - y0) + 1, W = 340, pad = 28, u = (W - 2 * pad) / span;
+  const X = v => pad + (v - x0 + 0.5) * u, Y = v => W - pad - (v - y0 + 0.5) * u;
+  let g = "";
+  for (let v = x0; v <= x0 + span - 1; v++) g += `<line x1="${X(v)}" y1="${pad / 2}" x2="${X(v)}" y2="${W - pad}" stroke="var(--border)"/>` + (span <= 12 || v % 2 === 0 ? `<text x="${X(v)}" y="${W - 8}" font-size="10" text-anchor="middle" fill="var(--muted)">${v}</text>` : "");
+  for (let v = y0; v <= y0 + span - 1; v++) g += `<line x1="${pad}" y1="${Y(v)}" x2="${W - pad / 2}" y2="${Y(v)}" stroke="var(--border)"/>` + (span <= 12 || v % 2 === 0 ? `<text x="${pad - 8}" y="${Y(v) + 3}" font-size="10" text-anchor="end" fill="var(--muted)">${v}</text>` : "");
+  if (opt.q && opt.p && opt.c1){
+    const xs = [opt.q[0], opt.p[0]], ys = [opt.q[1], opt.p[1]];
+    g += `<rect x="${X(Math.min(...xs))}" y="${Y(Math.max(...ys))}" width="${X(Math.max(...xs)) - X(Math.min(...xs))}" height="${Y(Math.min(...ys)) - Y(Math.max(...ys))}" fill="none" stroke="${opt.a && opt.b ? "var(--good-bd)" : "var(--bad-bd)"}" stroke-width="2" stroke-dasharray="6 4"/>`;
+  }
+  const r = Math.max(6, Math.min(11, u * 0.32));
+  const same = (a, b) => a && b && a[0] === b[0] && a[1] === b[1];
+  points.forEach(([x, y, n]) => {
+    let fill = "var(--card)", stroke = "var(--muted)";
+    if (same([x, y], opt.p)){ fill = "var(--seen)"; stroke = "var(--seen-bd)"; }
+    else if ((same([x, y], opt.c1) && opt.a) || (same([x, y], opt.c2) && opt.b)){ fill = "var(--good)"; stroke = "var(--good-bd)"; }
+    g += `<g ${opt.onTap ? `style="cursor:pointer" data-x="${x}" data-y="${y}"` : ""}><circle cx="${X(x)}" cy="${Y(y)}" r="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>` +
+         (n > 1 ? `<text x="${X(x) + r + 2}" y="${Y(y) - r + 2}" font-size="11" font-weight="700" fill="var(--fg)">×${n}</text>` : "") + `</g>`;
+  });
+  [[opt.c1, opt.a], [opt.c2, opt.b]].forEach(([c, k]) => { if (c && !k) g += `<circle cx="${X(c[0])}" cy="${Y(c[1])}" r="${r}" fill="none" stroke="var(--bad-bd)" stroke-width="2" stroke-dasharray="3 3"/>`; });
+  if (opt.q) g += `<text x="${X(opt.q[0])}" y="${Y(opt.q[1]) + 6}" font-size="${Math.max(16, r * 2.2)}" text-anchor="middle" fill="var(--hi-bd)">★</text>`;
+  return `<svg viewBox="0 0 ${W} ${W}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="grid of points">${g}</svg>`;
+}
+function renderViz(s, host){
+  const pts = s.cnt.map(([k, n]) => { const [x, y] = k.split(",").map(Number); return [x, y, n]; });
+  const opsList = s.ops.map(([op, [x, y]], i) => `<div class="acol"><div class="acell${s.oi === i ? " cur" : s.oi !== undefined && i < s.oi ? " done" : ""}" style="font-size:12px">${op}(${x},${y})</div></div>`).join("");
+  const cntRows = s.cnt.map(([k, n]) => `<tr class="${s.p && k === s.p.join(",") ? "active" : ""}"><td>(${k.replace(",", ", ")})</td><td>${n}</td></tr>`).join("");
+  host.innerHTML = `<div class="arr" style="justify-content:flex-start">${opsList}</div>` +
+    `<div class="viz">${gridSvg(pts, s)}</div>` +
+    `<div class="panel"><h4>self.cnt (point → copies)</h4>${cntRows ? `<table class="kv"><tr><th>point</th><th>copies</th></tr>${cntRows}</table>` : '<span class="emptyset">{ } (empty)</span>'}</div>`;
+}
+// geometry demo (section 5)
+const GQ = [5, 5], GP = [[2, 2], [8, 8], [2, 8], [7, 3], [5, 1], [3, 6], [8, 5]];
+function geo(sel){
+  const opt = {q: GQ, onTap: true};
+  if (sel){
+    const [px, py] = sel, ok = Math.abs(px - 5) === Math.abs(py - 5) && px !== 5;
+    opt.p = sel; if (ok){ opt.c1 = [5, py]; opt.c2 = [px, 5]; opt.a = 1; opt.b = 1; }
+    $("geoOut").innerHTML = `p = (${px}, ${py}): sideways ${Math.abs(px - 5)}, up/down ${Math.abs(py - 5)}. ` + (px === 5 ? "Same column as the query: zero width, so no square."
+      : ok ? `Equal, so p can be the opposite corner. The other two corners would be (5, ${py}) and (${px}, 5).` : "Not equal, so p can't be the opposite corner of a square.");
+  }
+  $("geoSvg").innerHTML = gridSvg(GP.map(p => [p[0], p[1], 1]), opt);
+  $("geoSvg").querySelectorAll("g[data-x]").forEach(el => el.addEventListener("click", () => geo([Number(el.dataset.x), Number(el.dataset.y)])));
+}
+geo(null);
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

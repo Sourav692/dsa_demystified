@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evaluate Reverse Polish Notation, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="evaluate_reverse_polish_notation.ipynb">← Notebook (all approaches)</a><a href="evaluate_reverse_polish_notation.html">Short visual explainer</a><a href="README.md">Stack Simulation pattern</a></div>
+<h1>Evaluate Reverse Polish Notation, step by step</h1>
+<p class="lead">LeetCode 150 · the optimal solution (Approach 2: a stack of operands), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#stack">Stacks</a></li><li><a href="#why">Why a stack evaluates RPN</a></li><li><a href="#ops">A table of operations</a></li><li><a href="#plan">The plan</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>Normally the operator sits <em>between</em> its two numbers: <code>2 + 1</code>. In <strong>Reverse Polish Notation (RPN)</strong> it comes <em>after</em> them: <code>2 1 +</code>. That removes the need for brackets: <code>(2 + 1) × 3</code> is written <code>2 1 + 3 *</code>.</p>
+<p>You get the expression as a list of strings called <strong>tokens</strong>, each either a whole number (like <code>"13"</code> or <code>"-11"</code>) or one of <code>+ - * /</code>. Return its value.</p>
+<div class="tw"><table>
+<tr><th>Tokens</th><th>Ordinary form</th><th>Answer</th></tr>
+<tr><td><code>["2", "1", "+", "3", "*"]</code></td><td><code>(2 + 1) × 3</code></td><td>9</td></tr>
+<tr><td><code>["4", "13", "5", "/", "+"]</code></td><td><code>4 + 13 / 5</code></td><td>6</td></tr>
+</table></div>
+<p>Division keeps only the whole-number part, cutting <strong>toward zero</strong>: <code>13 / 5</code> is 2, and <code>-7 / 2</code> is −3 (not −4).</p>
+
+<h2 id="stack">2. Stacks</h2>
+<p>A <strong>stack</strong> is a pile where you only touch the top, like a stack of plates: the last item put on is the first one taken off ("last in, first out"). In Python a plain list works as a stack:</p><div class="tw"><table><tr><th>Code</th><th>What it does</th></tr><tr><td><code>stack = []</code></td><td>An empty stack.</td></tr><tr><td><code>stack.append(x)</code></td><td><strong>Push</strong>: put <code>x</code> on top.</td></tr><tr><td><code>stack.pop()</code></td><td><strong>Pop</strong>: remove the top item and return it.</td></tr><tr><td><code>stack[-1]</code></td><td>Look at the top item without removing it (<code>-1</code> means "last position").</td></tr><tr><td><code>not stack</code></td><td><code>True</code> when the stack is empty (an empty list counts as <code>False</code>).</td></tr></table></div><p>Each of these takes <code>O(1)</code> time, because only the end of the list changes.</p>
+
+<h2 id="why">3. Why a stack evaluates RPN</h2>
+
+<p>Read the tokens left to right. A number can't be used yet, because its operator comes later, so it <strong>waits</strong>: push it. An operator always applies to the <strong>two most recent</strong> waiting numbers, which are exactly the top two of the stack. Pop them, compute, and push the result: it now waits for a later operator, like any number.</p>
+<p>Order matters for <code>-</code> and <code>/</code>. The first pop gives the <strong>right</strong> number (pushed last), the second pop the <strong>left</strong> one. For <code>["7", "2", "-"]</code>: pop 2 into <code>b</code>, pop 7 into <code>a</code>, compute <code>a - b = 5</code>.</p>
+
+<h2 id="ops">4. A table of operations</h2>
+
+<p>The notebook's setup cell defines <code>OPS</code>, a dictionary that maps each operator string to a <strong>function</strong> of two numbers:</p>
+<div class="tw"><table>
+<tr><th>Key</th><th>Value</th><th>Computes</th></tr>
+<tr><td><code>"+"</code></td><td><code>operator.add</code></td><td><code>a + b</code></td></tr>
+<tr><td><code>"-"</code></td><td><code>operator.sub</code></td><td><code>a - b</code></td></tr>
+<tr><td><code>"*"</code></td><td><code>operator.mul</code></td><td><code>a * b</code></td></tr>
+<tr><td><code>"/"</code></td><td><code>lambda a, b: int(a / b)</code></td><td>divide, then cut toward zero</td></tr>
+</table></div>
+<ul>
+<li><code>operator</code> is a Python module holding the arithmetic operators as ordinary functions.</li>
+<li><code>lambda a, b: …</code> writes a small function in one line.</li>
+<li><code>int(x)</code> drops everything after the decimal point, which cuts toward zero. Python's <code>//</code> rounds <em>down</em> instead (<code>-7 // 2</code> is −4), which is why it isn't used.</li>
+<li><code>t in OPS</code> is <code>True</code> when the token is an operator, and <code>OPS[t](a, b)</code> looks up its function and calls it.</li>
+<li><code>int(t)</code> turns a number token like <code>"-11"</code> into the number −11.</li>
+</ul>
+
+<h2 id="plan">5. The plan</h2>
+
+<ol>
+<li>Start with an empty stack.</li>
+<li>For each token: if it's an operator, pop <code>b</code>, pop <code>a</code>, push <code>OPS[t](a, b)</code>. Otherwise push the number.</li>
+<li>A valid expression leaves exactly one number on the stack: return it.</li>
+</ol>
+
+<h2 id="code">6. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted"><code>List</code> and <code>OPS</code> come from the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Defines the function: a list of tokens in, a whole number out.</td></tr>
+<tr><td>2</td><td>The stack of numbers waiting for an operator.</td></tr>
+<tr><td>3</td><td>Reads the tokens left to right.</td></tr>
+<tr><td>4</td><td>Is this token an operator?</td></tr>
+<tr><td>5–6</td><td>Pops the right number, then the left number.</td></tr>
+<tr><td>7</td><td>Computes and pushes the result.</td></tr>
+<tr><td>8–9</td><td>A number: convert it and push it.</td></tr>
+<tr><td>10</td><td>Returns the one value left.</td></tr>
+</table></div>
+
+<h2 id="walk">7. Interactive walkthrough</h2>
+<p>Pick an example, or type your own tokens separated by spaces (for example <code>3 4 + 2 *</code>), and step through the code.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your tokens:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 3 4 + 2 *">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>token being read / value pushed</span>
+<span><i class="sw" style="background:var(--bad);border-color:var(--bad-bd)"></i>numbers popped for the operator</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">8. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the number of tokens.</p>
+<h3>Time: <code>O(n)</code></h3>
+<p>Each token causes either one push, or two pops, one calculation and one push. All are <code>O(1)</code>.</p>
+<h3>Space: <code>O(n)</code></h3>
+<p>If all the numbers come first, about half the tokens wait on the stack at once. The notebook's brute force repeatedly finds the first operator, replaces three tokens with their result and starts over: <code>O(n²)</code>.</p>
+
+<h2 id="mistakes">9. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Popping in the wrong order.</strong> The first pop is the right operand: <code>["7", "2", "-"]</code> is 5, not −5.</li>
+<li><strong>Using <code>//</code> for division.</strong> It rounds down, so <code>-7 // 2</code> gives −4 where the problem wants −3.</li>
+<li><strong>Checking <code>t.isdigit()</code> to spot numbers.</strong> <code>"-11".isdigit()</code> is <code>False</code>, so negative numbers would be treated as operators. Checking membership in <code>OPS</code> avoids that.</li>
+<li><strong>Pushing tokens as strings.</strong> <code>"2" + "1"</code> joins text into <code>"21"</code>; convert with <code>int(t)</code> first.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def eval_rpn_stack(tokens: List[str]) -> int:", "    stack = []                             # operands waiting for an operator", "    for t in tokens:", "        if t in OPS:                       # operator: resolve the two most recent operands", "            b = stack.pop()                # first pop = RIGHT operand", "            a = stack.pop()                # second pop = LEFT operand", "            stack.append(OPS[t](a, b))     # the result waits like any other operand", "        else:", "            stack.append(int(t))           # number: push and wait", "    return stack[0]                        # a valid expression leaves exactly one value"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "2 1 + 3 * → 9", text: "2 1 + 3 *", input: ["2", "1", "+", "3", "*"]},
+  {name: "4 13 5 / + → 6", text: "4 13 5 / +", input: ["4", "13", "5", "/", "+"]},
+  {name: "LeetCode example 3 → 22", text: "10 6 9 3 + -11 * / * 17 + 5 +", input: ["10", "6", "9", "3", "+", "-11", "*", "/", "*", "17", "+", "5", "+"]},
+];
+const OPS = {"+": (a, b) => a + b, "-": (a, b) => a - b, "*": (a, b) => a * b, "/": (a, b) => Math.trunc(a / b)};
+function parseInput(x){
+  const t = x.trim().split(/\s+/).filter(Boolean);
+  if (!t.length) return {ok: false, err: "Type at least one token."};
+  if (t.length > 15) return {ok: false, err: "Keep it to 15 tokens or fewer."};
+  let depth = 0;
+  for (const tok of t){
+    if (tok in OPS){ if (depth < 2) return {ok: false, err: `"${tok}" needs two numbers before it. Check the order.`}; depth--; }
+    else if (/^-?\d+$/.test(tok)){ if (Math.abs(Number(tok)) > 999) return {ok: false, err: "Keep numbers between -999 and 999."}; depth++; }
+    else return {ok: false, err: `"${tok}" isn't a whole number or one of + - * /.`};
+  }
+  if (depth !== 1) return {ok: false, err: "That isn't a complete expression: it should leave exactly one number."};
+  // reject division by zero
+  const st = [];
+  for (const tok of t){ if (tok in OPS){ const b = st.pop(), a = st.pop(); if (tok === "/" && b === 0) return {ok: false, err: "That divides by zero."}; st.push(OPS[tok](a, b)); } else st.push(Number(tok)); }
+  return {ok: true, value: t};
+}
+function buildSteps(tokens){
+  const stack = [], steps = [];
+  const base = extra => Object.assign({tokens, stack: stack.slice()}, extra);
+  steps.push(base({lines: [2], vars: {}, cap: `<code>stack = []</code>. There are ${tokens.length} tokens to read.`}));
+  tokens.forEach((t, i) => {
+    if (t in OPS){
+      const b = stack[stack.length - 1], a = stack[stack.length - 2];
+      steps.push(base({i, popping: 2, lines: [3, 4, 5, 6], vars: {t: `"${t}"`, b, a},
+        cap: `<code>"${t}"</code> is an operator. Pop the right number <code>b = ${b}</code>, then the left number <code>a = ${a}</code>.`}));
+      stack.pop(); stack.pop();
+      const r = OPS[t](a, b); stack.push(r);
+      steps.push(base({i, pushed: true, lines: [7], vars: {t: `"${t}"`, a, b}, row: [i, `"${t}"`, `${a} ${t} ${b} = ${r}`, "[" + stack.join(", ") + "]"],
+        cap: `<code>OPS["${t}"](${a}, ${b})</code> = ${a} ${t} ${b} = <strong>${r}</strong>${t === "/" && a / b !== r ? ` (${a} / ${b} = ${+(a / b).toFixed(3)}, cut toward zero)` : ""}. Push it: it waits for a later operator.`}));
+    } else {
+      stack.push(parseInt(t, 10));
+      steps.push(base({i, pushed: true, lines: [3, 4, 8, 9], vars: {t: `"${t}"`}, row: [i, `"${t}"`, `push ${t}`, "[" + stack.join(", ") + "]"],
+        cap: `<code>"${t}"</code> is a number. <code>stack.append(int("${t}"))</code>: it waits for its operator.`}));
+    }
+  });
+  steps.push(base({lines: [10], vars: {}, tone: "win", result: stack[0], done: true, cap: `All tokens read. One value is left: <code>return stack[0]</code> = <strong>${stack[0]}</strong>.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+// stackHtml(items, {fmt, cls: k => class, label, top: true}) - drawn bottom (index 0) to top
+function stackHtml(items, o = {}){
+  const fmt = o.fmt || (v => esc(v)), cls = o.cls || (() => "");
+  const cells = items.map((v, k) => `<div class="acell ${cls(k) || ""}" title="stack[${k}]">${fmt(v)}${k === items.length - 1 ? ' <span class="aidx">&nbsp;← top</span>' : ""}</div>`).join("");
+  return `<div><div class="stk">${cells || '<span class="emptyset" style="align-self:center">empty</span>'}</div><div class="stklabel">${o.label || "stack"} (bottom → top)</div></div>`;
+}
+
+const TRACE_HEAD = ["i", "token", "action", "stack after"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const n = st.stack.length;
+  host.innerHTML = `<div class="panel"><h4>tokens</h4>${arrHtml(st.tokens, {ptrs: st.i !== undefined ? {[st.i]: "t"} : {}, left: true,
+    cls: k => k === st.i ? "cur" : st.i !== undefined && k < st.i || st.done ? "done" : ""})}</div>` +
+    `<div class="stkwrap">${stackHtml(st.stack, {cls: k => st.popping && k >= n - st.popping ? "bad" : st.pushed && k === n - 1 ? "cur" : "seen"})}</div>`;
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

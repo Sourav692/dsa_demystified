@@ -60,7 +60,7 @@ def exist(board, word):
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Word Search](https://leetcode.com/problems/word-search/) | Medium | None: the template as is, matching `word[i]` at depth `i` | `O(rows·cols·3^L)` | `O(L)` | [notebook](word_search.ipynb) | [interactive](word_search.html) |
+| 1 | [Word Search](https://leetcode.com/problems/word-search/) | Medium | None: the template as is, matching `word[i]` at depth `i` | `O(rows·cols·3^L)` | `O(L)` | [notebook](word_search.ipynb) | [interactive](word_search.html) · [step by step](word_search_optimal_explained.html) |
 
 `L` = word length. After the first step a path has at most 3 unused neighbours, hence `3^L`. The notebook also has a brute force that builds every path of `L` cells and compares letters only at the end (`O(rows·cols·3^L·L)`). Its benchmark shows:
 

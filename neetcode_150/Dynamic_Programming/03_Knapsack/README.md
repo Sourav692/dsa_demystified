@@ -45,9 +45,9 @@ Existing shared versions remain linked. Auxiliary space excludes returned output
 | # | Problem | Difficulty | Twist on the template | Time / space | Notebook | Interactive |
 |---|---|---|---|---|---|---|
 | 1 | Coin Change | Medium | dp[amt]=min(dp[amt-c]+1) | See the tested notebook for the variant and its bounds. | [notebook](../../../blind_75/Dynamic%20Programming/coin_change.ipynb) | [walkthrough](../../../blind_75/Dynamic%20Programming/coin_change.html) |
-| 2 | Coin Change II | Medium | dp[amt] iterate coins outer | O(cA) time, O(A) auxiliary space | [notebook](coin_change_ii.ipynb) | [walkthrough](coin_change_ii.html) |
-| 3 | Partition Equal Subset Sum | Medium | 0/1 knapsack target=sum/2 | O(nT) time, O(T) auxiliary space | [notebook](partition_equal_subset_sum.ipynb) | [walkthrough](partition_equal_subset_sum.html) |
-| 4 | Target Sum | Medium | Subset sum transform | O(nP) time, O(P) auxiliary space | [notebook](target_sum.ipynb) | [walkthrough](target_sum.html) |
+| 2 | Coin Change II | Medium | dp[amt] iterate coins outer | O(cA) time, O(A) auxiliary space | [notebook](coin_change_ii.ipynb) | [walkthrough](coin_change_ii.html) · [step by step](coin_change_ii_optimal_explained.html) |
+| 3 | Partition Equal Subset Sum | Medium | 0/1 knapsack target=sum/2 | O(nT) time, O(T) auxiliary space | [notebook](partition_equal_subset_sum.ipynb) | [walkthrough](partition_equal_subset_sum.html) · [step by step](partition_equal_subset_sum_optimal_explained.html) |
+| 4 | Target Sum | Medium | Subset sum transform | O(nP) time, O(P) auxiliary space | [notebook](target_sum.ipynb) | [walkthrough](target_sum.html) · [step by step](target_sum_optimal_explained.html) |
 
 ## Traps and look-alikes
 

@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Ladder, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+  .gcell.good{background:var(--good);border-color:var(--good-bd)}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="word_ladder.ipynb">← Notebook (all approaches)</a><a href="word_ladder.html">Short visual explainer</a><a href="README.md">BFS Shortest Path pattern</a></div>
+<h1>Word Ladder, step by step</h1>
+<p class="lead">LeetCode 127 · the optimal solution (Approach 2: BFS that generates one-letter changes), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#graph">The words form a graph</a></li><li><a href="#idea">The key idea: generate neighbours instead of comparing every pair</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>Turn <code>beginWord</code> into <code>endWord</code> by changing <strong>one letter at a time</strong>, where every in-between word must be in <code>wordList</code>. Return the number of words in the shortest such chain, counting both ends, or 0 if no chain exists.</p>
+<p><code>hit → hot → dot → dog → cog</code> with <code>wordList = [hot, dot, dog, lot, log, cog]</code> → <strong>5</strong>.</p>
+
+<h2 id="graph">2. The words form a graph</h2>
+
+<p>Think of each word as a node, with an edge between two words that differ in exactly one letter. The question becomes: what's the shortest path from <code>beginWord</code> to <code>endWord</code>, counted in steps?</p>
+<p><strong>Breadth-first search (BFS)</strong> answers exactly that: it explores all words 1 change away, then all words 2 changes away, and so on, so the first time it reaches <code>endWord</code> it has used the fewest changes. It keeps words waiting in a <strong>queue</strong> (<code>deque</code>: <code>append</code> at the back, <code>popleft</code> from the front), each paired with its chain length.</p>
+
+<h2 id="idea">3. The key idea: generate neighbours instead of comparing every pair</h2>
+
+<p>For a word of length <code>L</code>, every possible neighbour is "replace letter <code>i</code> with some other letter": at most <code>25 × L</code> candidates. Building each candidate with slices (<code>word[:i] + letter + word[i + 1:]</code>) and checking it against a <strong>set</strong> of unused words is fast:</p>
+<p>The <code>in</code> question is fast because of <strong>hashing</strong>. When a value goes into a set, Python turns it into a number (its <em>hash</em>), and that number decides which slot of the set's internal table holds the value. To answer <code>in</code>, Python computes the hash again and looks in that one slot instead of reading every stored value. That takes about the same time whether the set holds 2 values or 2 million, which is written <code>O(1)</code>, "constant time".</p>
+<p>When a word enters the queue it's removed from the set at once, so it can never be queued twice. (The first time BFS reaches a word is already the shortest way to it.)</p>
+
+<h2 id="code">4. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted"><code>deque</code> comes from the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–4</td><td>Unused words in a set; if the end word isn't there, no chain exists.</td></tr>
+<tr><td>5–6</td><td>Remove the start word; queue it with chain length 1.</td></tr>
+<tr><td>7–10</td><td>Take the next word; if it's the end word, return its length.</td></tr>
+<tr><td>11–15</td><td>Try every one-letter change.</td></tr>
+<tr><td>16–18</td><td>An unused word: remove it and queue it with length + 1.</td></tr>
+<tr><td>19</td><td>The queue emptied without reaching the end: 0.</td></tr>
+</table></div>
+
+<h2 id="walk">5. Interactive walkthrough</h2>
+<p>Pick an example, or type <code>begin | end | words…</code> (all the same length, lowercase), and step through one dequeued word at a time.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your input:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. hit | cog | hot dot dog lot log cog">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>word just dequeued</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>queued from it</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">6. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>N</code> be the number of words and <code>L</code> their length.</p>
+<h3>Time: <code>O(26 · N · L²)</code></h3>
+<p>Each word is dequeued at most once; it generates <code>26 · L</code> candidates, and building and hashing each candidate string takes <code>O(L)</code>.</p>
+<h3>Space: <code>O(N · L)</code></h3>
+<p>The set and the queue hold up to <code>N</code> words of length <code>L</code>. The notebook's Approach 1 compares every pair of words to build edges: <code>O(N² · L)</code>.</p>
+
+<h2 id="mistakes">7. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Removing words when dequeued instead of when queued.</strong> A word can then be queued many times.</li>
+<li><strong>Counting changes instead of words.</strong> <code>hit → hot</code> is 2 words; the queue starts at length 1.</li>
+<li><strong>Forgetting the end word must be in the list.</strong> If it isn't, the answer is 0 immediately.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def ladder_mutations(begin: str, end: str, words: list[str]) -> int:", "    remaining = set(words)", "    if end not in remaining:", "        return 0", "    remaining.discard(begin)", "    queue = deque([(begin, 1)])", "    while queue:", "        word, length = queue.popleft()", "        if word == end:", "            return length", "        for i in range(len(word)):", "            for letter in 'abcdefghijklmnopqrstuvwxyz':", "                if letter == word[i]:", "                    continue", "                candidate = word[:i] + letter + word[i + 1:]", "                if candidate in remaining:", "                    remaining.remove(candidate)  # Remove on enqueue, not on dequeue.", "                    queue.append((candidate, length + 1))", "    return 0"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "hit to cog → 5", text: "hit | cog | hot dot dog lot log cog", input: {b: "hit", e: "cog", words: ["hot", "dot", "dog", "lot", "log", "cog"]}},
+  {name: "cog missing → 0", text: "hit | cog | hot dot dog lot log", input: {b: "hit", e: "cog", words: ["hot", "dot", "dog", "lot", "log"]}},
+];
+function parseInput(x){
+  const h = x.split("|").map(s => s.trim());
+  if (h.length !== 3) return {ok: false, err: "Write begin | end | words."};
+  const [b, e] = [h[0].toLowerCase(), h[1].toLowerCase()], words = h[2].toLowerCase().split(/[\s,]+/).filter(Boolean);
+  if (!/^[a-z]{1,4}$/.test(b) || e.length !== b.length || !/^[a-z]+$/.test(e) || b === e) return {ok: false, err: "Begin and end must be different words of the same length, 1 to 4 letters."};
+  if (!words.length || words.length > 12 || !words.every(w => /^[a-z]+$/.test(w) && w.length === b.length)) return {ok: false, err: "Give 1 to 12 words, all the same length as the begin word."};
+  return {ok: true, value: {b, e, words}};
+}
+function buildSteps({b, e, words}){
+  const steps = [], rem = new Set(words), tree = {};
+  const base = extra => Object.assign({rem: [...rem], queue: queue.map(q => q.slice()), tree: Object.assign({}, tree)}, extra);
+  let queue = [];
+  if (!rem.has(e)){ steps.push(base({lines: [2, 3, 4], vars: {}, tone: "fail", result: 0, cap: `"${e}" isn't in the word list, so no chain can end there: return 0.`})); return steps; }
+  rem.delete(b); queue = [[b, 1]]; tree[b] = null;
+  steps.push(base({lines: [2, 3, 5, 6], vars: {}, cap: `Unused words: ${[...rem].join(", ")}. Queue ("${b}", 1).`}));
+  while (queue.length){
+    const [w, len] = queue.shift();
+    if (w === e){ steps.push(base({cur: w, lines: [7, 8, 9, 10], vars: {word: w, length: len}, tone: "win", result: len, cap: `Dequeue "${w}": it's the end word. The shortest chain has <strong>${len}</strong> words: ${(() => { const p = []; let x = w; while (x !== null){ p.unshift(x); x = tree[x]; } return p.join(" → "); })()}.`})); return steps; }
+    const found = [];
+    for (let i = 0; i < w.length; i++) for (const L of "abcdefghijklmnopqrstuvwxyz"){ if (L === w[i]) continue; const cand = w.slice(0, i) + L + w.slice(i + 1); if (rem.has(cand)){ rem.delete(cand); queue.push([cand, len + 1]); tree[cand] = w; found.push(cand); } }
+    steps.push(base({cur: w, found, lines: [7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18], vars: {word: w, length: len}, row: [w, len, found.join(", ") || "—"], cap: `Dequeue "${w}" (length ${len}). Try all ${25 * w.length} one-letter changes: ${found.length ? `${found.join(", ")} ${found.length === 1 ? "is" : "are"} unused words, so remove them and queue them with length ${len + 1}.` : "none are unused words."}`}));
+  }
+  steps.push(base({lines: [19], vars: {}, tone: "fail", result: 0, cap: "The queue emptied without reaching the end word: return 0."}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const TRACE_HEAD = ["dequeued", "length", "queued from it"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const levels = {}; Object.keys(st.tree).forEach(w => { let d = 0, x = w; while (st.tree[x] !== null){ x = st.tree[x]; d++; } (levels[d] = levels[d] || []).push(w); });
+  const rows = Object.keys(levels).sort((a, b) => a - b).map(d => `<div class="row" style="justify-content:center">length ${+d + 1}: ${levels[d].map(w => `<span class="chip${w === st.cur ? " new" : (st.found || []).includes(w) ? " probe-miss" : ""}">${w}${st.tree[w] ? ` <span class="aidx">← ${st.tree[w]}</span>` : ""}</span>`).join("")}</div>`).join("");
+  host.innerHTML = `<div class="panel"><h4>words reached, by chain length (← the word it came from)</h4>${rows}</div>` +
+    `<div class="panel"><h4>queue (front → back)</h4><span class="chips">${st.queue.length ? st.queue.map(q => `<span class="chip">${q[0]}, ${q[1]}</span>`).join("") : '<span class="emptyset">empty</span>'}</span></div>` +
+    `<div class="panel"><h4>unused words</h4><span class="chips">${st.rem.length ? st.rem.map(w => `<span class="chip">${w}</span>`).join("") : '<span class="emptyset">none</span>'}</span></div>`;
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

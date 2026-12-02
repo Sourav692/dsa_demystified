@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contains Duplicate, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="contains_duplicate.ipynb">← Notebook (all approaches)</a><a href="contains_duplicate.html">Short visual explainer</a><a href="README.md">Hash Lookup pattern</a></div>
+<h1>Contains Duplicate, step by step</h1>
+<p class="lead">LeetCode 217 · the optimal solution (Approach 3: one pass with a hash set), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#lists">Lists and the <code>for</code> loop</a></li><li><a href="#sets">Sets: a collection that remembers</a></li><li><a href="#return">Stopping early with <code>return</code></a></li><li><a href="#plan">The plan</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>You get a list of whole numbers called <code>nums</code>. Answer <code>True</code> if some value appears <strong>two or more times</strong>, and <code>False</code> if every value appears only once.</p>
+<div class="tw"><table>
+<tr><th>Input</th><th>Answer</th><th>Why</th></tr>
+<tr><td><code>[1, 2, 3, 1]</code></td><td><code>True</code></td><td>1 appears twice.</td></tr>
+<tr><td><code>[1, 2, 3, 4]</code></td><td><code>False</code></td><td>Every value appears once.</td></tr>
+</table></div>
+<p>The list can hold up to 100,000 numbers, so comparing every pair (about 5 billion comparisons) is too slow. The goal is to read the list only once.</p>
+
+<h2 id="lists">2. Lists and the <code>for</code> loop</h2>
+
+<p>A Python <strong>list</strong> keeps values in order: <code>nums = [1, 2, 3, 1]</code>. Each value has a position called its <strong>index</strong>, counted from 0, so <code>nums[0]</code> is <code>1</code> and <code>nums[3]</code> is also <code>1</code>.</p>
+<p>The line <code>for x in nums:</code> runs the indented block once per value, from left to right. On the first run <code>x</code> is <code>nums[0]</code>, on the second it is <code>nums[1]</code>, and so on. The loop doesn't need the index, only the value.</p>
+
+<h2 id="sets">3. Sets: a collection that remembers</h2>
+
+<p>A Python <strong>set</strong> is a collection that stores each value at most once and has no order. The solution uses three things from it:</p>
+<div class="tw"><table>
+<tr><th>Code</th><th>What it does</th></tr>
+<tr><td><code>seen = set()</code></td><td>Make a new, empty set.</td></tr>
+<tr><td><code>x in seen</code></td><td>Ask "is <code>x</code> already stored?" The answer is <code>True</code> or <code>False</code>.</td></tr>
+<tr><td><code>seen.add(x)</code></td><td>Store <code>x</code>. Adding a value that is already there changes nothing.</td></tr>
+</table></div>
+<p>The <code>in</code> question is fast because of <strong>hashing</strong>. When a value goes into a set, Python turns it into a number (its <em>hash</em>), and that number decides which slot of the set's internal table holds the value. To answer <code>in</code>, Python computes the hash again and looks in that one slot instead of reading every stored value. That takes about the same time whether the set holds 2 values or 2 million, which is written <code>O(1)</code>, "constant time".</p>
+<p>Try the check-then-add routine. Each button asks "is this number already in <code>seen</code>?", and adds it if not.</p>
+<div class="card">
+  <div class="row" id="setBtns"></div>
+  <div><code>seen</code> = <span class="chips" id="setView"></span></div>
+  <div class="out" id="setOut">Pick a number.</div>
+  <div class="row"><button id="setReset">Empty the set</button></div>
+</div>
+
+<h2 id="return">4. Stopping early with <code>return</code></h2>
+
+<p>Inside a function, <code>return</code> hands back an answer and <strong>ends the function immediately</strong>, even in the middle of a loop. The moment the code finds one repeated value it knows the answer is <code>True</code>, so it returns without reading the rest of the list. <code>return False</code> sits after the loop, so it runs only if the loop finished without finding a repeat.</p>
+
+<h2 id="plan">5. The plan</h2>
+
+<ol>
+<li>Start with an empty set called <code>seen</code>.</li>
+<li>Read the numbers one at a time, left to right.</li>
+<li>For each number <code>x</code>, <strong>check</strong>: is <code>x</code> in <code>seen</code>? If yes, an earlier number had the same value. Return <code>True</code>.</li>
+<li>If not, <strong>record</strong> it: add <code>x</code> to <code>seen</code>, then move to the next number.</li>
+<li>If the loop ends without a repeat, return <code>False</code>.</li>
+</ol>
+<div class="note"><strong>Why check before adding?</strong> If the code added <code>x</code> first, the check would always find the <code>x</code> it had just stored, and every list would look like it had a duplicate.</div>
+<p>A repeat can't slip past. If the value 7 appears at positions 2 and 5, the loop adds 7 to <code>seen</code> at position 2, and the check at position 5 finds it.</p>
+
+<h2 id="code">6. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Imports <code>List</code>, used only in the type hint <code>List[int]</code> ("a list of whole numbers"). It doesn't change how the code runs.</td></tr>
+<tr><td>3</td><td>Defines the function. It takes <code>nums</code> and returns a <code>bool</code> (<code>True</code> or <code>False</code>).</td></tr>
+<tr><td>4</td><td>Creates the empty set <code>seen</code>.</td></tr>
+<tr><td>5</td><td>Loops over the numbers; <code>x</code> is the current one.</td></tr>
+<tr><td>6–7</td><td>If <code>x</code> is already in <code>seen</code>, this value appeared before: return <code>True</code> and stop.</td></tr>
+<tr><td>8</td><td>Otherwise remember <code>x</code> for later checks.</td></tr>
+<tr><td>9</td><td>Reached only when the loop finished with no repeat: return <code>False</code>.</td></tr>
+</table></div>
+
+<h2 id="walk">7. Interactive walkthrough</h2>
+<p>Pick an example, or type your own list of whole numbers separated by commas, and step through the code. The highlighted line is the one running.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your list:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 4, 1, 7, 1">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>number being read</span>
+<span><i class="sw" style="background:var(--done);border-color:var(--border)"></i>already read and stored</span>
+<span><i class="sw" style="background:var(--bad);border-color:var(--bad-bd)"></i>the repeat and its earlier twin</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">8. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<h3>Time: <code>O(n)</code></h3>
+<p>Let <code>n</code> be the length of <code>nums</code>. The loop runs at most <code>n</code> times, and each run does one <code>in</code> check and one <code>add</code>, both <code>O(1)</code>. So the total work is about <code>n</code> small steps: <code>O(n)</code>.</p>
+<h3>Space: <code>O(n)</code></h3>
+<p>When every value is different, all <code>n</code> of them end up in <code>seen</code>, so the set can grow to <code>n</code> entries.</p>
+<p>The notebook compares two slower ideas. Checking every pair of numbers takes <code>O(n²)</code> time. Sorting first puts equal values next to each other, which takes <code>O(n log n)</code> time. The set trades extra memory for the fastest time.</p>
+
+<h2 id="mistakes">9. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Adding before checking.</strong> Every number then finds itself in <code>seen</code> and the answer is always <code>True</code>.</li>
+<li><strong>Using a list instead of a set for <code>seen</code>.</strong> <code>x in some_list</code> reads the list item by item, so the whole solution becomes <code>O(n²)</code>.</li>
+<li><strong>Putting <code>return False</code> inside the loop.</strong> The function would stop after the first number. It belongs after the loop.</li>
+<li><strong>Writing <code>len(set(nums)) != len(nums)</code> and calling it the same thing.</strong> It gives the right answer in <code>O(n)</code>, but it always builds the full set, while the loop can stop at the first repeat.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["from typing import List", "", "def contains_duplicate_set(nums: List[int]) -> bool:", "    seen = set()                           # values we've already encountered", "    for x in nums:", "        if x in seen:                      # already met this value -> duplicate", "            return True", "        seen.add(x)                        # otherwise remember it and continue", "    return False"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "[1, 2, 3, 1] → True", text: "1, 2, 3, 1", input: [1, 2, 3, 1]},
+  {name: "[1, 2, 3, 4] → False", text: "1, 2, 3, 4", input: [1, 2, 3, 4]},
+  {name: "[1,1,1,3,3,4,3,2,4,2]", text: "1, 1, 1, 3, 3, 4, 3, 2, 4, 2", input: [1, 1, 1, 3, 3, 4, 3, 2, 4, 2]},
+];
+function parseInput(t){
+  const parts = t.split(",").map(s => s.trim()).filter(s => s !== "");
+  if (!parts.length) return {ok: false, err: "Type at least one number."};
+  if (parts.length > 20) return {ok: false, err: "Keep it to 20 numbers or fewer so the walkthrough stays readable."};
+  if (!parts.every(p => /^-?\d+$/.test(p))) return {ok: false, err: "Use whole numbers separated by commas, like 4, 1, 7, 1."};
+  return {ok: true, value: parts.map(Number)};
+}
+function buildSteps(nums){
+  const seen = [], steps = [];
+  const base = (extra) => Object.assign({nums, seen: seen.slice()}, extra);
+  steps.push(base({lines: [4], cap: `Start: <code>seen = set()</code>, an empty set. The list has ${nums.length} number${nums.length === 1 ? "" : "s"}.`, vars: {}}));
+  for (let i = 0; i < nums.length; i++){
+    const x = nums[i], hit = seen.includes(x);
+    steps.push(base({i, x, probe: true, hit, lines: [5, 6], vars: {x},
+      cap: `Read <code>nums[${i}] = ${x}</code>. Check: <code>${x} in seen</code> → ${hit ? '<span class="yes">True</span>' : '<span class="no">False</span>'}.`}));
+    if (hit){
+      const twin = nums.indexOf(x);
+      steps.push(base({i, x, twin, hit, lines: [7], vars: {x}, tone: "fail", result: true, row: [i, x, "yes", "<strong>return True</strong>"],
+        cap: `<strong>Repeat found.</strong> ${x} was stored when the loop read <code>nums[${twin}]</code>. <code>return True</code> ends the function.${nums.length - i - 1 ? ` The remaining ${nums.length - i - 1} number${nums.length - i - 1 === 1 ? " is" : "s are"} never read.` : ""}`}));
+      return steps;
+    }
+    seen.push(x);
+    steps.push(base({i, x, added: true, lines: [8], vars: {x}, row: [i, x, "no", "add to seen"],
+      cap: `${x} is new. <code>seen.add(${x})</code> remembers it for later checks.`}));
+  }
+  steps.push(base({lines: [9], tone: "win", result: false, done: true, vars: {},
+    cap: `The loop read all ${nums.length} number${nums.length === 1 ? "" : "s"} and no check came back True. <code>return False</code>: no value repeats.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const TRACE_HEAD = ["index i", "x", "x in seen?", "action"];
+function traceRow(s){ return s.row ? [s.row[0], s.row[1], s.row[2] === "yes" ? '<span class="yes">yes</span>' : '<span class="no">no</span>', s.row[3]] : null; }
+function renderViz(s, host){
+  const cells = s.nums.map((v, i) => {
+    let cls = "acell";
+    if (s.i === i) cls += s.tone === "fail" ? " bad" : " cur";
+    else if (s.twin === i) cls += " bad";
+    else if (s.done || (s.i !== undefined && i < s.i)) cls += " done";
+    return `<div class="acol"><div class="ptr">${s.i === i ? "x" : ""}</div><div class="${cls}">${v}</div><div class="aidx">${i}</div></div>`;
+  }).join("");
+  let chips = s.seen.map(v => `<span class="chip${s.added && v === s.x ? " new" : ""}${s.probe && s.hit && v === s.x ? " probe-hit" : ""}">${v}</span>`).join("");
+  if (s.probe && !s.hit) chips += `<span class="chip probe-miss">${s.x}?</span>`;
+  if (!chips) chips = '<span class="emptyset">{ } (empty)</span>';
+  host.innerHTML = `<div class="arr">${cells}</div><div class="panel"><h4>seen</h4><span class="chips">${chips}</span></div>`;
+}
+// set playground (section 3)
+let demo = [];
+function drawSet(){ $("setView").innerHTML = demo.length ? demo.map(d => `<span class="chip">${d}</span>`).join("") : '<span class="emptyset">{ } (empty)</span>'; }
+[1, 2, 3, 4, 5].forEach(d => {
+  const bt = document.createElement("button"); bt.textContent = d;
+  bt.addEventListener("click", () => {
+    if (demo.includes(d)) $("setOut").innerHTML = `<code>${d} in seen</code> → <span class="yes">True</span>. Already stored: a <strong>repeat</strong>. The solution would <code>return True</code> here.`;
+    else { demo.push(d); $("setOut").innerHTML = `<code>${d} in seen</code> → <span class="no">False</span>, so <code>seen.add(${d})</code> stores it.`; }
+    drawSet();
+  });
+  $("setBtns").appendChild(bt);
+});
+$("setReset").addEventListener("click", () => { demo = []; drawSet(); $("setOut").textContent = "The set is empty again. Pick a number."; });
+drawSet();
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

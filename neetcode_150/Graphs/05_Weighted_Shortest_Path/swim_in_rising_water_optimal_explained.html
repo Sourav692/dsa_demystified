@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swim in Rising Water, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+  .gcell.good{background:var(--good);border-color:var(--good-bd)}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="swim_in_rising_water.ipynb">← Notebook (all approaches)</a><a href="swim_in_rising_water.html">Short visual explainer</a><a href="README.md">Weighted Shortest Path pattern</a></div>
+<h1>Swim in Rising Water, step by step</h1>
+<p class="lead">LeetCode 778 · the optimal solution (Approach 2: Dijkstra's algorithm where a path costs its highest cell), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#heap">Heaps</a></li><li><a href="#idea">The key idea: Dijkstra, with "max" instead of "+"</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>An <code>n × n</code> grid holds the ground height of each cell (all different, from 0 to <code>n² − 1</code>). Rain raises the water: at time <code>t</code> you can be in any cell whose height is at most <code>t</code>, and swimming between neighbouring cells (up, down, left, right) takes no time. Starting at the top-left cell, return the earliest time you can reach the bottom-right cell.</p>
+<p>That earliest time is set by the <strong>highest</strong> cell on your route: a route needs the water to cover every cell on it. So the task is to find the route whose highest cell is as low as possible (a <strong>minimax</strong> path).</p>
+<p><code>[[0, 2], [1, 3]]</code> → <strong>3</strong>: every route ends on the cell of height 3.</p>
+
+<h2 id="heap">2. Heaps</h2>
+<p>A <strong>heap</strong> is a structure that always knows its smallest item. Python's <code>heapq</code> module keeps a heap inside a plain list, so <code>heap[0]</code> is always the smallest value:</p><div class="tw"><table><tr><th>Code</th><th>What it does</th><th>Time</th></tr><tr><td><code>heapq.heappush(h, x)</code></td><td>Add <code>x</code>.</td><td><code>O(log n)</code></td></tr><tr><td><code>heapq.heappop(h)</code></td><td>Remove and return the smallest item.</td><td><code>O(log n)</code></td></tr><tr><td><code>h[0]</code></td><td>Look at the smallest item without removing it.</td><td><code>O(1)</code></td></tr><tr><td><code>heapq.heapify(h)</code></td><td>Rearrange an existing list into a heap.</td><td><code>O(n)</code></td></tr></table></div><p>How it works: picture the list as a tree where the item at position <code>i</code> has children at positions <code>2i + 1</code> and <code>2i + 2</code>. The one rule is that every parent is ≤ its children, so the smallest item sits at the top (position 0). Pushing adds the item at the end and swaps it upward past bigger parents; popping moves the last item to the top and swaps it downward past smaller children. Each moves along one path of the tree, which is about <code>log₂ n</code> levels long, hence <code>O(log n)</code>. The rest of the list is only partly sorted, and that's fine.</p><p><code>heapq</code> only does <strong>min</strong>-heaps. To get the <strong>largest</strong> item first, store each number negated (<code>-x</code>): the biggest number becomes the smallest negative. Items can also be <strong>tuples</strong> like <code>(distance, x, y)</code>; tuples compare by their first value, then the second if the first ones tie, and so on.</p>
+
+<h2 id="idea">3. The key idea: Dijkstra, with "max" instead of "+"</h2>
+
+<p>Dijkstra's algorithm finds cheapest paths by always expanding the cheapest known cell first. It works whenever extending a path can never make it cheaper. Here a path's "cost" is its highest cell, and extending a path with another cell gives <code>max(old cost, new height)</code>, which never goes down, so the same method works.</p>
+<ul>
+<li><code>distance[r][c]</code> = the lowest "highest cell" of any route found to <code>(r, c)</code>, starting with the start cell's height.</li>
+<li>A min-heap of <code>(level, row, col)</code> always hands out the cell reachable at the lowest water level. Entries that were improved later are skipped as stale.</li>
+<li>For each neighbour, the route through the current cell costs <code>max(level, grid[nr][nc])</code>; if that beats the neighbour's best, record and push it.</li>
+<li>The first time the bottom-right cell is popped, its level is final: that's the answer.</li>
+</ul>
+
+<h2 id="code">4. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–6</td><td>Import <code>heapq</code>; a grid of best levels (infinity), the start's own height; heap with the start.</td></tr>
+<tr><td>7–10</td><td>Pop the cell with the lowest level; skip it if stale.</td></tr>
+<tr><td>11–12</td><td>Reached the bottom-right: its level is the answer.</td></tr>
+<tr><td>13–19</td><td>For each neighbour, the route's level is the max so far; record and push improvements.</td></tr>
+<tr><td>20</td><td>Never reached: a full grid always has a route.</td></tr>
+</table></div>
+
+<h2 id="walk">5. Interactive walkthrough</h2>
+<p>Pick an example, or type an <code>n × n</code> grid (n up to 4) using each number from 0 to n² − 1 once, rows separated by <code>/</code>, and step through.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your grid:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 0 1 2 / 7 8 3 / 6 5 4">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>cell just popped</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>finalised</span>
+<span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>reached (small number = best level so far)</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">6. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>The grid has <code>V = n²</code> cells.</p>
+<h3>Time: <code>O(V log V)</code></h3>
+<p>Each cell is finalised once and pushes at most 4 entries; every heap operation is <code>O(log V)</code>.</p>
+<h3>Space: <code>O(V)</code></h3>
+<p>The level grid and the heap. The notebook's Approach 1 binary-searches the water level and runs a reachability search for each guess: <code>O(V log V)</code> too, with a larger constant.</p>
+
+<h2 id="mistakes">7. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Adding heights like distances.</strong> The time is the highest cell, not the total.</li>
+<li><strong>Forgetting the start cell's own height.</strong> Even standing still needs the water at <code>grid[0][0]</code>.</li>
+<li><strong>Returning when the goal is pushed instead of popped.</strong> A better route might still arrive first.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def swim_minimax(grid: list[list[int]]) -> int:", "    import heapq", "    n = len(grid)", "    distance = [[float(\"inf\")] * n for _ in range(n)]", "    distance[0][0] = grid[0][0]", "    heap = [(grid[0][0], 0, 0)]", "    while heap:", "        level, row, col = heapq.heappop(heap)", "        if level != distance[row][col]:", "            continue", "        if row == n-1 and col == n-1:", "            return level", "        for dr, dc in ((1,0),(-1,0),(0,1),(0,-1)):", "            nr, nc = row + dr, col + dc", "            if 0 <= nr < n and 0 <= nc < n:", "                candidate = max(level, grid[nr][nc])", "                if candidate < distance[nr][nc]:", "                    distance[nr][nc] = candidate", "                    heapq.heappush(heap, (candidate, nr, nc))", "    raise ValueError(\"A full square grid always has a path.\")"];
+// ALGO-START
+
+// Faithful port of CPython heapq (min-heap) so the drawn list matches Python's exactly. lt(a, b) = "a < b".
+const HLT = (a, b) => { if (Array.isArray(a)){ for (let i = 0; i < a.length; i++){ if (a[i] < b[i]) return true; if (a[i] > b[i]) return false; } return false; } return a < b; };
+function _siftdown(h, start, pos){ const item = h[pos]; while (pos > start){ const pp = (pos - 1) >> 1, par = h[pp]; if (HLT(item, par)){ h[pos] = par; pos = pp; continue; } break; } h[pos] = item; }
+function _siftup(h, pos){ const end = h.length, start = pos, item = h[pos]; let child = 2 * pos + 1;
+  while (child < end){ const r = child + 1; if (r < end && !HLT(h[child], h[r])) child = r; h[pos] = h[child]; pos = child; child = 2 * pos + 1; }
+  h[pos] = item; _siftdown(h, start, pos); }
+function hpush(h, x){ h.push(x); _siftdown(h, 0, h.length - 1); }
+function hpop(h){ const last = h.pop(); if (h.length){ const ret = h[0]; h[0] = last; _siftup(h, 0); return ret; } return last; }
+function heapify(h){ for (let i = (h.length >> 1) - 1; i >= 0; i--) _siftup(h, i); }
+
+const EXAMPLES = [
+  {name: "[[0,2],[1,3]] → 3", text: "0 2 / 1 3", input: [[0, 2], [1, 3]]},
+  {name: "spiral → 4", text: "0 1 2 / 7 8 3 / 6 5 4", input: [[0, 1, 2], [7, 8, 3], [6, 5, 4]]},
+  {name: "4 × 4 → 11", text: "0 4 9 13 / 1 5 2 12 / 15 3 10 14 / 7 6 8 11", input: [[0, 4, 9, 13], [1, 5, 2, 12], [15, 3, 10, 14], [7, 6, 8, 11]]},
+];
+function parseInput(x){
+  const rows = x.split("/").map(s => s.trim().split(/[\s,]+/).filter(Boolean).map(Number)).filter(r => r.length);
+  const n = rows.length;
+  if (n < 1 || n > 4 || rows.some(r => r.length !== n)) return {ok: false, err: "Use a square grid, 1 to 4 rows of the same length."};
+  const all = rows.flat().slice().sort((a, b) => a - b);
+  if (!all.every((v, i) => v === i)) return {ok: false, err: `Use each number from 0 to ${n * n - 1} exactly once.`};
+  return {ok: true, value: rows};
+}
+function buildSteps(g){
+  const n = g.length, dist = Array.from({length: n}, () => Array(n).fill(Infinity)), heap = [[g[0][0], 0, 0]], done = new Set(), steps = [];
+  dist[0][0] = g[0][0];
+  const base = extra => Object.assign({g, dist: dist.map(r => r.slice()), heap: heap.map(h => h.slice()), done: [...done]}, extra);
+  steps.push(base({lines: [3, 4, 5, 6], vars: {}, cap: `Start at (0, 0), height ${g[0][0]}: the water must be at least ${g[0][0]} just to be there.`}));
+  while (heap.length){
+    const [lv, r, c] = hpop(heap);
+    if (lv !== dist[r][c]){ steps.push(base({cur: [r, c], lines: [7, 8, 9, 10], vars: {level: lv}, cap: `Pop (${lv}, ${r}, ${c}): stale, (${r}, ${c}) already has level ${dist[r][c]}. Skip.`})); continue; }
+    done.add(r + "," + c);
+    if (r === n - 1 && c === n - 1){ steps.push(base({cur: [r, c], lines: [7, 8, 9, 11, 12], vars: {level: lv}, tone: "win", result: lv, cap: `Pop the bottom-right cell at level ${lv}. That's the lowest water level that connects the corners: <strong>${lv}</strong>.`})); return steps; }
+    const upd = [];
+    for (const [dr, dc] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){ const nr = r + dr, nc = c + dc; if (nr >= 0 && nr < n && nc >= 0 && nc < n){ const cand = Math.max(lv, g[nr][nc]); if (cand < dist[nr][nc]){ dist[nr][nc] = cand; hpush(heap, [cand, nr, nc]); upd.push(`(${nr}, ${nc}) → ${cand}`); } } }
+    steps.push(base({cur: [r, c], lines: [7, 8, 9, 11, 13, 14, 15, 16, 17, 18, 19], vars: {level: lv}, row: [`(${r}, ${c})`, lv, upd.join(", ") || "—"],
+      cap: `Pop (${r}, ${c}) at level ${lv}: final. ${upd.length ? `Neighbours reachable at max(${lv}, their height): ${upd.join(", ")}.` : "No neighbour improves."}`}));
+  }
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// gridHtml(g, {cls: (r, c) => class, fmt: v => text, ptrs: {"r,c": label}})
+function gridHtml(g, o = {}){
+  const cols = g[0].length; let h = `<div class="board" style="grid-template-columns:repeat(${cols}, auto)">`;
+  g.forEach((row, r) => row.forEach((v, c) => { h += `<div class="gcell ${(o.cls && o.cls(r, c)) || ""}" style="cursor:default;font-size:${o.small ? 12 : 16}px" title="(${r}, ${c})">${o.fmt ? o.fmt(v, r, c) : v}</div>`; }));
+  return h + `</div>`;
+}
+
+const TRACE_HEAD = ["cell", "level", "updates"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const d = new Set(st.done);
+  host.innerHTML = `<div class="viz">${gridHtml(st.g, {cls: (r, c) => st.cur && st.cur[0] === r && st.cur[1] === c ? "cur" : d.has(r + "," + c) ? "good" : st.dist[r][c] !== Infinity ? "zbox" : "", fmt: (v, r, c) => `${v}${st.dist[r][c] !== Infinity ? `<sub style="font-size:9px;color:var(--accent)">${st.dist[r][c]}</sub>` : ""}`})}</div>` +
+    `<div class="panel"><h4>heap of (level, row, col), smallest first</h4><span class="chips">${st.heap.length ? st.heap.slice().sort((a, b) => a[0] - b[0]).map(h => `<span class="chip">(${h.join(", ")})</span>`).join("") : '<span class="emptyset">empty</span>'}</span></div>`;
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

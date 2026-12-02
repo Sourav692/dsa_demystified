@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>K Closest Points to Origin, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="k_closest_points_to_origin.ipynb">← Notebook (all approaches)</a><a href="k_closest_points_to_origin.html">Short visual explainer</a><a href="README.md">Top K pattern</a></div>
+<h1>K Closest Points to Origin, step by step</h1>
+<p class="lead">LeetCode 973 · the optimal solution (Approach 3: a size-k max-heap by distance), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#heap">Heaps</a></li><li><a href="#idea">The key idea: keep only the k best, and know which is worst</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>You get points on a flat grid, each written <code>[x, y]</code>, and a number <code>k</code>. Return the <code>k</code> points closest to the <strong>origin</strong> <code>(0, 0)</code>, in any order.</p>
+<p>The distance from <code>(x, y)</code> to the origin is <code>√(x² + y²)</code>. Comparing <strong>squared</strong> distances, <code>x² + y²</code>, gives the same order without the square root, so the code uses <code>x * x + y * y</code>.</p>
+<p><code>points = [[3, 3], [5, -1], [-2, 4]]</code>, <code>k = 2</code>: squared distances 18, 26 and 20, so the answer is <code>[[3, 3], [-2, 4]]</code>.</p>
+
+<h2 id="heap">2. Heaps</h2>
+<p>A <strong>heap</strong> is a structure that always knows its smallest item. Python's <code>heapq</code> module keeps a heap inside a plain list, so <code>heap[0]</code> is always the smallest value:</p><div class="tw"><table><tr><th>Code</th><th>What it does</th><th>Time</th></tr><tr><td><code>heapq.heappush(h, x)</code></td><td>Add <code>x</code>.</td><td><code>O(log n)</code></td></tr><tr><td><code>heapq.heappop(h)</code></td><td>Remove and return the smallest item.</td><td><code>O(log n)</code></td></tr><tr><td><code>h[0]</code></td><td>Look at the smallest item without removing it.</td><td><code>O(1)</code></td></tr><tr><td><code>heapq.heapify(h)</code></td><td>Rearrange an existing list into a heap.</td><td><code>O(n)</code></td></tr></table></div><p>How it works: picture the list as a tree where the item at position <code>i</code> has children at positions <code>2i + 1</code> and <code>2i + 2</code>. The one rule is that every parent is ≤ its children, so the smallest item sits at the top (position 0). Pushing adds the item at the end and swaps it upward past bigger parents; popping moves the last item to the top and swaps it downward past smaller children. Each moves along one path of the tree, which is about <code>log₂ n</code> levels long, hence <code>O(log n)</code>. The rest of the list is only partly sorted, and that's fine.</p><p><code>heapq</code> only does <strong>min</strong>-heaps. To get the <strong>largest</strong> item first, store each number negated (<code>-x</code>): the biggest number becomes the smallest negative. Items can also be <strong>tuples</strong> like <code>(distance, x, y)</code>; tuples compare by their first value, then the second if the first ones tie, and so on.</p>
+
+<h2 id="idea">3. The key idea: keep only the k best, and know which is worst</h2>
+
+<p>Walk through the points keeping a heap of the <code>k</code> closest seen so far. To decide which kept point to drop when a new one arrives, you need the <strong>farthest</strong> kept point instantly: a <strong>max</strong>-heap by distance. So each point goes in as the tuple <code>(-(x² + y²), x, y)</code>: negating the distance makes the farthest point the smallest tuple, so it sits at the top.</p>
+<p>After pushing a point, if the heap holds <code>k + 1</code> points, pop the top: the farthest of them can't be in the answer. At the end the heap holds exactly the <code>k</code> closest.</p>
+<p><code>for x, y in points</code> unpacks each <code>[x, y]</code>. <code>[[x, y] for _, x, y in heap]</code> builds the answer list, ignoring the stored distance (<code>_</code>).</p>
+
+<h2 id="code">4. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted"><code>heapq</code> and <code>List</code> are imported in the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–2</td><td>Defines the function; an empty heap (max-heap via negated distance).</td></tr>
+<tr><td>3–4</td><td>For each point, push <code>(-distance², x, y)</code>.</td></tr>
+<tr><td>5–6</td><td>One too many: drop the farthest kept point (the top).</td></tr>
+<tr><td>7</td><td>Return the kept points, in heap order.</td></tr>
+</table></div>
+
+<h2 id="walk">5. Interactive walkthrough</h2>
+<p>Pick an example, or type points as <code>x y</code> pairs separated by <code>;</code>, then <code>|</code>, then <code>k</code> (for example <code>3 3; 5 -1; -2 4 | 2</code>), and step through.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your input:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 3 3; 5 -1; -2 4 | 2">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>top of the heap: the farthest kept point</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">6. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the number of points.</p>
+<h3>Time: <code>O(n log k)</code></h3>
+<p>Each point is pushed once and maybe popped once; the heap never holds more than <code>k + 1</code> items, so each operation costs <code>O(log k)</code>.</p>
+<h3>Space: <code>O(k)</code></h3>
+<p>The heap. The notebook's other approaches: sorting all points by distance is <code>O(n log n)</code>; picking the closest remaining point <code>k</code> times is <code>O(n · k)</code>.</p>
+
+<h2 id="mistakes">7. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>A min-heap of distances.</strong> Then the top is the closest point, and popping it throws away a point you want.</li>
+<li><strong>Taking square roots.</strong> Not needed, and it brings in rounding.</li>
+<li><strong>Pushing <code>(distance, [x, y])</code> with a list inside.</strong> Works here, but tuples of numbers compare cleanly when distances tie.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def k_closest_heap(points: List[List[int]], k: int) -> List[List[int]]:", "    heap = []                                    # max-heap via negated distance: root = farthest kept", "    for x, y in points:", "        heapq.heappush(heap, (-(x * x + y * y), x, y))", "        if len(heap) > k:                        # one too many: drop the farthest", "            heapq.heappop(heap)", "    return [[x, y] for _, x, y in heap]          # any order is accepted"];
+// ALGO-START
+
+// Faithful port of CPython heapq (min-heap) so the drawn list matches Python's exactly. lt(a, b) = "a < b".
+const HLT = (a, b) => { if (Array.isArray(a)){ for (let i = 0; i < a.length; i++){ if (a[i] < b[i]) return true; if (a[i] > b[i]) return false; } return false; } return a < b; };
+function _siftdown(h, start, pos){ const item = h[pos]; while (pos > start){ const pp = (pos - 1) >> 1, par = h[pp]; if (HLT(item, par)){ h[pos] = par; pos = pp; continue; } break; } h[pos] = item; }
+function _siftup(h, pos){ const end = h.length, start = pos, item = h[pos]; let child = 2 * pos + 1;
+  while (child < end){ const r = child + 1; if (r < end && !HLT(h[child], h[r])) child = r; h[pos] = h[child]; pos = child; child = 2 * pos + 1; }
+  h[pos] = item; _siftdown(h, start, pos); }
+function hpush(h, x){ h.push(x); _siftdown(h, 0, h.length - 1); }
+function hpop(h){ const last = h.pop(); if (h.length){ const ret = h[0]; h[0] = last; _siftup(h, 0); return ret; } return last; }
+function heapify(h){ for (let i = (h.length >> 1) - 1; i >= 0; i--) _siftup(h, i); }
+
+const EXAMPLES = [
+  {name: "[[1,3],[-2,2]], k=1", text: "1 3; -2 2 | 1", input: {pts: [[1, 3], [-2, 2]], k: 1}},
+  {name: "[[3,3],[5,-1],[-2,4]], k=2", text: "3 3; 5 -1; -2 4 | 2", input: {pts: [[3, 3], [5, -1], [-2, 4]], k: 2}},
+];
+function parseInput(x){
+  const h = x.split("|");
+  if (h.length !== 2) return {ok: false, err: "Write points, then |, then k."};
+  const pts = h[0].split(";").map(s => s.trim()).filter(Boolean).map(s => s.split(/[\s,]+/));
+  if (!pts.length || pts.length > 8) return {ok: false, err: "Use 1 to 8 points."};
+  if (!pts.every(p => p.length === 2 && p.every(v => /^-?\d+$/.test(v) && Math.abs(+v) <= 20))) return {ok: false, err: "Each point is two whole numbers from -20 to 20, like 3 -1."};
+  const k = +h[1].trim();
+  if (!Number.isInteger(k) || k < 1 || k > pts.length) return {ok: false, err: `k must be from 1 to ${pts.length}.`};
+  return {ok: true, value: {pts: pts.map(p => p.map(Number)), k}};
+}
+function buildSteps({pts, k}){
+  const steps = [], heap = [];
+  const base = extra => Object.assign({pts, k, heap: heap.map(t => t.slice())}, extra);
+  steps.push(base({lines: [2], vars: {k}, cap: `Empty heap. It will keep at most ${k} point${k === 1 ? "" : "s"}.`}));
+  pts.forEach(([x, y], i) => {
+    const d = x * x + y * y;
+    hpush(heap, [-d, x, y]);
+    let cap = `Point (${x}, ${y}): distance² = ${x}² + ${y}² = ${d}. Push <code>(${-d}, ${x}, ${y})</code>.`, dropped = null;
+    if (heap.length > k){ const t = hpop(heap); dropped = t; cap += ` The heap now has ${k + 1} points, one too many: pop the top, (${t[1]}, ${t[2]}) with distance² ${-t[0]}, the farthest.`; }
+    steps.push(base({cur: i, lines: dropped ? [3, 4, 5, 6] : [3, 4, 5], vars: {x, y, "distance²": d}, row: [`(${x}, ${y})`, d, dropped ? `(${dropped[1]}, ${dropped[2]})` : "—"], cap}));
+  });
+  const res = heap.map(([, x, y]) => [x, y]);
+  steps.push(base({lines: [7], vars: {}, tone: "win", result: res, cap: `Done. The ${k} closest: ${res.map(p => `(${p[0]}, ${p[1]})`).join(", ")}.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+// treeSvg(T, {cls: id => "cur"|"good"|"bad"|"seen"|"dim"|"", sub: id => text, ptrs: {id: label}, title})
+function treeSvg(T, o = {}){
+  if (T.root === null) return '<span class="emptyset">empty tree (root is None)</span>';
+  const pos = {}, depth = {}; let k = 0, maxD = 0;
+  (function walk(id, d){ if (id === null) return; walk(T.left[id], d + 1); pos[id] = k++; depth[id] = d; maxD = Math.max(maxD, d); walk(T.right[id], d + 1); })(T.root, 0);
+  const W = Math.max(160, k * 46 + 30), H = (maxD + 1) * 62 + 34, X = id => 20 + pos[id] * 46 + 4, Y = id => 26 + depth[id] * 62;
+  const fills = {cur: "var(--hi)", good: "var(--good)", bad: "var(--bad)", seen: "var(--seen)", dim: "var(--bg)"};
+  const strokes = {cur: "var(--hi-bd)", good: "var(--good-bd)", bad: "var(--bad-bd)", seen: "var(--seen-bd)"};
+  let g = "";
+  Object.keys(pos).forEach(s => { const id = +s; [T.left[id], T.right[id]].forEach(c => { if (c !== null && pos[c] !== undefined) g += `<line x1="${X(id)}" y1="${Y(id)}" x2="${X(c)}" y2="${Y(c)}" stroke="var(--muted)" stroke-width="1.5"/>`; }); });
+  Object.keys(pos).forEach(s => {
+    const id = +s, c = o.cls ? o.cls(id) : "";
+    g += `<circle cx="${X(id)}" cy="${Y(id)}" r="17" fill="${fills[c] || "var(--card)"}" stroke="${strokes[c] || "var(--muted)"}" stroke-width="${c ? 2.5 : 1.4}" ${c === "dim" ? 'opacity=".45"' : ""}/>` +
+         `<text x="${X(id)}" y="${Y(id) + 5}" font-size="13" font-weight="700" text-anchor="middle" fill="var(--fg)">${T.val[id]}</text>`;
+    const sub = o.sub ? o.sub(id) : ""; if (sub) g += `<text x="${X(id) + 20}" y="${Y(id) - 12}" font-size="10" fill="var(--accent)" font-weight="700">${sub}</text>`;
+    if (o.ptrs && o.ptrs[id]) g += `<text x="${X(id)}" y="${Y(id) + 32}" font-size="10" font-weight="700" text-anchor="middle" fill="var(--accent)">${o.ptrs[id]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="${o.title || "binary tree"}">${g}</svg>`;
+}
+
+// heap list -> a T usable by treeSvg (children of i are 2i+1, 2i+2)
+function heapTree(arr, fmt){ const T = {val: arr.map(fmt || (v => v)), left: [], right: [], root: arr.length ? 0 : null}; arr.forEach((_, i) => { T.left.push(2 * i + 1 < arr.length ? 2 * i + 1 : null); T.right.push(2 * i + 2 < arr.length ? 2 * i + 2 : null); }); return T; }
+function heapView(arr, o = {}){
+  const fmt = o.fmt || (v => v);
+  return `<div class="panel"><h4>${o.title || "heap"} · the list, and the same list drawn as a tree</h4>${arr.length ? arrHtml(arr.map(fmt), {mini: true, left: true, fmt: v => v, cls: k => (o.cls && o.cls(k)) || (k === 0 ? "seen" : "")}) : '<span class="emptyset">[ ] (empty)</span>'}` +
+    (arr.length ? `<div class="viz">${treeSvg(heapTree(arr, fmt), {cls: k => (o.cls && o.cls(k)) || (k === 0 ? "seen" : ""), ptrs: {0: "top"}})}</div>` : "") + `</div>`;
+}
+
+const TRACE_HEAD = ["point", "distance²", "dropped"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const kept = new Set(st.heap.map(t => t[1] + "," + t[2]));
+  const W = 260, S = 6, cx = W / 2, X = v => cx + v * S, Y = v => cx - v * S;
+  let g = `<line x1="0" y1="${cx}" x2="${W}" y2="${cx}" stroke="var(--border)"/><line x1="${cx}" y1="0" x2="${cx}" y2="${W}" stroke="var(--border)"/><circle cx="${cx}" cy="${cx}" r="3" fill="var(--fg)"/>`;
+  if (st.heap.length){ const far = Math.sqrt(-st.heap[0][0]); g += `<circle cx="${cx}" cy="${cx}" r="${far * S}" fill="none" stroke="var(--seen-bd)" stroke-dasharray="4 3"/>`; }
+  st.pts.forEach(([x, y], i) => { const on = kept.has(x + "," + y); g += `<circle cx="${X(x)}" cy="${Y(y)}" r="6" fill="${i === st.cur ? "var(--hi)" : on ? "var(--good)" : "var(--card)"}" stroke="var(--muted)"/><text x="${X(x) + 8}" y="${Y(y) - 6}" font-size="10" fill="var(--fg)">(${x},${y})</text>`; });
+  host.innerHTML = `<div class="viz"><svg viewBox="0 0 ${W} ${W}" width="${W}" style="max-width:100%;height:auto">${g}</svg></div><p class="aidx" style="text-align:center">green = currently kept; dashed circle = distance of the farthest kept point</p>` +
+    heapView(st.heap, {title: "heap of (−distance², x, y)", fmt: t => `(${t[0]},${t[1]},${t[2]})`});
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

@@ -45,7 +45,7 @@ Let n and m be chain lengths, k a group size, and C the cache capacity. Auxiliar
 |---|---|---|---|---|---|---|---|
 | 1 | Linked List Cycle | Easy | Detect a repeated node identity | O(n) | O(1) with Floyd | [notebook](../../../blind_75/Linked%20List/detect_cycle_linked_list.ipynb) | [walkthrough](../../../blind_75/Linked%20List/detect_cycle_linked_list.html) |
 | 2 | Remove Nth Node From End of List | Medium | Maintain a fixed n-node gap | O(n) | O(1) auxiliary | [notebook](../../../blind_75/Linked%20List/remove_nth_node_from_end.ipynb) | [walkthrough](../../../blind_75/Linked%20List/remove_nth_node_from_end.html) |
-| 3 | Find the Duplicate Number | Medium | Treat nums[i] as next and find the entrance | O(n) | O(1), input unchanged | [notebook](find_the_duplicate_number.ipynb) | [walkthrough](find_the_duplicate_number.html) |
+| 3 | Find the Duplicate Number | Medium | Treat nums[i] as next and find the entrance | O(n) | O(1), input unchanged | [notebook](find_the_duplicate_number.ipynb) | [walkthrough](find_the_duplicate_number.html) · [step by step](find_the_duplicate_number_optimal_explained.html) |
 
 ## Traps and look-alikes
 

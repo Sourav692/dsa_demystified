@@ -1,0 +1,410 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Median of Two Sorted Arrays, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="median_of_two_sorted_arrays.ipynb">← Notebook (all approaches)</a><a href="median_of_two_sorted_arrays.html">Short visual explainer</a><a href="README.md">Partition Search pattern</a></div>
+<h1>Median of Two Sorted Arrays, step by step</h1>
+<p class="lead">LeetCode 4 · the optimal solution (Approach 3: binary search for the right cut in the smaller array), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#partition">The key idea: cut both lists so the left side is the smaller half</a></li><li><a href="#bs">Binary search for the cut</a></li><li><a href="#edges">Edges, sentinels and the smaller list</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>The <strong>median</strong> of a group of numbers is the middle one once they're sorted. With an odd count it's the single middle number: the median of <code>[1, 2, 3]</code> is 2. With an even count it's the average of the two middle numbers: for <code>[1, 2, 3, 4]</code> it's (2 + 3) / 2 = 2.5.</p>
+<p>You get two lists, <code>nums1</code> and <code>nums2</code>, each already sorted. Return the median of all their numbers together, in <code>O(log(m + n))</code> time, where <code>m</code> and <code>n</code> are their lengths. Merging them first would take <code>O(m + n)</code>, too slow.</p>
+<div class="tw"><table>
+<tr><th><code>nums1</code></th><th><code>nums2</code></th><th>All together</th><th>Median</th></tr>
+<tr><td><code>[1, 3]</code></td><td><code>[2]</code></td><td><code>[1, 2, 3]</code></td><td>2.0</td></tr>
+<tr><td><code>[1, 2]</code></td><td><code>[3, 4]</code></td><td><code>[1, 2, 3, 4]</code></td><td>2.5</td></tr>
+</table></div>
+
+<h2 id="partition">2. The key idea: cut both lists so the left side is the smaller half</h2>
+
+<p>The median sits exactly where the sorted numbers split into a smaller half and a bigger half. So instead of merging, <strong>cut</strong> each list in two:</p>
+<ul>
+<li>take the first <code>i</code> numbers of list <code>A</code> and the first <code>j</code> numbers of list <code>B</code> as the <strong>left side</strong>; everything else is the <strong>right side</strong>;</li>
+<li>the left side must hold exactly <code>half = (m + n + 1) // 2</code> numbers (half the total, with the extra one when the total is odd), so once <code>i</code> is chosen, <code>j = half - i</code> is forced.</li>
+</ul>
+<p>The cut is <strong>right</strong> when every number on the left is ≤ every number on the right. Each list is already sorted, so only the four numbers next to the cuts need checking:</p>
+<ul>
+<li><code>a_left</code> = last left number of A, <code>a_right</code> = first right number of A;</li>
+<li><code>b_left</code> and <code>b_right</code> likewise for B;</li>
+<li>the cut is right when <code>a_left &lt;= b_right</code> and <code>b_left &lt;= a_right</code>.</li>
+</ul>
+<p>Then the median comes straight from those four: with an odd total it's the largest left number, <code>max(a_left, b_left)</code>; with an even total it's the average of that and the smallest right number, <code>min(a_right, b_right)</code>.</p>
+<p>Move the cut in A with the slider (A = <code>[2, 4, 7, 10, 14, 17]</code>, B = <code>[8, 11, 16, 19]</code>):</p>
+<div class="card"><div class="row"><label class="opt">i = <input type="range" id="cutI" min="0" max="6" value="1"></label><span id="cutIv"></span></div><div id="cutView"></div><div class="out demo-out" id="cutOut"></div></div>
+
+<h2 id="bs">3. Binary search for the cut</h2>
+<p><strong>Binary search</strong> finds something in a <em>sorted</em> range by repeatedly looking at the middle and throwing away the half that can't contain the answer, like looking up a word in a dictionary by opening it in the middle. The range is tracked by two positions, <code>lo</code> and <code>hi</code>. The middle is <code>mid = (lo + hi) // 2</code>, where <code>//</code> divides and drops the remainder (<code>7 // 2</code> is 3). Each look halves the range: 1,000 items need at most about 10 looks, and a million about 20. The number of halvings of <code>n</code> is written <code>log n</code> (logarithm base 2), so binary search takes <code>O(log n)</code> time.</p>
+<p>Here the search is over <code>i</code>, from 0 to <code>m</code>. If the cut is wrong, the check says which way to move:</p>
+<ul>
+<li><code>a_left &gt; b_right</code>: A gave the left side a number that's too big, so take <strong>fewer</strong> from A: <code>hi = i - 1</code>.</li>
+<li><code>b_left &gt; a_right</code>: B's contribution is too big, so take <strong>more</strong> from A (and fewer from B): <code>lo = i + 1</code>.</li>
+</ul>
+
+<h2 id="edges">4. Edges, sentinels and the smaller list</h2>
+
+<ul>
+<li>A cut can be at the very start or end of a list (<code>i = 0</code> or <code>i = m</code>), leaving one side of it empty. The code then uses <code>float("-inf")</code> (smaller than every number) for a missing left value and <code>float("inf")</code> (bigger than every number) for a missing right value. Such stand-in values are called <strong>sentinels</strong>; they make the check pass automatically on the empty side.</li>
+<li>The search runs over the <strong>shorter</strong> list (the code swaps the two if needed: <code>A, B = B, A</code>). That keeps <code>j = half - i</code> between 0 and <code>n</code>, and makes the search <code>O(log min(m, n))</code>.</li>
+<li><code>(m + n) % 2</code> is the remainder after dividing by 2: 1 for an odd total, 0 for even. <code>float(...)</code> returns the answer as a decimal number.</li>
+<li><code>raise ValueError(...)</code> stops the program with an error. It's only reached if the inputs weren't sorted.</li>
+</ul>
+
+<h2 id="code">5. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted">The <code>List</code> import is in the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–4</td><td>Defines the function; makes <code>A</code> the shorter list.</td></tr>
+<tr><td>5–6</td><td>Lengths, and how many numbers the left side must hold.</td></tr>
+<tr><td>7</td><td><code>i</code> can be anything from 0 to <code>m</code>.</td></tr>
+<tr><td>8–10</td><td>Try the middle <code>i</code>; <code>j</code> follows.</td></tr>
+<tr><td>11–14</td><td>The four numbers next to the cuts, with sentinels at the edges.</td></tr>
+<tr><td>15</td><td>Is everything on the left ≤ everything on the right?</td></tr>
+<tr><td>16–18</td><td>Yes: odd total → largest left number; even → average of the two middle numbers.</td></tr>
+<tr><td>19–20</td><td>Took too many from A: move the cut left.</td></tr>
+<tr><td>21–22</td><td>Took too few from A: move the cut right.</td></tr>
+<tr><td>23</td><td>Only reached for unsorted input.</td></tr>
+</table></div>
+
+<h2 id="walk">6. Interactive walkthrough</h2>
+<p>Pick an example, or type the first list, then <code>|</code>, then the second (for example <code>1, 3, 8 | 2, 4, 9, 10</code>), and step through the code. Lists are sorted for you; one may be empty.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your lists:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 1, 3, 8 | 2, 4, 9, 10">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>left side</span>
+<span><i class="sw" style="background:var(--card);border-color:var(--border)"></i>right side</span>
+<span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>the four boundary numbers</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">7. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>m</code> and <code>n</code> be the two lengths, with <code>m</code> the smaller.</p>
+<h3>Time: <code>O(log min(m, n))</code></h3>
+<p>The binary search over <code>i = 0 … m</code> takes about <code>log₂ m</code> rounds, each doing a fixed amount of work. That's within the required <code>O(log(m + n))</code>.</p>
+<h3>Space: <code>O(1)</code></h3>
+<p>A handful of numbers. The notebook's other approaches: merging everything is <code>O(m + n)</code> time and memory; walking two pointers to the middle is <code>O(m + n)</code> time.</p>
+
+<h2 id="mistakes">8. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Searching the longer list.</strong> <code>j = half - i</code> can then go below 0 or above <code>n</code>.</li>
+<li><strong>Using <code>(m + n) // 2</code> for <code>half</code>.</strong> With an odd total the extra number must go to the left side, or the odd-case answer comes from the wrong side.</li>
+<li><strong>Reading <code>A[i - 1]</code> when <code>i = 0</code>.</strong> In Python that silently reads the <em>last</em> number. The sentinels avoid it.</li>
+<li><strong>Integer division for the even case.</strong> <code>(2 + 3) // 2</code> is 2; the median needs <code>/ 2</code> = 2.5.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def find_median_partition(nums1: List[int], nums2: List[int]) -> float:", "    A, B = nums1, nums2", "    if len(A) > len(B):", "        A, B = B, A                            # search the smaller array: keeps j in range, O(log min(m, n))", "    m, n = len(A), len(B)", "    half = (m + n + 1) // 2                    # size of the left half (gets the extra value when the total is odd)", "    lo, hi = 0, m                              # i = how many values the left half takes from A: 0..m", "    while lo <= hi:", "        i = (lo + hi) // 2                     # cut in A", "        j = half - i                           # cut in B: the left half must hold exactly `half` values", "        a_left = A[i - 1] if i > 0 else float(\"-inf\")   # sentinels: an empty side never blocks the check", "        a_right = A[i] if i < m else float(\"inf\")", "        b_left = B[j - 1] if j > 0 else float(\"-inf\")", "        b_right = B[j] if j < n else float(\"inf\")", "        if a_left <= b_right and b_left <= a_right:     # every left value <= every right value: valid cut", "            if (m + n) % 2:", "                return float(max(a_left, b_left))       # odd: the largest left value is the median", "            return (max(a_left, b_left) + min(a_right, b_right)) / 2", "        elif a_left > b_right:", "            hi = i - 1                         # took too many from A: move the cut left", "        else:", "            lo = i + 1                         # b_left > a_right: took too few from A: move the cut right", "    raise ValueError(\"inputs must be sorted\")  # unreachable for sorted input"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "[1,3] + [2] → 2.0", text: "1, 3 | 2", input: {nums1: [1, 3], nums2: [2]}},
+  {name: "[1,2] + [3,4] → 2.5", text: "1, 2 | 3, 4", input: {nums1: [1, 2], nums2: [3, 4]}},
+  {name: "worked example → 10.5", text: "2, 4, 7, 10, 14, 17 | 8, 11, 16, 19", input: {nums1: [2, 4, 7, 10, 14, 17], nums2: [8, 11, 16, 19]}},
+];
+function parseInput(x){
+  const h = x.split("|");
+  if (h.length !== 2) return {ok: false, err: "Write the first list, then |, then the second."};
+  const a = h[0].split(",").map(s => s.trim()).filter(Boolean), b = h[1].split(",").map(s => s.trim()).filter(Boolean);
+  if (!a.length && !b.length) return {ok: false, err: "At least one list needs a number."};
+  if (a.length > 9 || b.length > 9) return {ok: false, err: "Use at most 9 numbers per list."};
+  if (![...a, ...b].every(p => /^-?\d+$/.test(p))) return {ok: false, err: "Use whole numbers only."};
+  const s = v => v.map(Number).sort((p, q) => p - q);
+  return {ok: true, value: {nums1: s(a), nums2: s(b)}};
+}
+const show = v => v === Infinity ? "+inf" : v === -Infinity ? "-inf" : String(v);
+function buildSteps({nums1, nums2}){
+  let A = nums1, B = nums2, swapped = false;
+  if (A.length > B.length){ [A, B] = [B, A]; swapped = true; }
+  const m = A.length, n = B.length, half = Math.floor((m + n + 1) / 2), steps = [];
+  let lo = 0, hi = m;
+  const base = extra => Object.assign({A, B, m, n}, extra);
+  steps.push(base({lines: swapped ? [2, 3, 4, 5, 6, 7] : [2, 3, 5, 6, 7], vars: {m, n, half, lo, hi},
+    cap: `${swapped ? "nums1 is longer, so swap: " : ""}A = [${A.join(", ")}] (the shorter list, <code>m = ${m}</code>), B = [${B.join(", ")}] (<code>n = ${n}</code>). The left side needs <code>half = (${m} + ${n} + 1) // 2 = ${half}</code> numbers. <code>i</code> can be 0 … ${m}.`}));
+  while (lo <= hi){
+    const i = Math.floor((lo + hi) / 2), j = half - i;
+    const al = i > 0 ? A[i - 1] : -Infinity, ar = i < m ? A[i] : Infinity, bl = j > 0 ? B[j - 1] : -Infinity, br = j < n ? B[j] : Infinity;
+    const four = `<code>a_left = ${show(al)}</code>, <code>a_right = ${show(ar)}</code>, <code>b_left = ${show(bl)}</code>, <code>b_right = ${show(br)}</code>`;
+    const head = `<code>lo = ${lo}</code>, <code>hi = ${hi}</code>: try <code>i = ${i}</code>, so <code>j = ${half} - ${i} = ${j}</code>. ${four}.`;
+    const vars = {lo, hi, i, j};
+    if (al <= br && bl <= ar){
+      const odd = (m + n) % 2 === 1, res = odd ? Math.max(al, bl) : (Math.max(al, bl) + Math.min(ar, br)) / 2;
+      steps.push(base({i, j, lines: odd ? [8, 9, 10, 11, 12, 13, 14, 15, 16, 17] : [8, 9, 10, 11, 12, 13, 14, 15, 16, 18], vars, tone: "win", result: res, ok: true,
+        row: [lo, hi, i, j, `${show(al)} ≤ ${show(br)} and ${show(bl)} ≤ ${show(ar)}`, "valid"],
+        cap: head + ` Both checks pass (${show(al)} ≤ ${show(br)} and ${show(bl)} ≤ ${show(ar)}): the cut is right. ${odd ? `The total ${m + n} is odd, so the median is the largest left number: <code>max(${show(al)}, ${show(bl)}) = ${res}</code>.` : `The total ${m + n} is even: <code>(max(${show(al)}, ${show(bl)}) + min(${show(ar)}, ${show(br)})) / 2 = ${res}</code>.`}`}));
+      return steps;
+    } else if (al > br){
+      steps.push(base({i, j, lines: [8, 9, 10, 11, 12, 13, 14, 15, 19, 20], vars, bad: "a", row: [lo, hi, i, j, `a_left ${show(al)} > b_right ${show(br)}`, `hi = ${i - 1}`],
+        cap: head + ` <code>a_left ${show(al)} &gt; b_right ${show(br)}</code>: A put a number on the left that's too big. Take fewer from A: <code>hi = ${i - 1}</code>.`}));
+      hi = i - 1;
+    } else {
+      steps.push(base({i, j, lines: [8, 9, 10, 11, 12, 13, 14, 15, 19, 21, 22], vars, bad: "b", row: [lo, hi, i, j, `b_left ${show(bl)} > a_right ${show(ar)}`, `lo = ${i + 1}`],
+        cap: head + ` <code>b_left ${show(bl)} &gt; a_right ${show(ar)}</code>: B put a number on the left that's too big. Take more from A: <code>lo = ${i + 1}</code>.`}));
+      lo = i + 1;
+    }
+  }
+  steps.push(base({lines: [23], vars: {}, tone: "fail", result: null, cap: "No valid cut: the inputs weren't sorted."}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const TRACE_HEAD = ["lo", "hi", "i", "j", "check", "result"];
+function traceRow(s){ return s.row || null; }
+function cutHtml(arr, cut, name, badSide){
+  if (!arr.length) return `<div class="panel"><h4>${name} (empty)</h4><span class="emptyset">[ ]</span></div>`;
+  let h = "";
+  for (let k = 0; k <= arr.length; k++){
+    if (k === cut) h += `<div class="acol"><div class="ptr">${name === "A" ? "i" : "j"}=${cut}</div><div style="width:4px;height:40px;background:var(--bad-bd);border-radius:2px"></div><div class="aidx"></div></div>`;
+    if (k === arr.length) break;
+    const edge = k === cut - 1 || k === cut;
+    h += `<div class="acol"><div class="ptr">${k === cut - 1 ? (name === "A" ? "a_left" : "b_left") : k === cut ? (name === "A" ? "a_right" : "b_right") : ""}</div><div class="acell ${edge ? "cur" : k < cut ? "seen" : ""}">${arr[k]}</div><div class="aidx">${k}</div></div>`;
+  }
+  return `<div class="panel"><h4>${name}</h4><div class="arr">${h}</div></div>`;
+}
+function renderViz(st, host){
+  if (st.i === undefined){ host.innerHTML = cutHtml(st.A, -1, "A") + cutHtml(st.B, -1, "B"); return; }
+  host.innerHTML = cutHtml(st.A, st.i, "A") + cutHtml(st.B, st.j, "B") +
+    `<p class="aidx" style="text-align:center;margin:0">left side = purple (${st.i} from A + ${st.j} from B); the red bar marks each cut</p>`;
+}
+// cut slider (section 2)
+const CA = [2, 4, 7, 10, 14, 17], CB = [8, 11, 16, 19];
+function cutDemo(){
+  const i = Number($("cutI").value), half = 5, j = half - i;
+  $("cutIv").textContent = `${i}, so j = 5 − ${i} = ${j}`;
+  if (j < 0 || j > CB.length){ $("cutView").innerHTML = cutHtml(CA, i, "A"); $("cutOut").innerHTML = `j = ${j} is outside B (0 … 4): B is too short for that cut. (This is why the real search runs over the shorter list.)`; return; }
+  const al = i ? CA[i - 1] : -Infinity, ar = i < 6 ? CA[i] : Infinity, bl = j ? CB[j - 1] : -Infinity, br = j < 4 ? CB[j] : Infinity;
+  const ok1 = al <= br, ok2 = bl <= ar;
+  $("cutView").innerHTML = cutHtml(CA, i, "A") + cutHtml(CB, j, "B");
+  $("cutOut").innerHTML = `a_left ${show(al)} ≤ b_right ${show(br)}? ${ok1 ? "yes" : "<strong>no</strong>"} · b_left ${show(bl)} ≤ a_right ${show(ar)}? ${ok2 ? "yes" : "<strong>no</strong>"}<br>` +
+    (ok1 && ok2 ? `Valid cut. Total 10 is even: (max(${show(al)}, ${show(bl)}) + min(${show(ar)}, ${show(br)})) / 2 = <strong>${(Math.max(al, bl) + Math.min(ar, br)) / 2}</strong>` : ok1 ? "B's left side has a number that's too big: take more from A." : "A's left side has a number that's too big: take fewer from A.");
+}
+$("cutI").addEventListener("input", cutDemo); cutDemo();
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

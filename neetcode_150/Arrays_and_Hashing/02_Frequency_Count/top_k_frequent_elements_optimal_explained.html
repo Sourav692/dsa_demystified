@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Top K Frequent Elements, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="top_k_frequent_elements.ipynb">← Notebook (all approaches)</a><a href="top_k_frequent_elements.html">Short visual explainer</a><a href="README.md">Frequency Count pattern</a></div>
+<h1>Top K Frequent Elements, step by step</h1>
+<p class="lead">LeetCode 347 · the optimal solution (Approach 2: bucket sort by frequency), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#counter">Counting with <code>Counter</code></a></li><li><a href="#buckets">The key idea: a bucket for every possible frequency</a></li><li><a href="#python">Three Python pieces: list comprehension, <code>range</code> counting down, <code>append</code></a></li><li><a href="#plan">The plan</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>You get a list of whole numbers, <code>nums</code>, and a number <code>k</code>. The <strong>frequency</strong> of a value is how many times it appears. Return the <code>k</code> values with the highest frequencies, in any order.</p>
+<div class="tw"><table>
+<tr><th><code>nums</code></th><th><code>k</code></th><th>Answer</th><th>Why</th></tr>
+<tr><td><code>[1, 1, 1, 2, 2, 3]</code></td><td>2</td><td><code>[1, 2]</code></td><td>1 appears 3 times, 2 appears twice, 3 once.</td></tr>
+<tr><td><code>[1]</code></td><td>1</td><td><code>[1]</code></td><td>Only one value.</td></tr>
+</table></div>
+<p>LeetCode promises the answer is unique, so there's never a tie at the cut-off point. The goal is to beat sorting, which costs <code>O(n log n)</code>.</p>
+
+<h2 id="counter">2. Counting with <code>Counter</code></h2>
+
+<p>A <strong>dictionary</strong> stores pairs of a <em>key</em> and a <em>value</em>. <code>Counter(nums)</code>, from Python's <code>collections</code> module, builds a dictionary whose keys are the values in <code>nums</code> and whose values are their frequencies. It reads the list once.</p>
+<p><code>Counter([1, 1, 1, 2, 2, 3])</code> is <code>{1: 3, 2: 2, 3: 1}</code>. Keys keep the order in which they first appeared.</p>
+<p>The <code>in</code> question is fast because of <strong>hashing</strong>. When a key goes into a dictionary, Python turns it into a number (its <em>hash</em>), and that number decides which slot of the dictionary's internal table holds the key. To find a key, Python computes the hash again and looks in that one slot instead of reading every stored value. That takes about the same time whether the dictionary holds 2 keys or 2 million, which is written <code>O(1)</code>, "constant time".</p>
+<p><code>counts.items()</code> gives the pairs one at a time, and <code>for val, freq in counts.items():</code> unpacks each pair into two names: <code>val</code> (the number) and <code>freq</code> (how often it appeared).</p>
+
+<h2 id="buckets">3. The key idea: a bucket for every possible frequency</h2>
+
+<p>In a list of <code>n</code> numbers, a frequency is always somewhere from 1 to <code>n</code>. So make a row of <code>n + 1</code> empty <strong>buckets</strong> (lists) numbered 0 to <code>n</code>, and drop each value into the bucket numbered by its frequency. Bucket 0 stays empty: every value appears at least once.</p>
+<p>After that, the buckets are already in frequency order. Reading them from the highest number down hands out the most frequent values first, with no sorting at all. This is called <strong>bucket sort</strong>.</p>
+<p>Try it: tap a value to see which bucket it goes into for <code>nums = [1, 1, 1, 2, 2, 3]</code>.</p>
+<div class="card">
+  <div class="row" id="bkBtns"></div>
+  <div class="out demo-out" id="bkOut">Tap a value.</div>
+</div>
+
+<h2 id="python">4. Three Python pieces: list comprehension, <code>range</code> counting down, <code>append</code></h2>
+
+<ul>
+<li><code>[[] for _ in range(len(nums) + 1)]</code> is a <strong>list comprehension</strong>: it runs <code>[]</code> once per number in <code>range(len(nums) + 1)</code> and collects the results, so it makes <code>n + 1</code> separate empty lists. <code>_</code> is a name for a loop variable we don't use.</li>
+<li><code>range(a, b, -1)</code> counts down: it gives <code>a, a − 1, …</code> and stops <em>before</em> reaching <code>b</code>. With <code>len(buckets) - 1</code> = <code>n</code> and <code>b = 0</code>, it gives <code>n, n − 1, …, 1</code>, skipping the always-empty bucket 0.</li>
+<li><code>res.append(val)</code> adds <code>val</code> to the end of the list <code>res</code>, and <code>len(res)</code> is how many values it holds.</li>
+</ul>
+
+<h2 id="plan">5. The plan</h2>
+
+<ol>
+<li>Count each value's frequency with <code>Counter</code>.</li>
+<li>Make <code>n + 1</code> empty buckets and put each value in the bucket for its frequency.</li>
+<li>Walk the buckets from <code>n</code> down to 1, adding their values to <code>res</code>.</li>
+<li>The moment <code>res</code> holds <code>k</code> values, return it.</li>
+</ol>
+
+<h2 id="code">6. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Imports <code>Counter</code>.</td></tr>
+<tr><td>3</td><td>Defines the function: the list and <code>k</code> in, a list of <code>k</code> values out.</td></tr>
+<tr><td>4</td><td>Counts how often each value appears.</td></tr>
+<tr><td>5</td><td>Makes <code>n + 1</code> empty buckets, numbered 0 to <code>n</code>.</td></tr>
+<tr><td>6–7</td><td>Puts every value into the bucket numbered by its frequency.</td></tr>
+<tr><td>8</td><td>Starts the empty result list.</td></tr>
+<tr><td>9</td><td>Walks bucket numbers from <code>n</code> down to 1.</td></tr>
+<tr><td>10–11</td><td>Adds every value in that bucket to <code>res</code>.</td></tr>
+<tr><td>12–13</td><td>As soon as <code>res</code> holds <code>k</code> values, returns it.</td></tr>
+<tr><td>14</td><td>A safety net: reached only if <code>k</code> is larger than the number of distinct values.</td></tr>
+</table></div>
+
+<h2 id="walk">7. Interactive walkthrough</h2>
+<p>Pick an example, or type numbers, then <code>|</code>, then <code>k</code> (for example <code>4, 4, 4, 6, 6, 2 | 2</code>), and step through the code.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your input:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 4, 4, 4, 6, 6, 2 | 2">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>being read now</span>
+<span><i class="sw" style="background:var(--done);border-color:var(--border)"></i>already handled</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>in the answer</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">8. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the length of <code>nums</code>.</p>
+<h3>Time: <code>O(n)</code></h3>
+<ul>
+<li><code>Counter</code> reads the list once: <code>n</code> steps.</li>
+<li>Making <code>n + 1</code> buckets: about <code>n</code> steps.</li>
+<li>Filling buckets: one step per distinct value, at most <code>n</code>.</li>
+<li>Reading buckets: at most <code>n</code> bucket numbers plus at most <code>n</code> values.</li>
+</ul>
+<p>Each part is about <code>n</code> steps, so the total is <code>O(n)</code>.</p>
+<h3>Space: <code>O(n)</code></h3>
+<p>The counts, the buckets and the result each hold at most about <code>n</code> things.</p>
+<p>The notebook's other approach keeps a heap (a structure that always knows its smallest item) of size <code>k</code>, which costs <code>O(n log k)</code>. Sorting all the counts would cost <code>O(n log n)</code>. Bucket sort avoids comparisons altogether because frequencies are small whole numbers with a known maximum.</p>
+
+<h2 id="mistakes">9. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Making the buckets with <code>[[]] * (n + 1)</code>.</strong> That creates <code>n + 1</code> references to <em>one</em> list, so every append lands in every bucket. Use the list comprehension.</li>
+<li><strong>Making only <code>n</code> buckets.</strong> A value that appears <code>n</code> times (the whole list is one value) needs bucket number <code>n</code>, which then doesn't exist.</li>
+<li><strong>Reading buckets from low to high.</strong> That hands out the <em>least</em> frequent values first.</li>
+<li><strong>Bucketing by value instead of by frequency.</strong> The bucket number must be how often a value appears.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["from collections import Counter", "", "def top_k_bucket(nums, k):", "    counts = Counter(nums)                 # value -> frequency", "    buckets = [[] for _ in range(len(nums) + 1)]   # index = frequency (max possible is n)", "    for val, freq in counts.items():", "        buckets[freq].append(val)          # drop each value into its frequency bucket", "    res = []", "    for freq in range(len(buckets) - 1, 0, -1):    # read buckets from highest frequency down", "        for val in buckets[freq]:", "            res.append(val)", "            if len(res) == k:              # collected the k most frequent", "                return res", "    return res"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "[1,1,1,2,2,3], k=2", text: "1, 1, 1, 2, 2, 3 | 2", input: {nums: [1, 1, 1, 2, 2, 3], k: 2}},
+  {name: "[1], k=1", text: "1 | 1", input: {nums: [1], k: 1}},
+  {name: "[4,4,4,6,6,2], k=2", text: "4, 4, 4, 6, 6, 2 | 2", input: {nums: [4, 4, 4, 6, 6, 2], k: 2}},
+];
+function parseInput(x){
+  const h = x.split("|");
+  if (h.length !== 2) return {ok: false, err: "Write the numbers, then |, then k, like 4, 4, 6 | 1."};
+  const parts = h[0].split(",").map(s => s.trim()).filter(s => s !== ""), kt = h[1].trim();
+  if (!parts.length) return {ok: false, err: "Type at least one number."};
+  if (parts.length > 14) return {ok: false, err: "Keep it to 14 numbers or fewer so the walkthrough stays readable."};
+  if (!parts.every(p => /^-?\d+$/.test(p)) || !/^\d+$/.test(kt)) return {ok: false, err: "Use whole numbers, and a positive whole number for k."};
+  const nums = parts.map(Number), k = Number(kt), d = new Set(nums).size;
+  if (k < 1 || k > d) return {ok: false, err: `k must be between 1 and the number of distinct values (${d}).`};
+  return {ok: true, value: {nums, k}};
+}
+function buildSteps({nums, k}){
+  const n = nums.length, counts = new Map(), steps = [];
+  let buckets = null, res = null;
+  const base = extra => Object.assign({nums, k, counts: [...counts.entries()], buckets: buckets && buckets.map(b => b.slice()), res: res && res.slice()}, extra);
+  nums.forEach((v, i) => {
+    counts.set(v, (counts.get(v) || 0) + 1);
+    steps.push(base({phase: "count", i, key: v, lines: [4], vars: {},
+      cap: `<code>Counter</code> reads <code>nums[${i}] = ${v}</code>: its frequency is now ${counts.get(v)}.${i === n - 1 ? " That was the last number, so counting is done." : ""}`}));
+  });
+  buckets = Array.from({length: n + 1}, () => []);
+  steps.push(base({phase: "make", lines: [5], vars: {"len(nums)": n},
+    cap: `<code>buckets</code>: ${n + 1} empty lists numbered 0 to ${n}. Bucket <em>f</em> will hold the values that appear exactly <em>f</em> times.`}));
+  for (const [val, freq] of counts){
+    buckets[freq].push(val);
+    steps.push(base({phase: "fill", key: val, freq, lines: [6, 7], vars: {val, freq},
+      cap: `<code>${val}</code> appears ${freq} time${freq === 1 ? "" : "s"}, so <code>buckets[${freq}].append(${val})</code>.`}));
+  }
+  res = [];
+  steps.push(base({phase: "read", lines: [8], vars: {k}, cap: `<code>res = []</code>. Now read buckets from number ${n} down to 1 until <code>res</code> holds ${k} value${k === 1 ? "" : "s"}.`}));
+  for (let f = n; f >= 1; f--){
+    const b = buckets[f];
+    if (!b.length){
+      steps.push(base({phase: "read", freq: f, lines: [9, 10], vars: {freq: f, k}, cap: `Bucket ${f} is empty: no value appears exactly ${f} time${f === 1 ? "" : "s"}. Move down.`}));
+      continue;
+    }
+    for (const val of b){
+      res.push(val);
+      const doneNow = res.length === k;
+      steps.push(base({phase: "read", freq: f, key: val, lines: doneNow ? [10, 11, 12, 13] : [10, 11, 12], vars: {freq: f, val, "len(res)": res.length, k},
+        row: [f, val, `[${res.join(", ")}]`, doneNow ? "<strong>return res</strong>" : "keep going"],
+        tone: doneNow ? "win" : "", result: doneNow ? res.slice() : undefined,
+        cap: `Bucket ${f} holds ${val}. <code>res.append(${val})</code> → <code>[${res.join(", ")}]</code>. ${doneNow ? `<code>len(res) == ${k}</code>, so return <code>[${res.join(", ")}]</code>: the ${k} most frequent value${k === 1 ? "" : "s"}.` : `${res.length} of ${k} found.`}`}));
+      if (doneNow){ steps[steps.length - 1].result = res.slice(); return steps; }
+    }
+  }
+  steps.push(base({phase: "read", lines: [14], vars: {}, tone: "win", result: res.slice(), cap: `All buckets read. <code>return res</code>.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const TRACE_HEAD = ["bucket (freq)", "value taken", "res after", "action"];
+function traceRow(s){ return s.row || null; }
+function renderViz(s, host){
+  const inRes = v => s.res && s.res.includes(v);
+  const arr = s.nums.map((v, i) => {
+    let cls = "acell";
+    if (s.phase === "count" && s.i === i) cls += " cur";
+    else if (inRes(v)) cls += " good";
+    else if (s.phase !== "count" || i < s.i) cls += " done";
+    return `<div class="acol"><div class="ptr">${s.phase === "count" && s.i === i ? "↓" : ""}</div><div class="${cls}">${v}</div><div class="aidx">${i}</div></div>`;
+  }).join("");
+  const cnt = s.counts.map(([v, f]) => `<tr class="${s.key === v && (s.phase === "count" || s.phase === "fill") ? "active" : ""}"><td>${v}</td><td>${f}</td></tr>`).join("");
+  let bk = "";
+  if (s.buckets){
+    bk = `<div class="panel"><h4>buckets (number = frequency)</h4><div class="arr" style="justify-content:flex-start">` + s.buckets.map((b, f) => {
+      const cur = s.freq === f;
+      const chips = b.length ? b.map(v => `<span class="chip${inRes(v) ? " probe-miss" : ""}${s.key === v && cur ? " new" : ""}">${v}</span>`).join("") : '<span class="emptyset">[ ]</span>';
+      return `<div class="acol"><div class="ptr">${cur ? "freq" : ""}</div><div class="acell${cur ? " cur" : ""}" style="height:auto;min-height:40px;flex-wrap:wrap;gap:3px;padding:4px">${chips}</div><div class="aidx">${f}</div></div>`;
+    }).join("") + `</div></div>`;
+  }
+  const res = s.res ? `<div class="panel"><h4>res (k = ${s.k})</h4>${s.res.length ? `<span class="chips">${s.res.map(v => `<span class="chip probe-miss">${v}</span>`).join("")}</span>` : '<span class="emptyset">[ ] (empty)</span>'}</div>` : "";
+  host.innerHTML = `<div class="arr">${arr}</div><div class="panel"><h4>counts = Counter(nums) (value → frequency)</h4>${cnt ? `<table class="kv"><tr><th>value</th><th>frequency</th></tr>${cnt}</table>` : '<span class="emptyset">{ }</span>'}</div>` + bk + res;
+}
+// bucket demo (section 3)
+const BD = [1, 1, 1, 2, 2, 3];
+[1, 2, 3].forEach(v => {
+  const bt = document.createElement("button"); bt.textContent = v;
+  bt.addEventListener("click", () => {
+    const f = BD.filter(x => x === v).length;
+    $("bkOut").innerHTML = `${v} appears ${f} time${f === 1 ? "" : "s"} in [1, 1, 1, 2, 2, 3], so it goes into bucket <strong>${f}</strong>. Reading buckets 6, 5, 4, 3, 2, 1 in that order hands out 1 first, then 2, then 3.`;
+  });
+  $("bkBtns").appendChild(bt);
+});
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

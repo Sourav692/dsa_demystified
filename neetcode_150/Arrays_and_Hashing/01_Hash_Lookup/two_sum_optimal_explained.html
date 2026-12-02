@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two Sum, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="two_sum.ipynb">← Notebook (all approaches)</a><a href="two_sum.html">Short visual explainer</a><a href="README.md">Hash Lookup pattern</a></div>
+<h1>Two Sum, step by step</h1>
+<p class="lead">LeetCode 1 · the optimal solution (Approach 3: one pass with a hash map), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#lists">Positions, and <code>enumerate</code></a></li><li><a href="#need">The partner a number is waiting for</a></li><li><a href="#dicts">Dictionaries: remember a value <em>and</em> where it was</a></li><li><a href="#plan">The plan</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>You get a list of whole numbers, <code>nums</code>, and one more number, <code>target</code>. Find the <strong>two positions</strong> whose numbers add up to <code>target</code>, and return those positions.</p>
+<div class="tw"><table>
+<tr><th><code>nums</code></th><th><code>target</code></th><th>Answer</th><th>Why</th></tr>
+<tr><td><code>[2, 7, 11, 15]</code></td><td>9</td><td><code>[0, 1]</code></td><td><code>nums[0] + nums[1] = 2 + 7 = 9</code></td></tr>
+<tr><td><code>[3, 2, 4]</code></td><td>6</td><td><code>[1, 2]</code></td><td><code>2 + 4 = 6</code>. The 3 can't pair with itself.</td></tr>
+</table></div>
+<p>Two rules: you may not use the same position twice, and LeetCode promises exactly one answer exists. The answer is a list of positions, not of the numbers themselves.</p>
+
+<h2 id="lists">2. Positions, and <code>enumerate</code></h2>
+
+<p>A Python <strong>list</strong> keeps values in order. Each value has a position called its <strong>index</strong>, counted from 0: in <code>[2, 7, 11, 15]</code>, <code>nums[0]</code> is 2 and <code>nums[3]</code> is 15.</p>
+<p>The answer needs positions, so the loop needs each value <em>and</em> its index. <code>for i, x in enumerate(nums):</code> provides both: on each run, <code>i</code> is the index and <code>x</code> is the value there. For <code>[2, 7, 11, 15]</code> the runs see <code>(0, 2)</code>, <code>(1, 7)</code>, <code>(2, 11)</code>, <code>(3, 15)</code>.</p>
+
+<h2 id="need">3. The partner a number is waiting for</h2>
+
+<p>If the current number is <code>x</code>, the only number that can complete the pair is <code>target - x</code>. The code calls it <code>need</code>. With <code>target = 9</code>:</p>
+<div class="tw"><table>
+<tr><th><code>x</code></th><td>2</td><td>7</td><td>11</td><td>15</td></tr>
+<tr><th><code>need = 9 - x</code></th><td>7</td><td>2</td><td>−2</td><td>−6</td></tr>
+</table></div>
+<p>So the question at every step is simple: "have I already passed a <code>need</code>?" If the code can answer that instantly, one pass over the list is enough.</p>
+
+<h2 id="dicts">4. Dictionaries: remember a value <em>and</em> where it was</h2>
+
+<p>A <strong>dictionary</strong> (<code>dict</code>) stores pairs: a <em>key</em> and the <em>value</em> that goes with it. Here the key is a number from the list and the value is its index. The solution uses four things:</p>
+<div class="tw"><table>
+<tr><th>Code</th><th>What it does</th></tr>
+<tr><td><code>seen = {}</code></td><td>Make an empty dictionary.</td></tr>
+<tr><td><code>seen[x] = i</code></td><td>Store key <code>x</code> with value <code>i</code>. If <code>x</code> is already a key, its old value is replaced.</td></tr>
+<tr><td><code>need in seen</code></td><td>Ask "is <code>need</code> one of the keys?" (<code>True</code> or <code>False</code>).</td></tr>
+<tr><td><code>seen[need]</code></td><td>Read the value stored for key <code>need</code>, here the index where that number was.</td></tr>
+</table></div>
+<p>The <code>in</code> question is fast because of <strong>hashing</strong>. When a key goes into a dictionary, Python turns it into a number (its <em>hash</em>), and that number decides which slot of the dictionary's internal table holds the key. To answer <code>in</code>, Python computes the hash again and looks in that one slot instead of reading every stored value. That takes about the same time whether the dictionary holds 2 values or 2 million, which is written <code>O(1)</code>, "constant time".</p>
+<p>Try it with the list <code>[5, 8, 5]</code>. Store the numbers one at a time, then ask about a key.</p>
+<div class="card">
+  <div class="row" id="dStore"></div>
+  <div class="row" id="dAsk"></div>
+  <div id="dView"></div>
+  <div class="out demo-out" id="dOut">Store a number, or ask about a key.</div>
+  <div class="row"><button id="dReset">Empty the dictionary</button></div>
+</div>
+
+<h2 id="plan">5. The plan</h2>
+
+<ol>
+<li>Start with an empty dictionary <code>seen</code> (number → index).</li>
+<li>Walk the list once. At index <code>i</code> with value <code>x</code>, work out <code>need = target - x</code>.</li>
+<li><strong>Check:</strong> if <code>need</code> is a key in <code>seen</code>, the partner was passed earlier at index <code>seen[need]</code>. Return <code>[seen[need], i]</code>.</li>
+<li>Otherwise <strong>record</strong> <code>seen[x] = i</code>, so a later number that needs <code>x</code> can find it.</li>
+<li>If the loop ends with no pair, return <code>[]</code>. LeetCode never reaches this line, because an answer always exists.</li>
+</ol>
+<div class="note"><strong>Why check before recording?</strong> With <code>nums = [3, 2, 4]</code> and <code>target = 6</code>, the first 3 needs another 3. If the code stored 3 first, it would find itself and answer <code>[0, 0]</code>, using one position twice. Checking first means <code>seen</code> only holds <em>earlier</em> positions.</div>
+<p>The pair is always found. Say the answer is positions <code>j &lt; i</code>. The loop stores <code>nums[j]</code> at step <code>j</code>. At step <code>i</code>, <code>need</code> equals <code>nums[j]</code>, and the check finds it.</p>
+
+<h2 id="code">6. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Imports <code>List</code> for the type hints. It doesn't change how the code runs.</td></tr>
+<tr><td>3</td><td>Defines the function: a list of numbers and a target in, a list of two indices out.</td></tr>
+<tr><td>4</td><td>Creates the empty dictionary <code>seen</code>.</td></tr>
+<tr><td>5</td><td>Loops over the list with <code>enumerate</code>: <code>i</code> is the index, <code>x</code> the value.</td></tr>
+<tr><td>6</td><td>Works out the partner value this <code>x</code> would need.</td></tr>
+<tr><td>7–8</td><td>If that partner was passed earlier, return its index (<code>seen[need]</code>) and the current index <code>i</code>.</td></tr>
+<tr><td>9</td><td>Otherwise remember where <code>x</code> is.</td></tr>
+<tr><td>10</td><td>Only reached when no pair exists: return an empty list.</td></tr>
+</table></div>
+
+<h2 id="walk">7. Interactive walkthrough</h2>
+<p>Pick an example, or type your own as numbers, then a <code>|</code>, then the target (for example <code>2, 7, 11, 15 | 9</code>), and step through the code.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your input:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 2, 7, 11, 15 | 9">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>number being read</span>
+<span><i class="sw" style="background:var(--done);border-color:var(--border)"></i>already stored in seen</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>the answer pair</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">8. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<h3>Time: <code>O(n)</code></h3>
+<p>Let <code>n</code> be the length of <code>nums</code>. The loop runs at most <code>n</code> times. Each run does one subtraction, one <code>in</code> check and one store, all <code>O(1)</code>. Total: <code>O(n)</code>.</p>
+<h3>Space: <code>O(n)</code></h3>
+<p>If the pair sits at the very end, nearly every number gets stored in <code>seen</code> first, so the dictionary can grow to about <code>n</code> entries.</p>
+<p>The notebook's other approaches: trying every pair takes <code>O(n²)</code> time, and sorting then walking two pointers inward takes <code>O(n log n)</code> time and has to keep track of the original positions. The dictionary gives the fastest time for <code>O(n)</code> memory.</p>
+
+<h2 id="mistakes">9. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Storing before checking.</strong> A number can then pair with itself, as in <code>[3, 2, 4]</code> with target 6 giving <code>[0, 0]</code>.</li>
+<li><strong>Storing index → value instead of value → index.</strong> The lookup has to be by value ("is 7 here?"), so the value must be the key.</li>
+<li><strong>Returning the numbers instead of their positions.</strong> The task asks for indices.</li>
+<li><strong>Worrying about duplicate values.</strong> In <code>[3, 3]</code> with target 6, the second 3 finds the first before <code>seen[3]</code> is overwritten, so the answer is <code>[0, 1]</code>.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["from typing import List", "", "def two_sum_optimal(nums: List[int], target: int) -> List[int]:", "    seen = {}                              # value -> index, for numbers we've already passed", "    for i, x in enumerate(nums):", "        need = target - x                  # the partner that would complete the pair", "        if need in seen:                   # have we already passed that partner?", "            return [seen[need], i]         # yes -> we found the pair", "        seen[x] = i                        # no -> remember x so a future number can find it", "    return []"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "[2,7,11,15], 9", text: "2, 7, 11, 15 | 9", input: {nums: [2, 7, 11, 15], target: 9}},
+  {name: "[3,2,4], 6", text: "3, 2, 4 | 6", input: {nums: [3, 2, 4], target: 6}},
+  {name: "[3,3], 6", text: "3, 3 | 6", input: {nums: [3, 3], target: 6}},
+];
+function parseInput(t){
+  const halves = t.split("|");
+  if (halves.length !== 2) return {ok: false, err: "Write the numbers, then |, then the target, like 2, 7, 11, 15 | 9."};
+  const parts = halves[0].split(",").map(s => s.trim()).filter(s => s !== ""), tg = halves[1].trim();
+  if (parts.length < 2) return {ok: false, err: "The list needs at least 2 numbers."};
+  if (parts.length > 16) return {ok: false, err: "Keep it to 16 numbers or fewer so the walkthrough stays readable."};
+  if (!parts.every(p => /^-?\d+$/.test(p)) || !/^-?\d+$/.test(tg)) return {ok: false, err: "Use whole numbers only."};
+  return {ok: true, value: {nums: parts.map(Number), target: Number(tg)}};
+}
+function buildSteps({nums, target}){
+  const seen = new Map(), steps = [];
+  const base = extra => Object.assign({nums, target, seen: [...seen.entries()]}, extra);
+  steps.push(base({lines: [4], vars: {target}, cap: `Start: <code>seen = {}</code>, an empty dictionary. We look for two positions whose numbers add up to <code>${target}</code>.`}));
+  for (let i = 0; i < nums.length; i++){
+    const x = nums[i], need = target - x, hit = seen.has(need);
+    steps.push(base({i, x, need, lines: [5, 6, 7], vars: {i, x, need}, probe: true, hit,
+      cap: `<code>i = ${i}</code>, <code>x = ${x}</code>. The partner it needs is <code>need = ${target} - ${x} = ${need}</code>. Check: <code>${need} in seen</code> → ${hit ? '<span class="no">True</span>' : '<strong>False</strong>'}.`}));
+    if (hit){
+      const j = seen.get(need);
+      steps.push(base({i, x, need, j, lines: [8], vars: {i, x, need}, tone: "win", result: [j, i], row: [i, x, need, "yes", `<strong>return [${j}, ${i}]</strong>`],
+        cap: `<strong>Pair found.</strong> ${need} was stored at index <code>seen[${need}] = ${j}</code>. <code>nums[${j}] + nums[${i}] = ${need} + ${x} = ${target}</code>. Return <code>[${j}, ${i}]</code>.`}));
+      return steps;
+    }
+    const over = seen.has(x);
+    seen.set(x, i);
+    steps.push(base({i, x, need, stored: x, lines: [9], vars: {i, x, need}, row: [i, x, need, "no", `seen[${x}] = ${i}`],
+      cap: `${need} hasn't been passed yet. Record where ${x} is: <code>seen[${x}] = ${i}</code>${over ? ` (this replaces the older index stored for ${x})` : ""}.`}));
+  }
+  steps.push(base({lines: [10], vars: {}, tone: "fail", result: [],
+    cap: `The loop ended without a pair, so the function returns <code>[]</code>. LeetCode's inputs always have an answer, so this only happens with your own input.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const TRACE_HEAD = ["i", "x", "need", "need in seen?", "action"];
+function traceRow(s){ return s.row ? [s.row[0], s.row[1], s.row[2], s.row[3] === "yes" ? '<span class="no">yes</span>' : 'no', s.row[4]] : null; }
+function renderViz(s, host){
+  const cells = s.nums.map((v, k) => {
+    let cls = "acell", ptr = "";
+    if (s.result && s.result.length && (k === s.result[0] || k === s.result[1])) cls += " good";
+    else if (s.i === k) cls += " cur";
+    else if (s.i !== undefined ? k < s.i : s.result) cls += " done";
+    if (s.i === k) ptr = "i";
+    if (s.j === k) ptr = "seen[need]";
+    return `<div class="acol"><div class="ptr">${ptr}</div><div class="${cls}">${v}</div><div class="aidx">${k}</div></div>`;
+  }).join("");
+  const rows = s.seen.map(([k, v]) => `<tr class="${(s.probe && s.hit && k === s.need) || s.j !== undefined && k === s.need || s.stored === k ? "active" : ""}"><td>${k}</td><td>${v}</td></tr>`).join("");
+  const probe = s.probe ? `<p class="demo-out" style="margin:6px 0 0">looking for key <code>${s.need}</code>: ${s.hit ? '<span class="no">found</span>' : 'not a key yet'}</p>` : "";
+  host.innerHTML = `<div class="arr">${cells}</div><div class="panel"><h4>target = ${s.target} · seen (number → index)</h4>` +
+    (rows ? `<table class="kv"><tr><th>key (number)</th><th>value (index)</th></tr>${rows}</table>` : '<span class="emptyset">{ } (empty)</span>') + probe + `</div>`;
+}
+// dictionary playground (section 4)
+const DN = [5, 8, 5]; let dm = new Map(), dNext = 0;
+function dDraw(){
+  $("dStore").innerHTML = "";
+  const bt = document.createElement("button");
+  bt.textContent = dNext < DN.length ? `Store nums[${dNext}] → seen[${DN[dNext]}] = ${dNext}` : "All 3 stored";
+  bt.disabled = dNext >= DN.length;
+  bt.addEventListener("click", () => {
+    const x = DN[dNext], old = dm.has(x) ? dm.get(x) : null; dm.set(x, dNext);
+    $("dOut").innerHTML = old === null ? `<code>seen[${x}] = ${dNext}</code> adds a new key.` : `<code>seen[${x}] = ${dNext}</code> replaces the old value ${old}: a key appears only once.`;
+    dNext++; dDraw();
+  });
+  $("dStore").appendChild(bt);
+  const rows = [...dm.entries()].map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
+  $("dView").innerHTML = rows ? `<table class="kv"><tr><th>key</th><th>value</th></tr>${rows}</table>` : '<span class="emptyset">seen = { } (empty)</span>';
+}
+[5, 8, 9].forEach(k => {
+  const bt = document.createElement("button"); bt.textContent = `${k} in seen?`;
+  bt.addEventListener("click", () => {
+    $("dOut").innerHTML = dm.has(k) ? `<code>${k} in seen</code> → <strong>True</strong>, and <code>seen[${k}]</code> is ${dm.get(k)}.` : `<code>${k} in seen</code> → <strong>False</strong>. (Reading <code>seen[${k}]</code> now would raise a <code>KeyError</code>, which is why the code checks with <code>in</code> first.)`;
+  });
+  $("dAsk").appendChild(bt);
+});
+$("dReset").addEventListener("click", () => { dm = new Map(); dNext = 0; dDraw(); $("dOut").textContent = "Empty again."; });
+dDraw();
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

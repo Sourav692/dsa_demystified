@@ -55,11 +55,11 @@ Let T count digit-square transformations and D bound the digits in a visited sta
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---|---|---|---|---|---|---|
-| 1 | Happy Number | Easy | Follow a deterministic digit-square sequence | O(TD) | O(1) bounded machine-word state with Floyd | [notebook](happy_number.ipynb) | [walkthrough](happy_number.html) |
-| 2 | Plus One | Easy | Stop carrying when one digit absorbs the increment | O(d) worst, O(1) best | O(1) auxiliary, O(d) overflow output | [notebook](plus_one.ipynb) | [walkthrough](plus_one.html) |
-| 3 | Pow(x, n) | Medium | Square the base and halve the remaining exponent | O(log(k+1)) | O(1) iterative or O(log(k+1)) recursive | [notebook](pow_x_n.ipynb) | [walkthrough](pow_x_n.html) |
-| 4 | Multiply Strings | Medium | Accumulate digit products in shared result positions | O(mn) | O(m+n) result array | [notebook](multiply_strings.ipynb) | [walkthrough](multiply_strings.html) |
-| 5 | Reverse Integer | Medium | Pop and append digits within signed32 bounds | O(d) | O(1) arithmetic state | [notebook](reverse_integer.ipynb) | [walkthrough](reverse_integer.html) |
+| 1 | Happy Number | Easy | Follow a deterministic digit-square sequence | O(TD) | O(1) bounded machine-word state with Floyd | [notebook](happy_number.ipynb) | [walkthrough](happy_number.html) · [step by step](happy_number_optimal_explained.html) |
+| 2 | Plus One | Easy | Stop carrying when one digit absorbs the increment | O(d) worst, O(1) best | O(1) auxiliary, O(d) overflow output | [notebook](plus_one.ipynb) | [walkthrough](plus_one.html) · [step by step](plus_one_optimal_explained.html) |
+| 3 | Pow(x, n) | Medium | Square the base and halve the remaining exponent | O(log(k+1)) | O(1) iterative or O(log(k+1)) recursive | [notebook](pow_x_n.ipynb) | [walkthrough](pow_x_n.html) · [step by step](pow_x_n_optimal_explained.html) |
+| 4 | Multiply Strings | Medium | Accumulate digit products in shared result positions | O(mn) | O(m+n) result array | [notebook](multiply_strings.ipynb) | [walkthrough](multiply_strings.html) · [step by step](multiply_strings_optimal_explained.html) |
+| 5 | Reverse Integer | Medium | Pop and append digits within signed32 bounds | O(d) | O(1) arithmetic state | [notebook](reverse_integer.ipynb) | [walkthrough](reverse_integer.html) · [step by step](reverse_integer_optimal_explained.html) |
 
 For Happy Number's input bound, the first transform is at most 810, then at most 243. The reachable space is finite. Both runtime and stored numeric states are bounded under that fixed contract. The O(TD) form explains the work rather than treating a numeric value as a list length.
 

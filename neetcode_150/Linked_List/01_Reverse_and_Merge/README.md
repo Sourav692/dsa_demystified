@@ -45,8 +45,8 @@ Let n and m be chain lengths, k a group size, and C the cache capacity. Auxiliar
 | 1 | Reverse Linked List | Easy | Reverse the whole chain | O(n) | O(1) iterative | [notebook](../../../blind_75/Linked%20List/reverse_linked_list.ipynb) | [walkthrough](../../../blind_75/Linked%20List/reverse_linked_list.html) |
 | 2 | Merge Two Sorted Lists | Easy | Choose the smaller current node | O(m+n) | O(1) iterative auxiliary | [notebook](../../../blind_75/Linked%20List/merge_two_sorted_lists.ipynb) | [walkthrough](../../../blind_75/Linked%20List/merge_two_sorted_lists.html) |
 | 3 | Reorder List | Medium | Split, reverse one half, and weave | O(n) | O(1) auxiliary | [notebook](../../../blind_75/Linked%20List/reorder_list.ipynb) | [walkthrough](../../../blind_75/Linked%20List/reorder_list.html) |
-| 4 | Add Two Numbers | Medium | Allocate digit nodes and propagate carry | O(m+n) | O(1) auxiliary plus O(max(m,n)) output | [notebook](add_two_numbers.ipynb) | [walkthrough](add_two_numbers.html) |
-| 5 | Reverse Nodes in K-Group | Hard | Reverse only complete groups | O(n) | O(1) in-place auxiliary | [notebook](reverse_nodes_in_k_group.ipynb) | [walkthrough](reverse_nodes_in_k_group.html) |
+| 4 | Add Two Numbers | Medium | Allocate digit nodes and propagate carry | O(m+n) | O(1) auxiliary plus O(max(m,n)) output | [notebook](add_two_numbers.ipynb) | [walkthrough](add_two_numbers.html) · [step by step](add_two_numbers_optimal_explained.html) |
+| 5 | Reverse Nodes in K-Group | Hard | Reverse only complete groups | O(n) | O(1) in-place auxiliary | [notebook](reverse_nodes_in_k_group.ipynb) | [walkthrough](reverse_nodes_in_k_group.html) · [step by step](reverse_nodes_in_k_group_optimal_explained.html) |
 
 ## Traps and look-alikes
 

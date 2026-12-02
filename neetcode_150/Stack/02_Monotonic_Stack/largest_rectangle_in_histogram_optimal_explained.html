@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Largest Rectangle in Histogram, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="largest_rectangle_in_histogram.ipynb">← Notebook (all approaches)</a><a href="largest_rectangle_in_histogram.html">Short visual explainer</a><a href="README.md">Monotonic Stack pattern</a></div>
+<h1>Largest Rectangle in Histogram, step by step</h1>
+<p class="lead">LeetCode 84 · the optimal solution (Approach 3: one pass with a monotonic increasing stack), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#bar">The key idea: one candidate rectangle per bar</a></li><li><a href="#stack">Stacks</a></li><li><a href="#mono">Finding both walls in one pass with a stack</a></li><li><a href="#python">The Python pieces</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>A <strong>histogram</strong> is a row of bars, each 1 unit wide, standing side by side: bar <code>i</code> is <code>heights[i]</code> tall. Find the largest rectangle that fits entirely inside the bars and return its area (width × height).</p>
+<p>For <code>heights = [2, 1, 5, 6, 2, 3]</code> the answer is <strong>10</strong>: bars 2 and 3 (heights 5 and 6) can hold a rectangle 5 tall and 2 wide.</p>
+
+<h2 id="bar">2. The key idea: one candidate rectangle per bar</h2>
+
+<p>The best rectangle is as tall as its <strong>shortest</strong> bar. So for each bar, ask: <em>what's the widest rectangle exactly as tall as this bar?</em> It stretches left and right until it hits a bar that's <strong>shorter</strong>. Those two shorter bars are its <strong>walls</strong>; the rectangle covers everything strictly between them.</p>
+<p style="text-align:center"><code>area = height × (right wall − left wall − 1)</code></p>
+<p>If no shorter bar exists on the left, the left wall is just before the first bar: position −1. If none exists on the right, the right wall is just after the last bar: position <code>n</code>. The answer is the largest of these candidates. Tap a bar to see its rectangle.</p>
+<div class="card"><div class="viz" id="barSvg"></div><div class="out demo-out" id="barOut">Tap a bar.</div></div>
+
+<h2 id="stack">3. Stacks</h2>
+<p>A <strong>stack</strong> is a pile where you only touch the top, like a stack of plates: the last item put on is the first one taken off ("last in, first out"). In Python a plain list works as a stack:</p><div class="tw"><table><tr><th>Code</th><th>What it does</th></tr><tr><td><code>stack = []</code></td><td>An empty stack.</td></tr><tr><td><code>stack.append(x)</code></td><td><strong>Push</strong>: put <code>x</code> on top.</td></tr><tr><td><code>stack.pop()</code></td><td><strong>Pop</strong>: remove the top item and return it.</td></tr><tr><td><code>stack[-1]</code></td><td>Look at the top item without removing it (<code>-1</code> means "last position").</td></tr><tr><td><code>not stack</code></td><td><code>True</code> when the stack is empty (an empty list counts as <code>False</code>).</td></tr></table></div><p>Each of these takes <code>O(1)</code> time, because only the end of the list changes.</p>
+
+<h2 id="mono">4. Finding both walls in one pass with a stack</h2>
+
+<p>Walk the bars left to right, keeping a stack of bar positions whose heights <strong>never decrease</strong> from bottom to top (a <strong>monotonic stack</strong>). When bar <code>i</code> arrives:</p>
+<ul>
+<li>While the top bar is <strong>taller</strong> than bar <code>i</code>, pop it. Bar <code>i</code> is the first shorter bar to its right: its <strong>right wall</strong>.</li>
+<li>After popping, the bar now on top is the nearest bar to its left that isn't taller: its <strong>left wall</strong> (or −1 if the stack is empty). So the popped bar's rectangle is fully known: compute its area.</li>
+<li>Then push <code>i</code>.</li>
+</ul>
+<p>Bars that never meet a shorter bar would stay on the stack forever, so the loop runs one extra time with an imaginary bar of height 0 at position <code>n</code> (a <strong>sentinel</strong>). It's shorter than everything, so it pops every remaining bar with <code>n</code> as the right wall.</p>
+
+<h2 id="python">5. The Python pieces</h2>
+
+<ul>
+<li><code>range(n + 1)</code> counts <code>0 … n</code>: one more than the number of bars, for the sentinel.</li>
+<li><code>heights[i] if i &lt; n else 0</code> picks the real height, or 0 for the sentinel position.</li>
+<li><code>stack[-1] if stack else -1</code> reads the top position, or −1 when the stack is empty.</li>
+<li><code>max(best, area)</code> keeps the largest area so far.</li>
+</ul>
+
+<h2 id="code">6. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted">The <code>List</code> import is in the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–4</td><td>Defines the function; <code>n</code> bars, an empty stack, <code>best = 0</code>.</td></tr>
+<tr><td>5</td><td>Visits positions 0 to <code>n</code> (the last one is the sentinel).</td></tr>
+<tr><td>6</td><td>The current height: the bar's, or 0 for the sentinel.</td></tr>
+<tr><td>7–8</td><td>While the top bar is taller than <code>h</code>, pop it: <code>i</code> is its right wall.</td></tr>
+<tr><td>9</td><td>Its left wall is the new top, or −1.</td></tr>
+<tr><td>10</td><td>Its rectangle's area: height × the bars strictly between the walls. Keep the best.</td></tr>
+<tr><td>11</td><td>Pushes <code>i</code>.</td></tr>
+<tr><td>12</td><td>Returns the largest area.</td></tr>
+</table></div>
+
+<h2 id="walk">7. Interactive walkthrough</h2>
+<p>Pick an example, or type your own bar heights (whole numbers from 0 to 12, up to 10 bars), and step through the code.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your heights:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 2, 4, 3, 1, 5">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>bar i arriving</span>
+<span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>on the stack</span>
+<span><i class="sw" style="background:var(--bad);border-color:var(--bad-bd)"></i>bar just popped</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>its rectangle</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">8. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the number of bars.</p>
+<h3>Time: <code>O(n)</code></h3>
+<p>Each position is pushed once and popped once, so the inner <code>while</code> runs at most <code>n</code> times across the whole run, even though one step can pop several bars. Counting the total like this is called <strong>amortised</strong> analysis.</p>
+<h3>Space: <code>O(n)</code></h3>
+<p>If the heights only rise, every bar waits on the stack until the sentinel. The notebook's brute force tries every pair of walls: <code>O(n²)</code>.</p>
+
+<h2 id="mistakes">9. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Forgetting the sentinel.</strong> Bars still on the stack at the end are never measured; <code>[1, 2, 3]</code> would return 0.</li>
+<li><strong>Width <code>i - top</code> instead of <code>i - left - 1</code>.</strong> The rectangle reaches left past the popped bar, all the way to the next shorter bar.</li>
+<li><strong>Using −1 or <code>n</code> as real indices.</strong> They are imaginary walls just outside the histogram; only <code>heights[i] if i &lt; n else 0</code> may touch <code>heights</code>.</li>
+<li><strong>Pushing heights instead of positions.</strong> The width needs positions.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def largest_rectangle_stack(heights: List[int]) -> int:", "    n = len(heights)", "    stack = []                                     # bar indices, heights never decrease bottom -> top", "    best = 0", "    for i in range(n + 1):", "        h = heights[i] if i < n else 0             # sentinel 0 after the last bar flushes the stack", "        while stack and heights[stack[-1]] > h:    # top bar is taller: its rectangle can't pass i", "            top = stack.pop()", "            left = stack[-1] if stack else -1      # left wall: nearest bar on its left that is not taller", "            best = max(best, heights[top] * (i - left - 1))   # width = bars strictly between the walls", "        stack.append(i)", "    return best"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "[2,1,5,6,2,3] → 10", text: "2, 1, 5, 6, 2, 3", input: [2, 1, 5, 6, 2, 3]},
+  {name: "[1,2,3,4,5] → 9", text: "1, 2, 3, 4, 5", input: [1, 2, 3, 4, 5]},
+  {name: "[2,4] → 4", text: "2, 4", input: [2, 4]},
+];
+function parseInput(x){
+  const parts = x.split(",").map(s => s.trim()).filter(s => s !== "");
+  if (parts.length < 1 || parts.length > 10) return {ok: false, err: "Use between 1 and 10 heights."};
+  if (!parts.every(p => /^\d+$/.test(p) && Number(p) <= 12)) return {ok: false, err: "Use whole numbers from 0 to 12."};
+  return {ok: true, value: parts.map(Number)};
+}
+function buildSteps(H){
+  const n = H.length, stack = [], steps = [];
+  let best = 0, bestRect = null;
+  const base = extra => Object.assign({H, stack: stack.slice(), best, bestRect}, extra);
+  steps.push(base({lines: [2, 3, 4], vars: {n, best}, cap: `<code>n = ${n}</code>, <code>stack = []</code>, <code>best = 0</code>.`}));
+  for (let i = 0; i <= n; i++){
+    const h = i < n ? H[i] : 0;
+    while (stack.length && H[stack[stack.length - 1]] > h){
+      const top = stack.pop(), left = stack.length ? stack[stack.length - 1] : -1, w = i - left - 1, area = H[top] * w, old = best;
+      if (area > best){ best = area; bestRect = [left + 1, i - 1, H[top]]; }
+      steps.push(base({i, h, top, left, rect: [left + 1, i - 1, H[top]], lines: [5, 6, 7, 8, 9, 10], vars: {i, h, top, left, best},
+        row: [top, H[top], left, i, `${H[top]} × ${w} = ${area}`, best],
+        cap: `${i < n ? `Bar ${i} (height ${h})` : `The sentinel (height 0) at ${n}`} is shorter than the top bar ${top} (height ${H[top]}): pop ${top}. Right wall = ${i}; left wall = ${left === -1 ? "−1 (stack empty)" : `bar ${left}, the new top`}. Area = <code>${H[top]} × (${i} - (${left}) - 1) = ${H[top]} × ${w} = ${area}</code>. <code>best = max(${old}, ${area}) = ${best}</code>.`}));
+    }
+    stack.push(i);
+    steps.push(base({i, h, pushed: i, lines: [5, 6, 7, 11], vars: {i, h, best},
+      cap: i < n ? `Bar ${i} (height ${h}): ${stack.length > 1 ? `the top bar ${stack[stack.length - 2]} (height ${H[stack[stack.length - 2]]}) isn't taller` : "the stack is empty"}, so stop popping. Push ${i}.`
+                 : `The sentinel at ${n} has emptied the stack of real bars and is pushed; the loop ends.`}));
+  }
+  steps.push(base({lines: [12], vars: {best}, tone: "win", result: best, done: true, rect: bestRect,
+    cap: `<code>return ${best}</code>${bestRect && best ? `: bars ${bestRect[0]}…${bestRect[1]} at height ${bestRect[2]}` : ""}.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// barsSvg(heights, {ptrs: {i: "lo"}, fill: i => css color, water: [level per bar] | null, box: [a, b, level] | null})
+function barsSvg(h, o = {}){
+  const n = h.length, top = Math.max(1, ...h, ...(o.water || [0])), W = Math.min(560, Math.max(240, n * 46)), H = 210, padB = 34, padT = 18;
+  const bw = W / n, y = v => H - padB - (v / top) * (H - padB - padT);
+  let g = "";
+  if (o.box){ const [a, b, lv] = o.box; g += `<rect x="${a * bw + bw / 2}" y="${y(lv)}" width="${(b - a) * bw}" height="${y(0) - y(lv)}" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="5 4"/>`; }
+  h.forEach((v, i) => {
+    const x = i * bw + bw * 0.12, w = bw * 0.76;
+    if (o.water && o.water[i] > v) g += `<rect x="${x}" y="${y(o.water[i])}" width="${w}" height="${y(v) - y(o.water[i])}" fill="#6fa8ff" opacity=".55"/>`;
+    g += `<rect x="${x}" y="${y(v)}" width="${w}" height="${Math.max(0, y(0) - y(v))}" rx="3" fill="${(o.fill && o.fill(i)) || "var(--border)"}" stroke="var(--muted)" stroke-width=".6"/>`;
+    g += `<text x="${x + w / 2}" y="${y(v) - 4}" font-size="11" text-anchor="middle" fill="var(--fg)">${v}</text>`;
+    g += `<text x="${x + w / 2}" y="${H - padB + 13}" font-size="10" text-anchor="middle" fill="var(--muted)">${i}</text>`;
+    if (o.ptrs && o.ptrs[i]) g += `<text x="${x + w / 2}" y="${H - 4}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--accent)">${o.ptrs[i]}</text>`;
+  });
+  if (o.rect){ const [a, b, lv] = o.rect; g += `<rect x="${a * bw + 1}" y="${y(lv)}" width="${(b - a + 1) * bw - 2}" height="${y(0) - y(lv)}" fill="var(--good)" opacity=".35" stroke="var(--good-bd)" stroke-width="2" style="pointer-events:none"/>`; }
+  g += `<line x1="0" y1="${y(0)}" x2="${W}" y2="${y(0)}" stroke="var(--muted)"/>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="bar chart">${g}</svg>`;
+}
+
+// stackHtml(items, {fmt, cls: k => class, label, top: true}) - drawn bottom (index 0) to top
+function stackHtml(items, o = {}){
+  const fmt = o.fmt || (v => esc(v)), cls = o.cls || (() => "");
+  const cells = items.map((v, k) => `<div class="acell ${cls(k) || ""}" title="stack[${k}]">${fmt(v)}${k === items.length - 1 ? ' <span class="aidx">&nbsp;← top</span>' : ""}</div>`).join("");
+  return `<div><div class="stk">${cells || '<span class="emptyset" style="align-self:center">empty</span>'}</div><div class="stklabel">${o.label || "stack"} (bottom → top)</div></div>`;
+}
+
+const TRACE_HEAD = ["popped bar", "height", "left wall", "right wall", "area", "best"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const n = st.H.length, onStack = new Set(st.stack.filter(k => k < n));
+  const ptrs = {}; if (st.i !== undefined && st.i < n) ptrs[st.i] = "i";
+  host.innerHTML = `<div class="viz">${barsSvg(st.H, {ptrs, rect: st.rect && st.rect[2] ? st.rect : null,
+    fill: k => k === st.top ? "var(--bad)" : k === st.i ? "var(--hi)" : onStack.has(k) ? "var(--seen)" : "var(--border)"})}</div>` +
+    (st.i === n ? `<p class="aidx" style="text-align:center;margin:0">i = ${n}: the height-0 sentinel just after the last bar</p>` : "") +
+    `<div class="row" style="justify-content:center"><span class="chip probe-miss">best = ${st.best}</span></div>` +
+    `<div class="stkwrap">${stackHtml(st.stack, {label: "stack of bar positions", fmt: k => k < n ? `bar ${k} (h ${st.H[k]})` : `sentinel ${k}`, cls: k => st.stack[k] === st.pushed ? "cur" : "seen"})}</div>`;
+}
+// one-bar demo (section 2)
+const BH = [2, 1, 5, 6, 2, 3];
+function barDemo(sel){
+  let rect = null;
+  if (sel !== null){
+    let l = sel - 1; while (l >= 0 && BH[l] >= BH[sel]) l--;
+    let r = sel + 1; while (r < BH.length && BH[r] >= BH[sel]) r++;
+    rect = [l + 1, r - 1, BH[sel]];
+    $("barOut").innerHTML = `bar ${sel}, height ${BH[sel]}: nearest shorter bar on the left = ${l === -1 ? "none (wall at −1)" : `bar ${l}`}, on the right = ${r === BH.length ? `none (wall at ${BH.length})` : `bar ${r}`}<br>area = ${BH[sel]} × (${r} − (${l}) − 1) = ${BH[sel]} × ${r - l - 1} = <strong>${BH[sel] * (r - l - 1)}</strong>`;
+  }
+  $("barSvg").innerHTML = barsSvg(BH, {rect, fill: k => k === sel ? "var(--hi)" : "var(--border)"});
+  $("barSvg").querySelectorAll("rect[rx]").forEach((el, k) => { el.style.cursor = "pointer"; el.addEventListener("click", () => barDemo(k)); });
+}
+barDemo(null);
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

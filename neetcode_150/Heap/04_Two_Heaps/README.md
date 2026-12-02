@@ -65,7 +65,7 @@ class MedianFinder:
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) | Hard | None: the template as is | `addNum` `O(log n)`, `findMedian` `O(1)` | `O(n)` | [notebook](find_median_from_data_stream.ipynb) | [interactive](find_median_from_data_stream.html) |
+| 1 | [Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/) | Hard | None: the template as is | `addNum` `O(log n)`, `findMedian` `O(1)` | `O(n)` | [notebook](find_median_from_data_stream.ipynb) | [interactive](find_median_from_data_stream.html) · [step by step](find_median_from_data_stream_optimal_explained.html) |
 
 The notebook also has two slower approaches: sort the list on every `findMedian`, and keep one sorted list with `bisect.insort` (`O(n)` per insert because of the shift). With a median after every add on a decreasing stream, both measured about 4× time per doubling of `n` (`O(n²)` in total); the two heaps measured about 2× (`O(n log n)` in total).
 

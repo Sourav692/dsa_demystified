@@ -40,7 +40,7 @@ The five previously available problems below link to their existing Blind 75 ver
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---|---|---|---|---|---|---|
-| 1 | Single Number | Easy | Cancel equal pairs with XOR | O(n) | O(1) | [notebook](single_number.ipynb) | [walkthrough](single_number.html) |
+| 1 | Single Number | Easy | Cancel equal pairs with XOR | O(n) | O(1) | [notebook](single_number.ipynb) | [walkthrough](single_number.html) · [step by step](single_number_optimal_explained.html) |
 | 2 | Number of 1 Bits | Easy | Clear the lowest set bit | O(b) | O(1) | [notebook](../../../blind_75/Binary/number_of_1_bits.ipynb) | [walkthrough](../../../blind_75/Binary/number_of_1_bits.html) |
 | 3 | Counting Bits | Easy | Reuse the count for the value shifted right | O(n) | O(n) output | [notebook](../../../blind_75/Binary/counting_bits.ipynb) | [walkthrough](../../../blind_75/Binary/counting_bits.html) |
 | 4 | Reverse Bits | Easy | Consume and write exactly 32 bit positions | O(32) | O(1) | [notebook](../../../blind_75/Binary/reverse_bits.ipynb) | [walkthrough](../../../blind_75/Binary/reverse_bits.html) |

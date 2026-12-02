@@ -62,7 +62,7 @@ def find_median_partition(nums1, nums2):
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Median of Two Sorted Arrays](https://leetcode.com/problems/median-of-two-sorted-arrays/) | Hard | None: the template as is; odd totals return `max(left)`, even totals average `max(left)` and `min(right)` | `O(log min(m, n))` | `O(1)` | [notebook](median_of_two_sorted_arrays.ipynb) | [interactive](median_of_two_sorted_arrays.html) |
+| 1 | [Median of Two Sorted Arrays](https://leetcode.com/problems/median-of-two-sorted-arrays/) | Hard | None: the template as is; odd totals return `max(left)`, even totals average `max(left)` and `min(right)` | `O(log min(m, n))` | `O(1)` | [notebook](median_of_two_sorted_arrays.ipynb) | [interactive](median_of_two_sorted_arrays.html) · [step by step](median_of_two_sorted_arrays_optimal_explained.html) |
 
 The notebook also solves it by merging (`O(m + n)` time and space) and by walking two pointers to the middle (`O(m + n)` time, `O(1)` space). Measured on two arrays of `n` values each (`n` = 125,000 → 1,000,000), both linear approaches grow about 2× per doubling while the partition search stays about 1× (17 → 20 binary-search steps; that row times 1000 calls because one call takes microseconds).
 

@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Longest Consecutive Sequence, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="longest_consecutive_sequence.ipynb">← Notebook (all approaches)</a><a href="longest_consecutive_sequence.html">Short visual explainer</a><a href="README.md">Hash Lookup pattern</a></div>
+<h1>Longest Consecutive Sequence, step by step</h1>
+<p class="lead">LeetCode 128 · the optimal solution (Approach 2: hash set, grow runs only from their starts), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#sets">Sets, <code>in</code> and <code>not in</code></a></li><li><a href="#starts">The key idea: only count from the start of a run</a></li><li><a href="#loops"><code>while</code> loops and <code>max</code></a></li><li><a href="#plan">The plan</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>You get a list of whole numbers in any order. A <strong>consecutive sequence</strong> (we'll say <strong>run</strong>) is a group of numbers where each one is exactly 1 more than the previous: 1, 2, 3, 4 is a run of length 4. Return the length of the longest run you can build from the list's numbers. Their positions in the list don't matter.</p>
+<div class="tw"><table>
+<tr><th>Input</th><th>Answer</th><th>Why</th></tr>
+<tr><td><code>[100, 4, 200, 1, 3, 2]</code></td><td>4</td><td>1, 2, 3, 4 are all present. 100 and 200 are runs of length 1.</td></tr>
+<tr><td><code>[5, 5, 5]</code></td><td>1</td><td>Repeats don't extend a run: 5 alone is a run of length 1.</td></tr>
+<tr><td><code>[]</code></td><td>0</td><td>No numbers, no run.</td></tr>
+</table></div>
+<p>The task asks for <code>O(n)</code> time, which rules out sorting the list (sorting costs <code>O(n log n)</code>).</p>
+
+<h2 id="sets">2. Sets, <code>in</code> and <code>not in</code></h2>
+
+<p>A Python <strong>set</strong> stores each value at most once. <code>set(nums)</code> builds a set from a list, which throws away repeats: <code>set([5, 5, 5])</code> is <code>{5}</code>. That's exactly what this problem wants, since repeats don't lengthen a run.</p>
+<p><code>v in numset</code> asks "is <code>v</code> stored?" and <code>v not in numset</code> asks the opposite. Both answer <code>True</code> or <code>False</code>.</p>
+<p>The <code>in</code> question is fast because of <strong>hashing</strong>. When a value goes into a set, Python turns it into a number (its <em>hash</em>), and that number decides which slot of the set's internal table holds the value. To answer <code>in</code>, Python computes the hash again and looks in that one slot instead of reading every stored value. That takes about the same time whether the set holds 2 values or 2 million, which is written <code>O(1)</code>, "constant time".</p>
+<p><code>for x in numset:</code> visits every value in the set once. A set has no fixed order, so Python may visit the values in a different order than the list. The answer doesn't depend on the order.</p>
+
+<h2 id="starts">3. The key idea: only count from the start of a run</h2>
+
+<p>Number <code>x</code> is the <strong>start</strong> of a run when <code>x - 1</code> is <em>not</em> in the set: nothing comes right before it. In <code>{100, 4, 200, 1, 3, 2}</code>, 1 is a start (0 is missing) but 3 is not (2 is present).</p>
+<p>Tap a number to test it.</p>
+<div class="card">
+  <div class="row" id="stBtns"></div>
+  <div class="out" id="stOut">Tap a number.</div>
+</div>
+<p>From a start, the code counts upward: is <code>x + 1</code> there? <code>x + 2</code>? It stops at the first missing number. Counting only from starts is what keeps the work small: every run is counted once, from its first number, and never again from its middle.</p>
+
+<h2 id="loops">4. <code>while</code> loops and <code>max</code></h2>
+
+<p>A <code>while</code> loop repeats its block <em>as long as</em> its condition is <code>True</code>, checking the condition before each round. <code>while x + length in numset:</code> keeps going while the next number up is present. <code>length += 1</code> is short for <code>length = length + 1</code>.</p>
+<p><code>max(best, length)</code> returns the larger of the two numbers, so <code>best = max(best, length)</code> keeps the longest run seen so far.</p>
+
+<h2 id="plan">5. The plan</h2>
+
+<ol>
+<li>Build <code>numset = set(nums)</code> so each "is it there?" question is <code>O(1)</code>, and set <code>best = 0</code>.</li>
+<li>Visit every value <code>x</code> in the set.</li>
+<li>If <code>x - 1</code> is in the set, <code>x</code> sits in the middle of some run. Skip it.</li>
+<li>Otherwise <code>x</code> starts a run. Count up from it: <code>length</code> starts at 1 and grows while <code>x + length</code> is present.</li>
+<li>Keep the larger of <code>best</code> and that run's <code>length</code>.</li>
+<li>Return <code>best</code>.</li>
+</ol>
+
+<h2 id="code">6. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Defines the function. It takes the list <code>nums</code>.</td></tr>
+<tr><td>2</td><td>Builds a set of the values, dropping repeats.</td></tr>
+<tr><td>3</td><td><code>best</code> holds the longest run found so far. It starts at 0, which is also the answer for an empty list.</td></tr>
+<tr><td>4</td><td>Visits every distinct value.</td></tr>
+<tr><td>5</td><td>Continues only if <code>x - 1</code> is missing, meaning <code>x</code> starts a run.</td></tr>
+<tr><td>6</td><td>The run so far is just <code>x</code>: length 1.</td></tr>
+<tr><td>7–8</td><td>While the next number <code>x + length</code> is present, the run grows by one.</td></tr>
+<tr><td>9</td><td>Keeps the longer of the old best and this run.</td></tr>
+<tr><td>10</td><td>Returns the longest run.</td></tr>
+</table></div>
+
+<h2 id="walk">7. Interactive walkthrough</h2>
+<p>Pick an example, or type your own whole numbers separated by commas. The number line shows the set's values in order, with <code>…</code> where numbers are missing.</p>
+<p class="muted">The walkthrough visits the values in the order they first appear in the list. Python's set may use a different order, but every order gives the same answer.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your list:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 9, 1, 4, 7, 3, 2, 8">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>current x</span>
+<span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>run being counted</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>longest run so far</span>
+<span><i class="sw" style="background:var(--bad);border-color:var(--bad-bd)"></i>the number that's missing</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">8. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<h3>Time: <code>O(n)</code></h3>
+<p>Let <code>n</code> be the length of <code>nums</code>. Building the set reads each number once. The <code>for</code> loop visits each distinct value once and does one <code>O(1)</code> check.</p>
+<p>The <code>while</code> loop sits inside the <code>for</code> loop, which looks like it could cost <code>n × n</code>. It doesn't, because the <code>while</code> loop only runs from starts. Each value belongs to exactly one run, and that run is walked once, from its start. So across the whole function the <code>while</code> loop takes at most <code>n</code> steps in total. Everything adds up to a few passes over <code>n</code> values: <code>O(n)</code>.</p>
+<p>Without the start check, the list <code>[1, 2, …, n]</code> would count from every number: <code>n + (n − 1) + … + 1</code>, about <code>n² / 2</code> steps.</p>
+<h3>Space: <code>O(n)</code></h3>
+<p>The set holds up to <code>n</code> values.</p>
+
+<h2 id="mistakes">9. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Dropping the start check.</strong> The answer stays right, but counting from the middle of runs makes the worst case <code>O(n²)</code>.</li>
+<li><strong>Looping over <code>nums</code> instead of <code>numset</code>.</strong> With many repeats of a start value, such as <code>[1, 1, 1, …, 2, 3, 4]</code>, the same run gets counted again for every repeat.</li>
+<li><strong>Starting <code>best</code> at 1.</strong> An empty list must return 0.</li>
+<li><strong>Sorting first.</strong> It works, but sorting costs <code>O(n log n)</code>, and the task asks for <code>O(n)</code>.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def longest_consec_set(nums):", "    numset = set(nums)                     # O(1) membership tests", "    best = 0", "    for x in numset:", "        if x - 1 not in numset:            # x is the START of a run (nothing comes before it)", "            length = 1", "            while x + length in numset:    # walk forward while the next number exists", "                length += 1", "            best = max(best, length)", "    return best                            # each number is visited at most once overall"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "[100,4,200,1,3,2] → 4", text: "100, 4, 200, 1, 3, 2", input: [100, 4, 200, 1, 3, 2]},
+  {name: "[0,3,7,2,5,8,4,6,0,1] → 9", text: "0, 3, 7, 2, 5, 8, 4, 6, 0, 1", input: [0, 3, 7, 2, 5, 8, 4, 6, 0, 1]},
+  {name: "[5,5,5] → 1", text: "5, 5, 5", input: [5, 5, 5]},
+  {name: "[] → 0", text: "", input: []},
+];
+function parseInput(t){
+  const parts = t.split(",").map(s => s.trim()).filter(s => s !== "");
+  if (parts.length > 20) return {ok: false, err: "Keep it to 20 numbers or fewer so the walkthrough stays readable."};
+  if (!parts.every(p => /^-?\d+$/.test(p))) return {ok: false, err: "Use whole numbers separated by commas, like 9, 1, 4, 7."};
+  return {ok: true, value: parts.map(Number)};
+}
+function buildSteps(nums){
+  const order = [...new Set(nums)], numset = new Set(order), steps = [];
+  let best = 0, bestRun = null;
+  const base = extra => Object.assign({nums, order, best, bestRun}, extra);
+  steps.push(base({lines: [2], vars: {}, cap: nums.length
+    ? `<code>numset = set(nums)</code> keeps ${order.length} distinct value${order.length === 1 ? "" : "s"}${order.length < nums.length ? `; the ${nums.length - order.length} repeat${nums.length - order.length === 1 ? " is" : "s are"} dropped` : ""}.`
+    : `<code>numset = set(nums)</code> is an empty set, because the list is empty.`}));
+  steps.push(base({lines: [3], vars: {best: 0}, cap: `<code>best = 0</code>: no run found yet.`}));
+  for (const x of order){
+    const isStart = !numset.has(x - 1);
+    if (!isStart){
+      steps.push(base({x, lines: [4, 5], vars: {x, best}, miss: null, row: [x, "no (" + (x - 1) + " is present)", "—", best],
+        cap: `<code>x = ${x}</code>. Is <code>${x - 1}</code> missing? No, ${x - 1} is in the set, so ${x} sits inside a longer run. Skip it; that run gets counted from its own start.`}));
+      continue;
+    }
+    steps.push(base({x, run: [x], lines: [4, 5, 6], vars: {x, best, length: 1}, miss: x - 1,
+      cap: `<code>x = ${x}</code>. <code>${x - 1} not in numset</code> → True, so ${x} <strong>starts</strong> a run. <code>length = 1</code>.`}));
+    let length = 1;
+    while (numset.has(x + length)){
+      length++;
+      steps.push(base({x, run: Array.from({length}, (_, k) => x + k), lines: [7, 8], vars: {x, best, length},
+        cap: `<code>${x + length - 1} in numset</code> → True, so the run grows: <code>length = ${length}</code>.`}));
+    }
+    steps.push(base({x, run: Array.from({length}, (_, k) => x + k), miss: x + length, lines: [7], vars: {x, best, length},
+      cap: `<code>${x + length} in numset</code> → False. The run from ${x} stops at ${x + length - 1}: length ${length}.`}));
+    const old = best;
+    best = Math.max(best, length);
+    if (best > old) bestRun = [x, x + length - 1];
+    steps.push(base({x, run: Array.from({length}, (_, k) => x + k), lines: [9], vars: {x, best, length}, row: [x, "yes", length, best],
+      cap: `<code>best = max(${old}, ${length}) = ${best}</code>${best > old ? ". New longest run." : ". The old best stays."}`}));
+  }
+  steps.push(base({lines: [10], vars: {best}, tone: "win", result: best, done: true,
+    cap: `Every value has been visited. <code>return ${best}</code>${bestRun ? `: the longest run is ${bestRun[0]}${bestRun[1] > bestRun[0] ? ` to ${bestRun[1]}` : ""}` : ""}.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const TRACE_HEAD = ["x", "starts a run?", "run length", "best after"];
+function traceRow(s){ return s.row || null; }
+function renderViz(s, host){
+  const vals = [...s.order].sort((a, b) => a - b);
+  const inRun = v => s.run && s.run.includes(v);
+  const inBest = v => s.bestRun && v >= s.bestRun[0] && v <= s.bestRun[1];
+  const tiles = [];
+  const tile = (v, present) => {
+    let cls = "acell";
+    if (!present) cls += s.miss === v ? " bad" : " dim";
+    else if (s.x === v) cls += " cur";
+    else if (inRun(v)) cls += " seen";
+    else if (inBest(v)) cls += " good";
+    return `<div class="acol"><div class="ptr">${s.x === v ? "x" : ""}</div><div class="${cls}">${present ? v : "·"}</div><div class="aidx">${present ? "" : v}</div></div>`;
+  };
+  vals.forEach((v, k) => {
+    if (k === 0 && s.miss === v - 1) tiles.push(tile(v - 1, false));
+    tiles.push(tile(v, true));
+    const nx = vals[k + 1];
+    if (nx !== undefined && nx > v + 1){
+      if (s.miss === v + 1) tiles.push(tile(v + 1, false));
+      tiles.push(`<div class="acol"><div class="ptr"></div><div class="acell dim">…</div><div class="aidx"></div></div>`);
+      if (s.miss === nx - 1 && nx - 1 !== v + 1) tiles.push(tile(nx - 1, false));
+    }
+    if (nx === undefined && s.miss === v + 1) tiles.push(tile(v + 1, false));
+  });
+  const list = s.nums.length ? s.nums.join(", ") : "(empty)";
+  host.innerHTML = `<p class="muted" style="margin:0;font-size:13px">nums = [${list}]</p>` +
+    `<div class="panel"><h4>numset on a number line (best = ${s.best}${s.bestRun ? `, run ${s.bestRun[0]}${s.bestRun[1] > s.bestRun[0] ? "…" + s.bestRun[1] : ""}` : ""})</h4>` +
+    (vals.length ? `<div class="arr">${tiles.join("")}</div>` : '<span class="emptyset">{ } (empty)</span>') + `</div>`;
+}
+// start-of-run demo (section 3)
+const SD = [100, 4, 200, 1, 3, 2], SS = new Set(SD);
+SD.forEach(v => {
+  const bt = document.createElement("button"); bt.textContent = v;
+  bt.addEventListener("click", () => {
+    $("stOut").innerHTML = SS.has(v - 1)
+      ? `<code>${v - 1} in numset</code> → True. ${v} is <strong>not</strong> a start: ${v - 1} comes right before it.`
+      : `<code>${v - 1} not in numset</code> → True. ${v} <strong>is</strong> a start. Counting up from it gives a run of length ${(() => { let n = 1; while (SS.has(v + n)) n++; return n; })()}.`;
+  });
+  $("stBtns").appendChild(bt);
+});
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

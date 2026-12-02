@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valid Anagram, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="valid_anagram.ipynb">← Notebook (all approaches)</a><a href="valid_anagram.html">Short visual explainer</a><a href="README.md">Frequency Count pattern</a></div>
+<h1>Valid Anagram, step by step</h1>
+<p class="lead">LeetCode 242 · the optimal solution (Approach 2: count the letters), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#strings">Strings, <code>len</code> and looping over letters</a></li><li><a href="#dicts">A dictionary as a tally sheet</a></li><li><a href="#plan">The plan</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>Two words are <strong>anagrams</strong> when one is the other with its letters rearranged: every letter is used the same number of times. Given two strings <code>s</code> and <code>t</code>, return <code>True</code> if <code>t</code> is an anagram of <code>s</code>.</p>
+<div class="tw"><table>
+<tr><th><code>s</code></th><th><code>t</code></th><th>Answer</th><th>Why</th></tr>
+<tr><td><code>"anagram"</code></td><td><code>"nagaram"</code></td><td><code>True</code></td><td>Both have a×3, n×1, g×1, r×1, m×1.</td></tr>
+<tr><td><code>"rat"</code></td><td><code>"car"</code></td><td><code>False</code></td><td><code>t</code> has a <code>c</code>; <code>s</code> has a <code>t</code>.</td></tr>
+<tr><td><code>"a"</code></td><td><code>"ab"</code></td><td><code>False</code></td><td>Different lengths.</td></tr>
+</table></div>
+<p>So the question is really: does every letter appear the same number of times in both words? Order doesn't matter at all.</p>
+
+<h2 id="strings">2. Strings, <code>len</code> and looping over letters</h2>
+
+<p>A <strong>string</strong> is a sequence of characters: <code>"rat"</code> holds <code>r</code>, <code>a</code>, <code>t</code>. <code>len(s)</code> gives the number of characters, so <code>len("rat")</code> is 3.</p>
+<p><code>for c in s:</code> runs its block once per character, left to right, with <code>c</code> holding the current one. <code>!=</code> means "is not equal to" and <code>==</code> means "is equal to".</p>
+
+<h2 id="dicts">3. A dictionary as a tally sheet</h2>
+
+<p>A <strong>dictionary</strong> (<code>dict</code>) stores pairs of a <em>key</em> and a <em>value</em>. Here each key is a letter and its value is how many times that letter has appeared so far: <code>{"r": 1, "a": 2}</code>. Counting how often things appear like this is called a <strong>frequency count</strong>.</p>
+<div class="tw"><table>
+<tr><th>Code</th><th>What it does</th></tr>
+<tr><td><code>count = {}</code></td><td>An empty tally.</td></tr>
+<tr><td><code>count.get(c, 0)</code></td><td>The value stored for <code>c</code>, or <code>0</code> if <code>c</code> isn't a key yet. (Plain <code>count[c]</code> would raise a <code>KeyError</code> for a missing key.)</td></tr>
+<tr><td><code>count[c] = count.get(c, 0) + 1</code></td><td>Add one to <code>c</code>'s tally, starting from 0 the first time.</td></tr>
+<tr><td><code>count[c] -= 1</code></td><td>Short for <code>count[c] = count[c] - 1</code>: take one away.</td></tr>
+<tr><td><code>c not in count</code></td><td><code>True</code> when <code>c</code> isn't a key.</td></tr>
+<tr><td><code>del count[c]</code></td><td>Remove key <code>c</code> and its value completely.</td></tr>
+<tr><td><code>len(count)</code></td><td>How many keys are left.</td></tr>
+</table></div>
+<p>The <code>in</code> question is fast because of <strong>hashing</strong>. When a key goes into a dictionary, Python turns it into a number (its <em>hash</em>), and that number decides which slot of the dictionary's internal table holds the key. To answer <code>in</code>, Python computes the hash again and looks in that one slot instead of reading every stored value. That takes about the same time whether the dictionary holds 2 keys or 2 million, which is written <code>O(1)</code>, "constant time".</p>
+<p>Type a word to watch the tally being built letter by letter.</p>
+<div class="card">
+  <div class="row"><input id="tallyIn" class="txt" value="banana" maxlength="16" spellcheck="false"><button id="tallyGo">Tally it</button></div>
+  <div class="out demo-out" id="tallyOut"></div>
+</div>
+
+<h2 id="plan">4. The plan</h2>
+
+<ol>
+<li>If the lengths differ, the words can't be anagrams. Return <code>False</code> straight away.</li>
+<li><strong>Tally <code>s</code>:</strong> add one to each letter's count.</li>
+<li><strong>Spend <code>t</code>:</strong> for each letter of <code>t</code>, take one from its count. If the letter isn't in the tally at all, <code>t</code> uses a letter <code>s</code> doesn't have (or uses it more often), so return <code>False</code>. When a letter's count hits 0, delete it.</li>
+<li>If the tally ends empty, every letter was used exactly as often as it appeared. Return <code>True</code>.</li>
+</ol>
+<div class="note"><strong>Why delete letters at 0?</strong> Once a letter's count reaches 0, <code>s</code> has none of it left to give. Deleting it means the check <code>c not in count</code> also catches a letter that <code>t</code> uses one time too many.</div>
+
+<h2 id="code">5. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Defines the function: two strings in, <code>True</code> or <code>False</code> out.</td></tr>
+<tr><td>2</td><td>A comment (anything after <code>#</code> is a note for readers; Python ignores it).</td></tr>
+<tr><td>3–4</td><td>Different lengths: return <code>False</code> immediately.</td></tr>
+<tr><td>5</td><td>Creates the empty tally.</td></tr>
+<tr><td>6–7</td><td>For each letter of <code>s</code>, add one to its count.</td></tr>
+<tr><td>8</td><td>Walks the letters of <code>t</code>.</td></tr>
+<tr><td>9–10</td><td>A letter with no count left: <code>t</code> isn't an anagram. Return <code>False</code>.</td></tr>
+<tr><td>11</td><td>Uses up one of that letter.</td></tr>
+<tr><td>12–13</td><td>If that was the last one, remove the letter from the tally.</td></tr>
+<tr><td>14</td><td><code>True</code> exactly when nothing is left over.</td></tr>
+</table></div>
+
+<h2 id="walk">6. Interactive walkthrough</h2>
+<p>Pick an example, or type two words separated by <code>|</code> (for example <code>listen | silent</code>), and step through the code.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your words:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. listen | silent">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>letter being read</span>
+<span><i class="sw" style="background:var(--done);border-color:var(--border)"></i>already handled</span>
+<span><i class="sw" style="background:var(--bad);border-color:var(--bad-bd)"></i>the letter that breaks it</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">7. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<h3>Time: <code>O(n)</code></h3>
+<p>Let <code>n</code> be the length of the words (they're equal by the time the loops run). The first loop reads <code>n</code> letters and the second reads <code>n</code> letters, each doing a few <code>O(1)</code> dictionary operations. That's about <code>2n</code> small steps: <code>O(n)</code>.</p>
+<h3>Space: <code>O(1)</code></h3>
+<p>The tally has one key per <em>different</em> letter. With lowercase English letters there are at most 26 keys, however long the words get, so the memory doesn't grow with <code>n</code>. (For any characters at all, the bound would be the number of distinct characters.)</p>
+<p>The notebook's other approach sorts both words and compares them: <code>O(n log n)</code> time, because of the sort.</p>
+
+<h2 id="mistakes">8. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Skipping the length check.</strong> Without it, <code>s = "ab"</code> and <code>t = "a"</code> would spend <code>a</code>, end with <code>{"b": 1}</code> left over, and still return the right <code>False</code> at the end, but only after both loops. The check makes the common case instant.</li>
+<li><strong>Reading <code>count[c]</code> for a new letter.</strong> That raises <code>KeyError</code>. Use <code>count.get(c, 0)</code>.</li>
+<li><strong>Comparing only which letters appear.</strong> <code>set(s) == set(t)</code> says <code>"aab"</code> and <code>"abb"</code> match. Counts matter, not just presence.</li>
+<li><strong>Never deleting letters that reach 0.</strong> They stay as keys, so <code>c not in count</code> misses a letter that <code>t</code> uses too often, and <code>len(count) == 0</code> is never True, which makes even real anagrams return <code>False</code>.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def is_anagram_count(s: str, t: str) -> bool:", "    # Quick reject: different lengths can never be anagrams.", "    if len(s) != len(t):", "        return False", "    count = {}                             # letter -> how many times it appears in s", "    for c in s:                            # step 1: tally every letter of the first word", "        count[c] = count.get(c, 0) + 1     # add one to this letter's running total", "    for c in t:                            # step 2: \"spend\" one of each letter for word t", "        if c not in count:                 # t needs a letter that s never had -> not anagram", "            return False", "        count[c] -= 1                      # use up one occurrence of this letter", "        if count[c] == 0:                  # exhausted this letter -> drop it from the map", "            del count[c]", "    return len(count) == 0                 # anagram only if every letter was used up exactly"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "anagram | nagaram", text: "anagram | nagaram", input: {s: "anagram", t: "nagaram"}},
+  {name: "rat | car", text: "rat | car", input: {s: "rat", t: "car"}},
+  {name: "a | ab", text: "a | ab", input: {s: "a", t: "ab"}},
+  {name: "aacc | ccac", text: "aacc | ccac", input: {s: "aacc", t: "ccac"}},
+];
+function parseInput(x){
+  const h = x.split("|");
+  if (h.length !== 2) return {ok: false, err: "Write two words separated by |, like listen | silent."};
+  const s = h[0].trim(), t = h[1].trim();
+  if (!/^[a-z]*$/.test(s) || !/^[a-z]*$/.test(t)) return {ok: false, err: "Use lowercase letters a to z only."};
+  if (s.length > 14 || t.length > 14) return {ok: false, err: "Keep each word to 14 letters or fewer."};
+  return {ok: true, value: {s, t}};
+}
+function buildSteps({s, t}){
+  const count = new Map(), steps = [];
+  const base = extra => Object.assign({s, t, count: [...count.entries()]}, extra);
+  if (s.length !== t.length){
+    steps.push(base({lines: [3, 4], vars: {"len(s)": s.length, "len(t)": t.length}, tone: "fail", result: false,
+      cap: `<code>len(s) = ${s.length}</code> but <code>len(t) = ${t.length}</code>. Words of different lengths can't use the same letters the same number of times. <code>return False</code>.`}));
+    return steps;
+  }
+  steps.push(base({lines: [3, 5], vars: {"len(s)": s.length, "len(t)": t.length}, cap: `Both words have ${s.length} letter${s.length === 1 ? "" : "s"}, so the quick check passes. <code>count = {}</code> starts empty.`}));
+  for (let i = 0; i < s.length; i++){
+    const c = s[i], old = count.get(c) || 0;
+    count.set(c, old + 1);
+    steps.push(base({phase: "s", i, c, key: c, lines: [6, 7], vars: {c: `"${c}"`}, row: ["s", i, c, `count["${c}"] = ${old} + 1 = ${old + 1}`],
+      cap: `Tally <code>s[${i}] = "${c}"</code>: <code>count.get("${c}", 0)</code> is ${old}, so <code>count["${c}"]</code> becomes ${old + 1}.`}));
+  }
+  steps.push(base({phase: "mid", lines: [8], vars: {}, cap: `The tally of <code>s</code> is complete. Now spend one letter for each letter of <code>t</code>.`}));
+  for (let i = 0; i < t.length; i++){
+    const c = t[i];
+    if (!count.has(c)){
+      steps.push(base({phase: "t", i, c, bad: true, lines: [9, 10], vars: {c: `"${c}"`}, tone: "fail", result: false, row: ["t", i, c, "<strong>not in count → return False</strong>"],
+        cap: `<code>t[${i}] = "${c}"</code>, but <code>"${c}" not in count</code> → True: <code>s</code> has no "${c}" left to give. <code>return False</code>.`}));
+      return steps;
+    }
+    const left = count.get(c) - 1;
+    if (left === 0) count.delete(c); else count.set(c, left);
+    steps.push(base({phase: "t", i, c, key: c, lines: left === 0 ? [9, 11, 12, 13] : [9, 11], vars: {c: `"${c}"`},
+      row: ["t", i, c, left === 0 ? `count["${c}"] → 0, deleted` : `count["${c}"] → ${left}`],
+      cap: `Spend <code>t[${i}] = "${c}"</code>: <code>count["${c}"] -= 1</code> leaves ${left}.${left === 0 ? ` That was the last "${c}", so <code>del count["${c}"]</code>.` : ""}`}));
+  }
+  const ok = count.size === 0;
+  steps.push(base({phase: "end", lines: [14], vars: {"len(count)": count.size}, tone: ok ? "win" : "fail", result: ok,
+    cap: ok ? `Every letter was used up exactly. <code>len(count) == 0</code> → True: the words are anagrams.` : `Letters are left over, so <code>len(count) == 0</code> → False.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const TRACE_HEAD = ["word", "index", "letter", "count change"];
+function traceRow(s){ return s.row || null; }
+function word(w, label, active, i, bad, allDone){
+  const cells = [...w].map((ch, k) => {
+    let cls = "acell";
+    if (active && k === i) cls += bad ? " bad" : " cur";
+    else if (active && k < i) cls += " done";
+    else if (allDone) cls += " done";
+    return `<div class="acol"><div class="ptr">${active && k === i ? "c" : ""}</div><div class="${cls}">${ch}</div><div class="aidx">${k}</div></div>`;
+  }).join("");
+  return `<div class="panel"><h4>${label} = "${esc(w)}"</h4>${w ? `<div class="arr" style="justify-content:flex-start">${cells}</div>` : '<span class="emptyset">(empty string)</span>'}</div>`;
+}
+function renderViz(st, host){
+  const rows = st.count.slice().sort((a, b) => a[0] < b[0] ? -1 : 1)
+    .map(([k, v]) => `<tr class="${st.key === k ? "active" : ""}"><td>"${k}"</td><td>${v}</td></tr>`).join("");
+  host.innerHTML = word(st.s, "s", st.phase === "s", st.i, false, ["mid", "t", "end"].includes(st.phase)) + word(st.t, "t", st.phase === "t", st.i, st.bad, st.phase === "end") +
+    `<div class="panel"><h4>count (letter → how many left)</h4>${rows ? `<table class="kv"><tr><th>letter</th><th>count</th></tr>${rows}</table>` : '<span class="emptyset">{ } (empty)</span>'}</div>`;
+}
+// tally demo (section 3)
+function tally(){
+  const w = ($("tallyIn").value || "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 16), m = new Map(), lines = [];
+  for (const c of w){ const o = m.get(c) || 0; m.set(c, o + 1); lines.push(`"${c}": get → ${o}, store ${o + 1}`); }
+  $("tallyOut").innerHTML = w ? lines.join("<br>") + `<br><strong>count = {${[...m].map(([k, v]) => `"${k}": ${v}`).join(", ")}}</strong>` : "Type some letters a to z.";
+}
+$("tallyGo").addEventListener("click", tally);
+$("tallyIn").addEventListener("keydown", e => { if (e.key === "Enter") tally(); });
+tally();
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

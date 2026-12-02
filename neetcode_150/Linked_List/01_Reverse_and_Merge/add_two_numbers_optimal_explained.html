@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Add Two Numbers, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="add_two_numbers.ipynb">← Notebook (all approaches)</a><a href="add_two_numbers.html">Short visual explainer</a><a href="README.md">Reverse and Merge pattern</a></div>
+<h1>Add Two Numbers, step by step</h1>
+<p class="lead">LeetCode 2 · the optimal solution (Approach 2: iterative digit addition), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#lists">Linked lists</a></li><li><a href="#school">The key idea: add like you did at school</a></li><li><a href="#ends">Lists of different lengths, and the last carry</a></li><li><a href="#plan">The plan</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>Two whole numbers are stored as linked lists of digits, <strong>ones digit first</strong>: 342 is stored as <code>2 → 4 → 3</code>. Add the two numbers and return the sum stored the same way.</p>
+<div class="tw"><table>
+<tr><th>left</th><th>right</th><th>Numbers</th><th>Answer</th></tr>
+<tr><td><code>2 → 4 → 3</code></td><td><code>5 → 6 → 4</code></td><td>342 + 465 = 807</td><td><code>7 → 0 → 8</code></td></tr>
+<tr><td><code>9 → 9</code></td><td><code>1</code></td><td>99 + 1 = 100</td><td><code>0 → 0 → 1</code></td></tr>
+</table></div>
+
+<h2 id="lists">2. Linked lists</h2>
+<p>A <strong>linked list</strong> stores values in separate <strong>nodes</strong>. Each node holds a value (<code>node.val</code>) and a reference to the next node (<code>node.next</code>); the last node's <code>next</code> is <code>None</code>, Python's "nothing". You only hold the first node, the <strong>head</strong>, and reach the others by following <code>.next</code> one hop at a time. There are no positions to jump to as in a Python list.</p><p>Changing <code>node.next</code> re-routes the chain without moving any values. That is the main thing linked-list code does.</p><p><code>x is not None</code> checks that <code>x</code> refers to a real node. A <strong>dummy node</strong> is a throwaway node placed before the real head, so the code never has to treat "the first node" as a special case; the answer is <code>dummy.next</code>.</p>
+
+<h2 id="school">3. The key idea: add like you did at school</h2>
+
+<p>Written addition starts at the ones column and moves left, carrying a 1 whenever a column adds up to 10 or more. The lists already store the ones digit first, so walking them from the head visits the columns in exactly that order.</p>
+<p>For each column: add the two digits and the carry. Write down the last digit of the total, and carry the rest. Two operators do that:</p>
+<ul>
+<li><code>total % 10</code> is the remainder after dividing by 10: the last digit (<code>17 % 10</code> is 7);</li>
+<li><code>total // 10</code> divides and drops the remainder: the carry (<code>17 // 10</code> is 1).</li>
+</ul>
+<p>Try a column:</p>
+<div class="card"><div class="row"><label class="opt">digit <input type="range" id="dA" min="0" max="9" value="9"></label><label class="opt">digit <input type="range" id="dB" min="0" max="9" value="8"></label><label class="opt">carry in <input type="range" id="dC" min="0" max="1" value="1"></label></div><div class="out demo-out" id="dOut"></div></div>
+
+<h2 id="ends">4. Lists of different lengths, and the last carry</h2>
+
+<p>One list can run out before the other: 99 + 1 has two digits on the left and one on the right. Once a list is used up, it simply adds nothing; the code skips it with <code>if left is not None</code>.</p>
+<p>The loop keeps going while <em>either</em> list still has digits <strong>or</strong> there's a carry left: 99 + 1 needs a third digit for the final carry, making 100. <code>while A or B or carry</code> is <code>True</code> if any one of them is (a carry of 0 counts as <code>False</code>).</p>
+
+<h2 id="plan">5. The plan</h2>
+
+<ol>
+<li>Make a dummy node and a <code>tail</code> pointer at it; <code>carry = 0</code>.</li>
+<li>While a list still has digits or there's a carry: <code>total = carry</code>, plus the current digit of each list that isn't finished (and step that list forward).</li>
+<li>Attach a new node holding <code>total % 10</code> after <code>tail</code>, move <code>tail</code> to it, and keep <code>total // 10</code> as the carry.</li>
+<li>Return <code>dummy.next</code>, the first real digit.</li>
+</ol>
+
+<h2 id="code">6. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted"><code>ListNode</code> is defined in the notebook's setup cell: a node with <code>val</code> and <code>next</code>.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Defines the function: the heads of the two lists in, the head of the sum out.</td></tr>
+<tr><td>2–4</td><td>A dummy node, a <code>tail</code> pointer at it, and no carry yet.</td></tr>
+<tr><td>5</td><td>Continue while there are digits left or a carry to place.</td></tr>
+<tr><td>6</td><td>Start the column total with the carry.</td></tr>
+<tr><td>7–9</td><td>Add the left digit, if any, and step the left list forward.</td></tr>
+<tr><td>10–12</td><td>Same for the right list.</td></tr>
+<tr><td>13–14</td><td>Attach a node with the column's last digit; move <code>tail</code> to it.</td></tr>
+<tr><td>15</td><td>The carry for the next column.</td></tr>
+<tr><td>16</td><td>Skip the dummy: return the first real digit.</td></tr>
+</table></div>
+
+<h2 id="walk">7. Interactive walkthrough</h2>
+<p>Pick an example, or type two numbers' digits <em>ones digit first</em>, separated by <code>|</code> (for example <code>2, 4, 3 | 5, 6, 4</code> for 342 + 465), and step through the code.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your digits:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 2, 4, 3 | 5, 6, 4">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>digit being added / node just made</span>
+<span><i class="sw" style="background:var(--bg);border-color:var(--border)"></i>already used</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">8. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>m</code> and <code>n</code> be the lengths of the two lists.</p>
+<h3>Time: <code>O(m + n)</code></h3>
+<p>Each round reads at most one node from each list and makes one new node. The loop runs <code>max(m, n)</code> times, plus at most one extra round for a final carry.</p>
+<h3>Space: <code>O(1)</code> extra, plus the answer</h3>
+<p>Apart from the result list, which has <code>max(m, n)</code> or <code>max(m, n) + 1</code> nodes, the code keeps a few references and two small numbers. The notebook's recursive version gives the same result but uses <code>O(max(m, n))</code> call-stack space.</p>
+
+<h2 id="mistakes">9. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Turning the lists into numbers first.</strong> In many languages a 100-digit number overflows; even in Python it dodges the point of the exercise.</li>
+<li><strong>Stopping when both lists end.</strong> 99 + 1 would come out as 00; the <code>or carry</code> part adds the final 1.</li>
+<li><strong>Reading <code>left.val</code> after <code>left</code> ran out.</strong> That raises <code>AttributeError</code>; check <code>is not None</code> first.</li>
+<li><strong>Returning <code>dummy</code> instead of <code>dummy.next</code>.</strong> The answer would start with an extra 0.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def add_iterative(left, right):", "    dummy = ListNode()", "    tail = dummy", "    carry = 0", "    while left is not None or right is not None or carry:", "        total = carry", "        if left is not None:", "            total += left.val", "            left = left.next", "        if right is not None:", "            total += right.val", "            right = right.next", "        tail.next = ListNode(total % 10)", "        tail = tail.next", "        carry = total // 10", "    return dummy.next"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "342 + 465 = 807", text: "2, 4, 3 | 5, 6, 4", input: {a: [2, 4, 3], b: [5, 6, 4]}},
+  {name: "99 + 1 = 100", text: "9, 9 | 1", input: {a: [9, 9], b: [1]}},
+  {name: "1 + 999 = 1000", text: "1 | 9, 9, 9", input: {a: [1], b: [9, 9, 9]}},
+];
+function parseInput(x){
+  const h = x.split("|");
+  if (h.length !== 2) return {ok: false, err: "Write the first number's digits, then |, then the second's."};
+  const a = h[0].split(",").map(s => s.trim()).filter(Boolean), b = h[1].split(",").map(s => s.trim()).filter(Boolean);
+  if (!a.length || !b.length || a.length > 6 || b.length > 6) return {ok: false, err: "Give each number 1 to 6 digits."};
+  if (![...a, ...b].every(d => /^\d$/.test(d))) return {ok: false, err: "Each digit must be a single 0 to 9."};
+  if ((a.length > 1 && a[a.length - 1] === "0") || (b.length > 1 && b[b.length - 1] === "0")) return {ok: false, err: "The last digit (the most significant) can't be 0 unless the number is just 0."};
+  return {ok: true, value: {a: a.map(Number), b: b.map(Number)}};
+}
+function buildSteps({a, b}){
+  const out = [], steps = [];
+  let li = 0, ri = 0, carry = 0;
+  const base = extra => Object.assign({a, b, li, ri, out: out.slice(), carry}, extra);
+  const num = d => d.slice().reverse().join("");
+  steps.push(base({lines: [2, 3, 4], vars: {carry}, cap: `Adding ${num(a)} + ${num(b)}. Make a dummy node; <code>tail</code> points at it; <code>carry = 0</code>.`}));
+  while (li < a.length || ri < b.length || carry){
+    const usedL = li < a.length ? li : null, usedR = ri < b.length ? ri : null, cin = carry;
+    let total = carry; const parts = [`carry ${cin}`];
+    if (usedL !== null){ total += a[li]; parts.push(`left ${a[li]}`); li++; }
+    if (usedR !== null){ total += b[ri]; parts.push(`right ${b[ri]}`); ri++; }
+    out.push(total % 10); carry = Math.floor(total / 10);
+    const lines = [5, 6].concat(usedL !== null ? [7, 8, 9] : [7]).concat(usedR !== null ? [10, 11, 12] : [10]).concat([13, 14, 15]);
+    steps.push(base({usedL, usedR, made: out.length - 1, lines, vars: {total, "digit (total % 10)": total % 10, "carry (total // 10)": carry},
+      row: [out.length - 1, parts.join(" + "), total, total % 10, carry],
+      cap: `Column ${out.length - 1}: <code>total</code> = ${parts.join(" + ")} = ${total}.${usedL === null && usedR === null ? " Both lists are used up, but the carry still needs a digit." : usedL === null ? " (The left list is used up.)" : usedR === null ? " (The right list is used up.)" : ""} New node <code>${total} % 10 = ${total % 10}</code>; <code>carry = ${total} // 10 = ${carry}</code>.`}));
+  }
+  steps.push(base({lines: [5, 16], vars: {}, tone: "win", result: out.slice(), done: true,
+    cap: `Nothing left to add. <code>return dummy.next</code>: <code>${out.join(" → ")}</code>, which is ${num(out)}.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// linkSvg(nodes, {ptrs: {i: "label"}, title}) - nodes: [{text, next: idx|null|undefined, rand: idx|null|undefined, cls: "cur"|"good"|"bad"|"seen"|"dim"|""}]
+// nodes sit in a row; next arrows go right (straight to a neighbour, arcs above otherwise); rand arrows are dashed arcs below.
+let _lid = 0;
+function linkSvg(nodes, o = {}){
+  const n = nodes.length, BW = 46, GAP = 30, X0 = 14, W = Math.max(120, X0 * 2 + n * BW + Math.max(0, n - 1) * GAP + 40);
+  const arcH = d => 18 + d * 7;
+  let up = 0, down = 0;
+  nodes.forEach((nd, i) => { const t = nd.next; if (t !== null && t !== undefined && t !== i + 1){ if (t > i) up = Math.max(up, arcH(t - i)); else down = Math.max(down, arcH(i - t)); }
+    if (nd.rand !== undefined && nd.rand !== null) down = Math.max(down, 26 + Math.abs(nd.rand - i) * 6); });
+  const hasSub = nodes.some(nd => nd.sub), hasPtr = o.ptrs && Object.keys(o.ptrs).length;
+  const Y = 18 + Math.max(hasSub ? 14 : 0, up * 0.75) + 18, H = Y + 18 + down * 0.75 + (hasPtr ? 22 : 8), id = "m" + (++_lid);
+  const cx = i => X0 + i * (BW + GAP) + BW / 2;
+  const fills = {cur: "var(--hi)", good: "var(--good)", bad: "var(--bad)", seen: "var(--seen)", dim: "var(--bg)"};
+  const strokes = {cur: "var(--hi-bd)", good: "var(--good-bd)", bad: "var(--bad-bd)", seen: "var(--seen-bd)"};
+  let g = `<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>` +
+          `<marker id="${id}r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--seen-bd)"/></marker></defs>`;
+  nodes.forEach((nd, i) => {
+    const t = nd.next;
+    if (t === null){ g += `<line x1="${cx(i) + BW / 2}" y1="${Y}" x2="${cx(i) + BW / 2 + 12}" y2="${Y}" stroke="var(--muted)" stroke-width="1.5"/><text x="${cx(i) + BW / 2 + 14}" y="${Y + 4}" font-size="10" fill="var(--muted)">None</text>`; }
+    else if (t !== undefined){
+      if (t === i + 1) g += `<line x1="${cx(i) + BW / 2}" y1="${Y}" x2="${cx(t) - BW / 2 - 2}" y2="${Y}" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#${id})"/>`;
+      else { const up = t > i, dy = (up ? -1 : 1) * (18 + Math.abs(t - i) * 7), x1 = cx(i), x2 = cx(t) + (t === i ? 8 : 0), y1 = Y + (up ? -18 : 18);
+        g += `<path d="M${x1},${y1} C${x1},${y1 + dy} ${x2},${y1 + dy} ${x2},${y1 + (t === i ? 0 : 0)}" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#${id})"/>`; }
+    }
+    if (nd.rand !== undefined && nd.rand !== null){
+      const t2 = nd.rand, x1 = cx(i) - 6, x2 = cx(t2) + 6, dy = 26 + Math.abs(t2 - i) * 6;
+      g += `<path d="M${x1},${Y + 18} C${x1},${Y + 18 + dy} ${x2},${Y + 18 + dy} ${x2},${Y + 20}" fill="none" stroke="var(--seen-bd)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#${id}r)"/>`;
+    }
+  });
+  nodes.forEach((nd, i) => {
+    g += `<rect x="${cx(i) - BW / 2}" y="${Y - 18}" width="${BW}" height="36" rx="8" fill="${fills[nd.cls] || "var(--card)"}" stroke="${strokes[nd.cls] || "var(--muted)"}" stroke-width="${nd.cls ? 2 : 1.2}" ${nd.cls === "dim" ? 'opacity=".45"' : ""}/>` +
+         `<text x="${cx(i)}" y="${Y + 5}" font-size="14" font-weight="700" text-anchor="middle" fill="var(--fg)">${nd.text}</text>`;
+    if (nd.sub) g += `<text x="${cx(i)}" y="${Y - 24}" font-size="10" text-anchor="middle" fill="var(--muted)">${nd.sub}</text>`;
+    if (o.ptrs && o.ptrs[i]) g += `<text x="${cx(i)}" y="${H - 8}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--accent)">${o.ptrs[i]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="${o.title || "linked list"}">${g}</svg>`;
+}
+
+const TRACE_HEAD = ["column", "added", "total", "digit", "carry out"];
+function traceRow(s){ return s.row || null; }
+function row(vals, ptrIdx, ptrName, usedIdx, curIdx, label){
+  const nodes = vals.map((v, i) => ({text: v, next: i + 1 < vals.length ? i + 1 : null, cls: i === curIdx ? "cur" : i < usedIdx ? "dim" : ""}));
+  const ptrs = {}; if (ptrIdx !== null && ptrIdx < vals.length) ptrs[ptrIdx] = ptrName;
+  return `<div class="panel"><h4>${label}${ptrIdx !== null && ptrIdx >= vals.length ? ` · ${ptrName} is None` : ""}</h4><div class="viz">${linkSvg(nodes, {ptrs})}</div></div>`;
+}
+function renderViz(st, host){
+  const outNodes = [{text: "d", next: st.out.length ? 1 : null, cls: "dim", sub: "dummy"}].concat(st.out.map((v, i) => ({text: v, next: i + 1 < st.out.length ? i + 2 : null, cls: i === st.made ? "cur" : st.done ? "good" : ""})));
+  host.innerHTML = row(st.a, st.li, "left", st.li, st.usedL, "left (ones digit first)") + row(st.b, st.ri, "right", st.ri, st.usedR, "right") +
+    `<div class="panel"><h4>result · carry = ${st.carry}</h4><div class="viz">${linkSvg(outNodes, {ptrs: {[st.out.length]: "tail"}})}</div></div>`;
+}
+// column demo (section 3)
+function col(){
+  const a = +$("dA").value, b = +$("dB").value, c = +$("dC").value, t = a + b + c;
+  $("dOut").innerHTML = `${a} + ${b} + carry ${c} = ${t}<br>digit written: ${t} % 10 = <strong>${t % 10}</strong> · carry to the next column: ${t} // 10 = <strong>${Math.floor(t / 10)}</strong>`;
+}
+["dA", "dB", "dC"].forEach(id => $(id).addEventListener("input", col)); col();
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

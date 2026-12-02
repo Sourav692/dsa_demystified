@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3Sum, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="three_sum.ipynb">← Notebook (all approaches)</a><a href="three_sum.html">Short visual explainer</a><a href="README.md">Opposite Ends pattern</a></div>
+<h1>3Sum, step by step</h1>
+<p class="lead">LeetCode 15 · the optimal solution (Approach 3: sort, then two pointers per anchor), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#anchor">The key idea: fix one number, then it's Two Sum</a></li><li><a href="#pointers">Two pointers from opposite ends</a></li><li><a href="#dups">Skipping repeats</a></li><li><a href="#python">The Python pieces</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>You get a list of whole numbers, <code>nums</code>. Find every <strong>triplet</strong> (group of three numbers, taken from three different positions) that adds up to <strong>0</strong>. Each different triplet of values should appear only once in the answer.</p>
+<div class="tw"><table>
+<tr><th>Input</th><th>Answer</th></tr>
+<tr><td><code>[-1, 0, 1, 2, -1, -4]</code></td><td><code>[[-1, -1, 2], [-1, 0, 1]]</code></td></tr>
+<tr><td><code>[0, 0, 0, 0]</code></td><td><code>[[0, 0, 0]]</code>, listed once even though there are four zeros</td></tr>
+<tr><td><code>[1, 2, -2, -1]</code></td><td><code>[]</code></td></tr>
+</table></div>
+<p>In the first example, <code>[-1, 0, 1]</code> can be built with either of the two <code>-1</code>s, but it must be listed only once. Avoiding those repeats is half the work.</p>
+
+<h2 id="anchor">2. The key idea: fix one number, then it's Two Sum</h2>
+
+<p>If the first number of the triplet is fixed (call it the <strong>anchor</strong>, <code>nums[i]</code>), the other two must add up to <code>-nums[i]</code>. That's the "find two numbers with a given sum" problem, which two pointers solve in one pass over a <strong>sorted</strong> list.</p>
+<p>So: sort the list once, then try each position as the anchor and run two pointers over the numbers to its right.</p>
+<p>Tap an anchor in the sorted example <code>[-4, -1, -1, 0, 1, 2]</code> to see what the pointers will look for.</p>
+<div class="card"><div id="anArr"></div><div class="out demo-out" id="anOut">Tap a number.</div></div>
+
+<h2 id="pointers">3. Two pointers from opposite ends</h2>
+<p>A <strong>pointer</strong> here is just a variable that holds a position in the list, such as <code>lo = 0</code>. The <strong>two pointers from opposite ends</strong> technique starts one pointer at the first position and one at the last, then moves them toward each other, one step at a time, until they meet. Each step looks at the two items under the pointers, decides which pointer to move, and so rules out one item for good. A list of <code>n</code> items needs at most about <code>n</code> steps.</p>
+<p>For a given anchor, <code>lo</code> starts just right of it and <code>hi</code> at the very end. Let <code>s</code> be the sum of all three. Because the list is sorted:</p>
+<ul>
+<li><code>s &lt; 0</code> → the sum must grow → move <code>lo</code> right, to a number at least as big;</li>
+<li><code>s &gt; 0</code> → the sum must shrink → move <code>hi</code> left;</li>
+<li><code>s == 0</code> → record the triplet, then move both inward to look for more.</li>
+</ul>
+
+<h2 id="dups">4. Skipping repeats</h2>
+
+<p>After sorting, equal numbers sit next to each other. That makes repeats easy to skip:</p>
+<ul>
+<li><strong>Anchors:</strong> if <code>nums[i]</code> equals the anchor just before it, every triplet it could start has already been found. Skip it.</li>
+<li><strong>Pointers:</strong> after recording a triplet, keep moving <code>lo</code> while it sits on the same value it just used, and the same for <code>hi</code>. Otherwise the same triplet would be recorded again.</li>
+</ul>
+<p>One more shortcut: the anchor is the smallest of the three. If it's already above 0, the sum can't be 0, and since later anchors are bigger, the loop can stop.</p>
+
+<h2 id="python">5. The Python pieces</h2>
+
+<ul>
+<li><code>sorted(nums)</code> returns a new list in increasing order.</li>
+<li><code>range(n - 2)</code> counts <code>0, 1, …, n − 3</code>: the anchor needs two numbers to its right.</li>
+<li><code>break</code> leaves the <code>for</code> loop entirely; <code>continue</code> skips to the next anchor.</li>
+<li><code>and</code> is <code>True</code> only if both sides are; <code>i &gt; 0 and nums[i] == nums[i - 1]</code> checks the left neighbour only when one exists.</li>
+<li><code>res.append([a, b, c])</code> adds a three-number list to the result list. <code>lo += 1; hi -= 1</code> runs two short statements on one line.</li>
+</ul>
+
+<h2 id="code">6. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Imports <code>List</code> for type hints.</td></tr>
+<tr><td>3–6</td><td>Defines the function, sorts a copy of the list, stores its length and starts an empty result.</td></tr>
+<tr><td>7</td><td>Tries each position as the anchor (leaving room for two more numbers).</td></tr>
+<tr><td>8–9</td><td>Anchor above 0: no triplet can reach 0 from here on. Stop.</td></tr>
+<tr><td>10–11</td><td>Same value as the previous anchor: skip it.</td></tr>
+<tr><td>12</td><td>Puts <code>lo</code> just right of the anchor and <code>hi</code> at the end.</td></tr>
+<tr><td>13–14</td><td>While the pointers haven't met, add up the three numbers.</td></tr>
+<tr><td>15–18</td><td>Too small: move <code>lo</code> right. Too big: move <code>hi</code> left.</td></tr>
+<tr><td>19–21</td><td>Exactly 0: record the triplet and move both pointers inward.</td></tr>
+<tr><td>22–25</td><td>Moves the pointers past values equal to the ones just used.</td></tr>
+<tr><td>26</td><td>Returns all triplets found.</td></tr>
+</table></div>
+
+<h2 id="walk">7. Interactive walkthrough</h2>
+<p>Pick an example, or type your own whole numbers separated by commas (up to 10), and step through the code.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your list:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. -2, 0, 1, 1, 2">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>anchor nums[i]</span>
+<span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>lo / hi</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>triplet found</span>
+<span><i class="sw" style="background:var(--card);border-color:var(--border);opacity:.4"></i>out of play for this anchor</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">8. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the length of <code>nums</code>.</p>
+<h3>Time: <code>O(n²)</code></h3>
+<p>Sorting costs <code>O(n log n)</code>. Then there are up to <code>n</code> anchors, and for each one the two pointers walk toward each other over at most <code>n</code> positions. That's <code>n × n</code> steps, which outweighs the sort.</p>
+<h3>Space: <code>O(1)</code> extra, beyond the sorted copy and the answer</h3>
+<p>The loops keep only a few positions and a sum. (The code sorts a copy with <code>sorted</code>, which takes <code>O(n)</code>; sorting the input in place with <code>nums.sort()</code> would avoid that.)</p>
+<p>The notebook's other approaches: trying every triplet is <code>O(n³)</code>; a hash set per anchor is <code>O(n²)</code> but needs extra memory and fiddlier de-duplication.</p>
+
+<h2 id="mistakes">9. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Forgetting to sort.</strong> The pointer moves only make sense in sorted order.</li>
+<li><strong>Not skipping repeated anchors or pointer values.</strong> The same triplet then shows up several times.</li>
+<li><strong>Skipping repeated anchors by looking right (<code>nums[i] == nums[i + 1]</code>).</strong> That throws away triplets like <code>[-1, -1, 2]</code> that use both copies. Compare with the previous anchor instead.</li>
+<li><strong>Stopping after the first triplet for an anchor.</strong> One anchor can belong to several triplets, as <code>-1</code> does in the first example.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["from typing import List", "", "def three_sum_optimal(nums: List[int]) -> List[List[int]]:", "    nums = sorted(nums)                    # sorting enables two pointers + easy dedup", "    n = len(nums)", "    res = []", "    for i in range(n - 2):                 # fix the first (smallest) number", "        if nums[i] > 0:", "            break                          # smallest is positive -> no way to reach 0", "        if i > 0 and nums[i] == nums[i - 1]:", "            continue                       # skip duplicate anchors", "        lo, hi = i + 1, n - 1              # two pointers over the rest", "        while lo < hi:", "            s = nums[i] + nums[lo] + nums[hi]", "            if s < 0:", "                lo += 1                    # sum too small -> need a bigger value", "            elif s > 0:", "                hi -= 1                    # sum too big -> need a smaller value", "            else:", "                res.append([nums[i], nums[lo], nums[hi]])  # found a triple", "                lo += 1; hi -= 1", "                while lo < hi and nums[lo] == nums[lo - 1]:", "                    lo += 1                # skip duplicate second numbers", "                while lo < hi and nums[hi] == nums[hi + 1]:", "                    hi -= 1                # skip duplicate third numbers", "    return res"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "[-1,0,1,2,-1,-4]", text: "-1, 0, 1, 2, -1, -4", input: [-1, 0, 1, 2, -1, -4]},
+  {name: "[0,0,0,0]", text: "0, 0, 0, 0", input: [0, 0, 0, 0]},
+  {name: "[1,2,-2,-1]", text: "1, 2, -2, -1", input: [1, 2, -2, -1]},
+  {name: "[-2,0,0,2,2]", text: "-2, 0, 0, 2, 2", input: [-2, 0, 0, 2, 2]},
+];
+function parseInput(x){
+  const parts = x.split(",").map(s => s.trim()).filter(s => s !== "");
+  if (parts.length < 3 || parts.length > 10) return {ok: false, err: "Use between 3 and 10 numbers."};
+  if (!parts.every(p => /^-?\d+$/.test(p))) return {ok: false, err: "Use whole numbers separated by commas."};
+  return {ok: true, value: parts.map(Number)};
+}
+function buildSteps(orig){
+  const nums = orig.slice().sort((a, b) => a - b), n = nums.length, res = [], steps = [];
+  let i = null, lo = null, hi = null;
+  const base = extra => Object.assign({orig, nums, i, lo, hi, res: res.map(t => t.slice())}, extra);
+  steps.push(base({lines: [4, 5, 6], vars: {n}, cap: `Sort: <code>[${orig.join(", ")}]</code> becomes <code>[${nums.join(", ")}]</code>. <code>n = ${n}</code>, <code>res = []</code>.`}));
+  for (i = 0; i < n - 2; i++){
+    lo = null; hi = null;
+    if (nums[i] > 0){
+      steps.push(base({lines: [7, 8, 9], vars: {i}, cap: `Anchor <code>nums[${i}] = ${nums[i]}</code> is above 0. It's the smallest of any triplet it starts, so no sum can be 0, and later anchors are even bigger. <code>break</code>.`}));
+      i = null; break;
+    }
+    if (i > 0 && nums[i] === nums[i - 1]){
+      steps.push(base({lines: [7, 10, 11], vars: {i}, skipAnchor: true, cap: `Anchor <code>nums[${i}] = ${nums[i]}</code> equals the previous anchor, whose triplets are already recorded. <code>continue</code>.`}));
+      continue;
+    }
+    lo = i + 1; hi = n - 1;
+    steps.push(base({lines: [7, 12], vars: {i, lo, hi}, cap: `Anchor <code>nums[${i}] = ${nums[i]}</code>. The other two must add up to ${-nums[i]}. <code>lo = ${lo}</code>, <code>hi = ${hi}</code>.`}));
+    while (lo < hi){
+      const s = nums[i] + nums[lo] + nums[hi], sumTxt = `${nums[i]} + ${nums[lo]} + ${nums[hi]} = ${s}`;
+      if (s < 0){
+        steps.push(base({lines: [13, 14, 15, 16], vars: {i, lo, hi, s}, row: [i, lo, hi, sumTxt, `too small → lo = ${lo + 1}`], cap: `<code>s = ${sumTxt}</code> &lt; 0: the sum must grow. <code>lo += 1</code> → ${lo + 1}.`}));
+        lo++;
+      } else if (s > 0){
+        steps.push(base({lines: [13, 14, 17, 18], vars: {i, lo, hi, s}, row: [i, lo, hi, sumTxt, `too big → hi = ${hi - 1}`], cap: `<code>s = ${sumTxt}</code> &gt; 0: the sum must shrink. <code>hi -= 1</code> → ${hi - 1}.`}));
+        hi--;
+      } else {
+        res.push([nums[i], nums[lo], nums[hi]]);
+        steps.push(base({lines: [13, 14, 19, 20, 21], vars: {i, lo, hi, s}, found: [i, lo, hi], row: [i, lo, hi, sumTxt, `<strong>record [${nums[i]}, ${nums[lo]}, ${nums[hi]}]</strong>`],
+          cap: `<code>s = ${sumTxt}</code>: a triplet! <code>res.append([${nums[i]}, ${nums[lo]}, ${nums[hi]}])</code>, then <code>lo += 1; hi -= 1</code> → <code>lo = ${lo + 1}</code>, <code>hi = ${hi - 1}</code>.`}));
+        lo++; hi--;
+        while (lo < hi && nums[lo] === nums[lo - 1]){ lo++; steps.push(base({lines: [22, 23], vars: {i, lo, hi}, cap: `<code>nums[${lo - 1}] = ${nums[lo - 1]}</code> is the value <code>lo</code> just used. Skip it: <code>lo</code> → ${lo}.`})); }
+        while (lo < hi && nums[hi] === nums[hi + 1]){ hi--; steps.push(base({lines: [24, 25], vars: {i, lo, hi}, cap: `<code>nums[${hi + 1}] = ${nums[hi + 1]}</code> is the value <code>hi</code> just used. Skip it: <code>hi</code> → ${hi}.`})); }
+      }
+    }
+    steps.push(base({lines: [13], vars: {i, lo, hi}, cap: `<code>lo = ${lo}</code> is no longer left of <code>hi = ${hi}</code>, so anchor ${nums[i]} is finished.`}));
+  }
+  i = null; lo = null; hi = null;
+  steps.push(base({lines: [26], vars: {}, tone: "win", result: res.map(t => t.slice()), cap: `All anchors done. <code>return res</code> = <code>[${res.map(t => "[" + t.join(", ") + "]").join(", ")}]</code>.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+const TRACE_HEAD = ["i", "lo", "hi", "s", "decision"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const ptrs = {};
+  if (st.i !== null) ptrs[st.i] = "i";
+  if (st.lo !== null && st.lo < st.nums.length) ptrs[st.lo] = (ptrs[st.lo] ? ptrs[st.lo] + "," : "") + "lo";
+  if (st.hi !== null && st.hi >= 0) ptrs[st.hi] = (ptrs[st.hi] ? ptrs[st.hi] + "," : "") + "hi";
+  const cls = k => {
+    if (st.found && st.found.includes(k)) return "good";
+    if (st.i === k) return st.skipAnchor ? "dim" : "seen";
+    if (st.lo !== null && (k === st.lo || k === st.hi)) return "cur";
+    if (st.i !== null && st.lo !== null && (k < st.i || (k > st.i && k < st.lo) || k > st.hi)) return "dim";
+    return "";
+  };
+  host.innerHTML = `<p class="muted" style="margin:0;font-size:13px">input: [${st.orig.join(", ")}]</p><div class="panel"><h4>nums (sorted)</h4>${arrHtml(st.nums, {ptrs, cls})}</div>` +
+    `<div class="panel"><h4>res</h4>${st.res.length ? `<span class="chips">${st.res.map(t => `<span class="chip probe-miss">[${t.join(", ")}]</span>`).join("")}</span>` : '<span class="emptyset">[ ]</span>'}</div>`;
+}
+// anchor demo (section 2)
+const AD = [-4, -1, -1, 0, 1, 2];
+function anchor(sel){
+  $("anArr").innerHTML = arrHtml(AD, {cls: k => k === sel ? "seen" : sel !== null && k > sel ? "cur" : sel !== null ? "dim" : ""});
+  $("anArr").querySelectorAll(".acell").forEach((el, k) => { el.style.cursor = "pointer"; el.addEventListener("click", () => anchor(k)); });
+  if (sel === null) return;
+  const rest = AD.slice(sel + 1), pairs = [];
+  for (let a = 0; a < rest.length; a++) for (let b = a + 1; b < rest.length; b++) if (rest[a] + rest[b] === -AD[sel]) pairs.push(`${rest[a]} + ${rest[b]}`);
+  $("anOut").innerHTML = `anchor = ${AD[sel]}, so the pointers look among [${rest.join(", ")}] for two numbers adding up to ${-AD[sel]}.<br>` +
+    (rest.length < 2 ? "Fewer than two numbers are left: nothing to search." : pairs.length ? `Pairs that work: ${[...new Set(pairs)].join(", ")}` : "No pair works for this anchor.");
+}
+anchor(null);
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

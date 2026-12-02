@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily Temperatures, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="daily_temperatures.ipynb">← Notebook (all approaches)</a><a href="daily_temperatures.html">Short visual explainer</a><a href="README.md">Monotonic Stack pattern</a></div>
+<h1>Daily Temperatures, step by step</h1>
+<p class="lead">LeetCode 739 · the optimal solution (Approach 3: a monotonic decreasing stack), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#stack">Stacks</a></li><li><a href="#idea">The key idea: a stack of days still waiting</a></li><li><a href="#python">The Python pieces</a></li><li><a href="#plan">The plan</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p><code>temperatures[i]</code> is the temperature on day <code>i</code>. For every day, work out how many days you must wait for a <strong>warmer</strong> day (strictly higher). If no later day is warmer, the answer for that day is 0.</p>
+<div class="tw"><table>
+<tr><th>day</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr>
+<tr><th>temperature</th><td>73</td><td>74</td><td>75</td><td>71</td><td>69</td><td>72</td><td>76</td><td>73</td></tr>
+<tr><th>wait</th><td>1</td><td>1</td><td>4</td><td>2</td><td>1</td><td>1</td><td>0</td><td>0</td></tr>
+</table></div>
+<p>Day 2 (75) waits 4 days, until 76 on day 6. Days 6 and 7 never see anything warmer.</p>
+
+<h2 id="stack">2. Stacks</h2>
+<p>A <strong>stack</strong> is a pile where you only touch the top, like a stack of plates: the last item put on is the first one taken off ("last in, first out"). In Python a plain list works as a stack:</p><div class="tw"><table><tr><th>Code</th><th>What it does</th></tr><tr><td><code>stack = []</code></td><td>An empty stack.</td></tr><tr><td><code>stack.append(x)</code></td><td><strong>Push</strong>: put <code>x</code> on top.</td></tr><tr><td><code>stack.pop()</code></td><td><strong>Pop</strong>: remove the top item and return it.</td></tr><tr><td><code>stack[-1]</code></td><td>Look at the top item without removing it (<code>-1</code> means "last position").</td></tr><tr><td><code>not stack</code></td><td><code>True</code> when the stack is empty (an empty list counts as <code>False</code>).</td></tr></table></div><p>Each of these takes <code>O(1)</code> time, because only the end of the list changes.</p>
+
+<h2 id="idea">3. The key idea: a stack of days still waiting</h2>
+
+<p>Walk through the days in order. Keep a stack of the days that are <strong>still waiting</strong> for a warmer day. When today arrives:</p>
+<ul>
+<li>Look at the day on top of the stack. If today is warmer, that day's wait is over: pop it and record how long it waited (<code>today − that day</code>). Repeat while the new top is also cooler than today.</li>
+<li>Then push today: it now waits for its own warmer day.</li>
+</ul>
+<p>The waiting days' temperatures never go <em>up</em> from bottom to top: any day that was cooler than a later day got popped when that later day arrived. A stack kept in sorted order like this is called a <strong>monotonic stack</strong>. Because of that order, once the top isn't cooler than today, nothing below it is cooler either, so the popping can stop.</p>
+<p>The stack holds day <strong>numbers</strong> (indices), not temperatures, because the answer is a distance in days: <code>i - j</code>. The temperature is always available as <code>temperatures[j]</code>.</p>
+
+<h2 id="python">4. The Python pieces</h2>
+
+<ul>
+<li><code>[0] * len(temperatures)</code> makes one 0 per day: the default answer, kept for days that never get a warmer day.</li>
+<li><code>for i, t in enumerate(temperatures):</code> gives each day number <code>i</code> with its temperature <code>t</code>.</li>
+<li><code>while stack and temperatures[stack[-1]] &lt; t:</code> repeats while the stack isn't empty <em>and</em> the top day is cooler than today. Python checks <code>stack</code> first, so <code>stack[-1]</code> is never read on an empty stack.</li>
+</ul>
+
+<h2 id="plan">5. The plan</h2>
+
+<ol>
+<li><code>res</code> = all zeros, <code>stack = []</code>.</li>
+<li>For each day <code>i</code> with temperature <code>t</code>: while the top day <code>j</code> is cooler than <code>t</code>, pop it and set <code>res[j] = i - j</code>.</li>
+<li>Push <code>i</code>.</li>
+<li>Return <code>res</code>. Days still on the stack keep their 0.</li>
+</ol>
+
+<h2 id="code">6. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted">The <code>List</code> import is in the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Defines the function: temperatures in, waits out.</td></tr>
+<tr><td>2</td><td>One answer per day, 0 by default.</td></tr>
+<tr><td>3</td><td>Days still waiting; their temperatures never rise from bottom to top.</td></tr>
+<tr><td>4</td><td>Visits each day <code>i</code> with temperature <code>t</code>.</td></tr>
+<tr><td>5–7</td><td>While the top day is cooler than today, pop it and record its wait.</td></tr>
+<tr><td>8</td><td>Today starts waiting.</td></tr>
+<tr><td>9</td><td>Returns the waits.</td></tr>
+</table></div>
+
+<h2 id="walk">7. Interactive walkthrough</h2>
+<p>Pick an example, or type your own temperatures (whole numbers from 30 to 100, up to 12 days), and step through the code.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your temperatures:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 60, 55, 58, 70, 65">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>today (i)</span>
+<span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>still waiting (on the stack)</span>
+<span><i class="sw" style="background:var(--bad);border-color:var(--bad-bd)"></i>day just popped</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>wait recorded</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">8. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the number of days.</p>
+<h3>Time: <code>O(n)</code></h3>
+<p>The inner <code>while</code> can pop several days at once, which looks costly. But each day is pushed exactly once and popped at most once, so across the whole run there are at most <code>n</code> pushes and <code>n</code> pops. Counting the total like this, rather than the worst single step, is called <strong>amortised</strong> analysis.</p>
+<h3>Space: <code>O(n)</code></h3>
+<p>If the temperatures never rise, every day stays on the stack. The notebook's brute force scans forward from every day: <code>O(n²)</code>.</p>
+
+<h2 id="mistakes">9. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Pushing temperatures instead of day numbers.</strong> The wait <code>i - j</code> needs the day <code>j</code>.</li>
+<li><strong>Popping on <code>&lt;=</code>.</strong> An equal temperature isn't warmer, so that day must keep waiting.</li>
+<li><strong>Using <code>if</code> instead of <code>while</code>.</strong> One warm day can end several waits at once (day 6 ends four in the example).</li>
+<li><strong>Forgetting days that never get warmer.</strong> They need 0, which <code>[0] * n</code> provides.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def daily_temperatures_stack(temperatures: List[int]) -> List[int]:", "    res = [0] * len(temperatures)", "    stack = []                                     # indices of days still waiting; temps never rise bottom -> top", "    for i, t in enumerate(temperatures):", "        while stack and temperatures[stack[-1]] < t:   # today is warmer than the day on top", "            j = stack.pop()                        # day j's wait is over...", "            res[j] = i - j                         # ...after i - j days (why we store INDICES)", "        stack.append(i)                            # today waits for its own warmer day", "    return res                                     # days left on the stack keep 0"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "[73,74,75,71,69,72,76,73]", text: "73, 74, 75, 71, 69, 72, 76, 73", input: [73, 74, 75, 71, 69, 72, 76, 73]},
+  {name: "[30,40,50,60]", text: "30, 40, 50, 60", input: [30, 40, 50, 60]},
+  {name: "[90,80,70,60]", text: "90, 80, 70, 60", input: [90, 80, 70, 60]},
+];
+function parseInput(x){
+  const parts = x.split(",").map(s => s.trim()).filter(s => s !== "");
+  if (parts.length < 1 || parts.length > 12) return {ok: false, err: "Use between 1 and 12 temperatures."};
+  if (!parts.every(p => /^\d+$/.test(p) && Number(p) >= 30 && Number(p) <= 100)) return {ok: false, err: "Use whole numbers from 30 to 100."};
+  return {ok: true, value: parts.map(Number)};
+}
+function buildSteps(T){
+  const res = Array(T.length).fill(0), stack = [], steps = [], set = [];
+  const base = extra => Object.assign({T, res: res.slice(), stack: stack.slice(), set: set.slice()}, extra);
+  steps.push(base({lines: [2, 3], vars: {}, cap: `<code>res = [0] * ${T.length}</code> and <code>stack = []</code>.`}));
+  T.forEach((t, i) => {
+    while (stack.length && T[stack[stack.length - 1]] < t){
+      const j = stack.pop(); res[j] = i - j; set.push(j);
+      steps.push(base({i, popped: j, lines: [4, 5, 6, 7], vars: {i, t, j}, row: [j, T[j], i, t, i - j],
+        cap: `Day ${i} is ${t}°. The top waiting day is ${j} at ${T[j]}°, which is cooler: its wait is over. Pop it; <code>res[${j}] = ${i} - ${j} = ${i - j}</code>.`}));
+    }
+    const top = stack.length ? stack[stack.length - 1] : null;
+    stack.push(i);
+    steps.push(base({i, pushed: i, lines: [4, 5, 8], vars: {i, t},
+      cap: `Day ${i} (${t}°): ${top === null ? "the stack is empty" : `the top waiting day ${top} is ${T[top]}°, not cooler than ${t}°`}, so stop popping. Push ${i}: it waits for a warmer day.`}));
+  });
+  steps.push(base({lines: [9], vars: {}, tone: "win", result: res.slice(), done: true,
+    cap: `All days read. ${stack.length ? `Day${stack.length > 1 ? "s" : ""} ${stack.join(", ")} never found a warmer day and keep 0. ` : ""}<code>return res</code> = [${res.join(", ")}].`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+// stackHtml(items, {fmt, cls: k => class, label, top: true}) - drawn bottom (index 0) to top
+function stackHtml(items, o = {}){
+  const fmt = o.fmt || (v => esc(v)), cls = o.cls || (() => "");
+  const cells = items.map((v, k) => `<div class="acell ${cls(k) || ""}" title="stack[${k}]">${fmt(v)}${k === items.length - 1 ? ' <span class="aidx">&nbsp;← top</span>' : ""}</div>`).join("");
+  return `<div><div class="stk">${cells || '<span class="emptyset" style="align-self:center">empty</span>'}</div><div class="stklabel">${o.label || "stack"} (bottom → top)</div></div>`;
+}
+
+const TRACE_HEAD = ["day popped j", "temp", "warmer day i", "temp", "wait i − j"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const onStack = new Set(st.stack);
+  host.innerHTML = `<div class="panel"><h4>temperatures</h4>${arrHtml(st.T, {ptrs: st.i !== undefined ? {[st.i]: "i"} : {},
+    cls: k => k === st.popped ? "bad" : k === st.i ? "cur" : onStack.has(k) ? "seen" : st.set.includes(k) ? "good" : ""})}</div>` +
+    `<div class="panel"><h4>res (days to wait)</h4>${arrHtml(st.res, {cls: k => k === st.popped ? "cur" : st.set.includes(k) ? "good" : ""})}</div>` +
+    `<div class="stkwrap">${stackHtml(st.stack, {label: "stack of waiting days", fmt: j => `day ${j}: ${st.T[j]}°`, cls: k => st.stack[k] === st.pushed ? "cur" : "seen"})}</div>`;
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network Delay Time, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+  .gcell.good{background:var(--good);border-color:var(--good-bd)}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="network_delay_time.ipynb">← Notebook (all approaches)</a><a href="network_delay_time.html">Short visual explainer</a><a href="README.md">Weighted Shortest Path pattern</a></div>
+<h1>Network Delay Time, step by step</h1>
+<p class="lead">LeetCode 743 · the optimal solution (Approach 2: Dijkstra's algorithm with a heap and stale-entry checks), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#graph">Graphs</a></li><li><a href="#heap">Heaps</a></li><li><a href="#dijkstra">The key idea: Dijkstra's algorithm</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>A network has <code>n</code> nodes labelled 1 to <code>n</code>. Each entry <code>[u, v, w]</code> in <code>times</code> is a one-way link: a signal from <code>u</code> reaches <code>v</code> after <code>w</code> time units. A signal starts at node <code>k</code>. Return how long until <strong>every</strong> node has received it (the latest of their earliest arrival times), or −1 if some node can never be reached.</p>
+<p><code>times = [[2, 1, 1], [2, 3, 1], [3, 4, 1]]</code>, <code>n = 4</code>, <code>k = 2</code> → <strong>2</strong>.</p>
+
+<h2 id="graph">2. Graphs</h2>
+<p>A <strong>graph</strong> is a set of <strong>nodes</strong> joined by <strong>edges</strong>. In a <strong>directed</strong> graph each edge points one way, drawn as an arrow (<code>a → b</code>). A <strong>weighted</strong> graph gives each edge a number, such as a travel time or a price. Code usually stores a graph as an <strong>adjacency list</strong>: for each node, the list of nodes its edges lead to.</p>
+
+<h2 id="heap">3. Heaps</h2>
+<p>A <strong>heap</strong> is a structure that always knows its smallest item. Python's <code>heapq</code> module keeps a heap inside a plain list, so <code>heap[0]</code> is always the smallest value:</p><div class="tw"><table><tr><th>Code</th><th>What it does</th><th>Time</th></tr><tr><td><code>heapq.heappush(h, x)</code></td><td>Add <code>x</code>.</td><td><code>O(log n)</code></td></tr><tr><td><code>heapq.heappop(h)</code></td><td>Remove and return the smallest item.</td><td><code>O(log n)</code></td></tr><tr><td><code>h[0]</code></td><td>Look at the smallest item without removing it.</td><td><code>O(1)</code></td></tr><tr><td><code>heapq.heapify(h)</code></td><td>Rearrange an existing list into a heap.</td><td><code>O(n)</code></td></tr></table></div><p>How it works: picture the list as a tree where the item at position <code>i</code> has children at positions <code>2i + 1</code> and <code>2i + 2</code>. The one rule is that every parent is ≤ its children, so the smallest item sits at the top (position 0). Pushing adds the item at the end and swaps it upward past bigger parents; popping moves the last item to the top and swaps it downward past smaller children. Each moves along one path of the tree, which is about <code>log₂ n</code> levels long, hence <code>O(log n)</code>. The rest of the list is only partly sorted, and that's fine.</p><p><code>heapq</code> only does <strong>min</strong>-heaps. To get the <strong>largest</strong> item first, store each number negated (<code>-x</code>): the biggest number becomes the smallest negative. Items can also be <strong>tuples</strong> like <code>(distance, x, y)</code>; tuples compare by their first value, then the second if the first ones tie, and so on.</p>
+
+<h2 id="dijkstra">4. The key idea: Dijkstra's algorithm</h2>
+
+<p>Keep a best-known arrival time for every node, <code>distance</code>, starting at 0 for <code>k</code> and infinity (<code>float("inf")</code>, bigger than any number) for the rest. Then repeatedly:</p>
+<ol>
+<li>take the node with the <strong>smallest</strong> known arrival time that hasn't been finished yet (a min-heap of <code>(arrival, node)</code> hands it out);</li>
+<li>its time is now final: with no negative weights, no other route can reach it sooner, because every other route would have to go through a node that's already at least as late;</li>
+<li><strong>relax</strong> its links: for each neighbour, if arriving through this node is faster than the neighbour's best so far, update it and push the new time.</li>
+</ol>
+<p>A node can be pushed several times as its time improves. Older, worse entries stay in the heap; when one is popped, <code>arrival != distance[node]</code> shows it's out of date (<strong>stale</strong>) and it's skipped. At the end, the answer is the largest arrival time, or −1 if some node is still at infinity.</p>
+
+<h2 id="code">5. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–5</td><td>Import <code>heapq</code>; build an adjacency list of <code>(neighbour, weight)</code>.</td></tr>
+<tr><td>6–8</td><td>Every node starts at infinity except the source; the heap holds <code>(0, k)</code>.</td></tr>
+<tr><td>9–12</td><td>Pop the earliest arrival; skip it if it's stale.</td></tr>
+<tr><td>13–17</td><td>Relax each link: a faster arrival updates the neighbour and is pushed.</td></tr>
+<tr><td>18–19</td><td>The latest arrival, or −1 if some node was never reached.</td></tr>
+</table></div>
+
+<h2 id="walk">6. Interactive walkthrough</h2>
+<p>Pick an example, or type <code>n | k | links</code> with links as <code>u v w</code> triples separated by <code>;</code> (for example <code>4 | 2 | 2 1 1; 2 3 1; 3 4 1</code>), and step through.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your input:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 4 | 2 | 2 1 1; 2 3 1; 3 4 1">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>node just popped</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>final arrival time</span>
+<span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>reached, may still improve</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">7. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>V</code> be the number of nodes and <code>E</code> the number of links.</p>
+<h3>Time: <code>O(E log E)</code></h3>
+<p>Each link can push one heap entry, so the heap holds at most <code>E + 1</code> entries, and every push or pop costs <code>O(log E)</code>.</p>
+<h3>Space: <code>O(V + E)</code></h3>
+<p>The adjacency list, the distances and the heap. The notebook's Approach 1 relaxes every link in up to <code>V − 1</code> rounds (Bellman-Ford): <code>O(V · E)</code>.</p>
+
+<h2 id="mistakes">8. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Processing stale entries.</strong> Without the check, outdated times relax neighbours again (wasted work, though still correct).</li>
+<li><strong>Using index 0 for node 1.</strong> Labels start at 1, so the lists are sized <code>n + 1</code> and the answer ignores index 0.</li>
+<li><strong>Using Dijkstra with negative weights.</strong> The "smallest is final" argument breaks; this problem's weights are never negative.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def network_delay_dijkstra(times: list[list[int]], n: int, k: int) -> int:", "    import heapq", "    graph = [[] for _ in range(n + 1)]", "    for u, v, weight in times:", "        graph[u].append((v, weight))", "    distance = [float(\"inf\")] * (n + 1)", "    distance[k] = 0", "    heap = [(0, k)]", "    while heap:", "        arrival, node = heapq.heappop(heap)", "        if arrival != distance[node]:", "            continue  # An improved entry has replaced this arrival.", "        for neighbor, weight in graph[node]:", "            candidate = arrival + weight", "            if candidate < distance[neighbor]:", "                distance[neighbor] = candidate", "                heapq.heappush(heap, (candidate, neighbor))", "    latest = max(distance[1:])", "    return -1 if latest == float(\"inf\") else latest"];
+// ALGO-START
+
+// Faithful port of CPython heapq (min-heap) so the drawn list matches Python's exactly. lt(a, b) = "a < b".
+const HLT = (a, b) => { if (Array.isArray(a)){ for (let i = 0; i < a.length; i++){ if (a[i] < b[i]) return true; if (a[i] > b[i]) return false; } return false; } return a < b; };
+function _siftdown(h, start, pos){ const item = h[pos]; while (pos > start){ const pp = (pos - 1) >> 1, par = h[pp]; if (HLT(item, par)){ h[pos] = par; pos = pp; continue; } break; } h[pos] = item; }
+function _siftup(h, pos){ const end = h.length, start = pos, item = h[pos]; let child = 2 * pos + 1;
+  while (child < end){ const r = child + 1; if (r < end && !HLT(h[child], h[r])) child = r; h[pos] = h[child]; pos = child; child = 2 * pos + 1; }
+  h[pos] = item; _siftdown(h, start, pos); }
+function hpush(h, x){ h.push(x); _siftdown(h, 0, h.length - 1); }
+function hpop(h){ const last = h.pop(); if (h.length){ const ret = h[0]; h[0] = last; _siftup(h, 0); return ret; } return last; }
+function heapify(h){ for (let i = (h.length >> 1) - 1; i >= 0; i--) _siftup(h, i); }
+
+const EXAMPLES = [
+  {name: "LeetCode example → 2", text: "4 | 2 | 2 1 1; 2 3 1; 3 4 1", input: {n: 4, k: 2, times: [[2, 1, 1], [2, 3, 1], [3, 4, 1]]}},
+  {name: "a shortcut appears later → 4", text: "4 | 1 | 1 2 5; 1 3 1; 3 2 1; 2 4 2", input: {n: 4, k: 1, times: [[1, 2, 5], [1, 3, 1], [3, 2, 1], [2, 4, 2]]}},
+  {name: "unreachable → -1", text: "2 | 2 | 1 2 1", input: {n: 2, k: 2, times: [[1, 2, 1]]}},
+];
+function parseInput(x){
+  const h = x.split("|").map(s => s.trim());
+  if (h.length !== 3) return {ok: false, err: "Write n | k | links."};
+  const n = +h[0], k = +h[1];
+  if (!Number.isInteger(n) || n < 1 || n > 7 || !Number.isInteger(k) || k < 1 || k > n) return {ok: false, err: "n from 1 to 7, and k from 1 to n."};
+  const t = h[2].split(";").map(s => s.trim()).filter(Boolean).map(s => s.split(/[\s,]+/).map(Number));
+  if (t.length > 12 || !t.every(e => e.length === 3 && e[0] >= 1 && e[0] <= n && e[1] >= 1 && e[1] <= n && e[0] !== e[1] && Number.isInteger(e[2]) && e[2] >= 0 && e[2] <= 20)) return {ok: false, err: "Links are u v w with nodes 1…n (u ≠ v) and w from 0 to 20; at most 12."};
+  if (new Set(t.map(e => e[0] + "," + e[1])).size !== t.length) return {ok: false, err: "Each (u, v) pair may appear only once."};
+  return {ok: true, value: {n, k, times: t}};
+}
+function buildSteps({n, k, times}){
+  const graph = Array.from({length: n + 1}, () => []); times.forEach(([u, v, w]) => graph[u].push([v, w]));
+  const dist = Array(n + 1).fill(Infinity); dist[k] = 0;
+  const heap = [[0, k]], done = new Set(), steps = [];
+  const base = extra => Object.assign({n, times, dist: dist.slice(), heap: heap.map(h => h.slice()), done: [...done]}, extra);
+  const s = v => v === Infinity ? "inf" : v;
+  steps.push(base({lines: [3, 4, 5, 6, 7, 8], vars: {}, cap: `Distances start at infinity; <code>distance[${k}] = 0</code>. Heap: [(0, ${k})].`}));
+  while (heap.length){
+    const [arr, node] = hpop(heap);
+    if (arr !== dist[node]){ steps.push(base({cur: node, lines: [9, 10, 11, 12], vars: {arrival: arr, node}, cap: `Pop (${arr}, ${node}): stale, because node ${node} already has a better time, ${dist[node]}. Skip.`})); continue; }
+    done.add(node);
+    const upd = [];
+    for (const [nb, w] of graph[node]){ const cand = arr + w; if (cand < dist[nb]){ upd.push(`node ${nb}: ${s(dist[nb])} → ${cand}`); dist[nb] = cand; hpush(heap, [cand, nb]); } }
+    steps.push(base({cur: node, lines: [9, 10, 11, 13, 14, 15, 16, 17], vars: {arrival: arr, node}, row: [node, arr, upd.join("; ") || "—"],
+      cap: `Pop (${arr}, ${node}): node ${node}'s earliest arrival is final, ${arr}. ${upd.length ? `Relax its links: ${upd.join("; ")}.` : "Its links don't improve anything."}`}));
+  }
+  const latest = Math.max(...dist.slice(1)), ans = latest === Infinity ? -1 : latest;
+  steps.push(base({lines: [18, 19], vars: {latest: s(latest)}, tone: ans === -1 ? "fail" : "win", result: ans, cap: ans === -1 ? "Some node is still at infinity: it can't be reached. Return −1." : `Every node is reached. The latest arrival is <strong>${ans}</strong>.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// graphSvg(n, edges, {cls: i => class, edgeCls: k => class, labels: i => text, directed, weights, pos: [[x,y]] in 0..1})
+let _gid = 0;
+function graphSvg(n, edges, o = {}){
+  const id = "g" + (++_gid), W = 300, H = 260, cx = W / 2, cy = H / 2, rad = Math.min(W, H) / 2 - 34;
+  const P = i => o.pos ? [30 + o.pos[i][0] * (W - 60), 30 + o.pos[i][1] * (H - 60)] : n === 1 ? [cx, cy] : [cx + rad * Math.cos(2 * Math.PI * i / n - Math.PI / 2), cy + rad * Math.sin(2 * Math.PI * i / n - Math.PI / 2)];
+  const fills = {cur: "var(--hi)", good: "var(--good)", bad: "var(--bad)", seen: "var(--seen)", dim: "var(--bg)"}, strokes = {cur: "var(--hi-bd)", good: "var(--good-bd)", bad: "var(--bad-bd)", seen: "var(--seen-bd)"};
+  const ecol = {cur: "var(--hi-bd)", good: "var(--good-bd)", bad: "var(--bad-bd)", dim: "var(--border)", seen: "var(--seen-bd)"};
+  let g = `<defs>${["muted", "hi-bd", "good-bd", "bad-bd", "border", "seen-bd"].map(c => `<marker id="${id}${c}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--${c})"/></marker>`).join("")}</defs>`;
+  edges.forEach((e, k) => {
+    const [a, b] = e, [x1, y1] = P(a), [x2, y2] = P(b), dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, r = 16;
+    const sx = x1 + dx / L * r, sy = y1 + dy / L * r, ex = x2 - dx / L * (r + 2), ey = y2 - dy / L * (r + 2);
+    const c = (o.edgeCls && o.edgeCls(k)) || "", col = ecol[c] || "var(--muted)", mk = {cur: "hi-bd", good: "good-bd", bad: "bad-bd", dim: "border", seen: "seen-bd"}[c] || "muted";
+    g += `<line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke="${col}" stroke-width="${c && c !== "dim" ? 2.6 : 1.4}" ${o.directed ? `marker-end="url(#${id}${mk})"` : ""}/>`;
+    if (o.weights){ const lx = sx + (ex - sx) * 0.4, ly = sy + (ey - sy) * 0.4; g += `<rect x="${lx - 7}" y="${ly - 9}" width="${String(e[2]).length * 7 + 6}" height="13" rx="3" fill="var(--card)" opacity=".85"/><text x="${lx - 4}" y="${ly + 1}" font-size="10" font-weight="700" fill="var(--accent)">${e[2]}</text>`; }
+  });
+  for (let i = 0; i < n; i++){
+    const [x, y] = P(i), c = (o.cls && o.cls(i)) || "";
+    g += `<circle cx="${x}" cy="${y}" r="16" fill="${fills[c] || "var(--card)"}" stroke="${strokes[c] || "var(--muted)"}" stroke-width="${c ? 2.4 : 1.3}"/><text x="${x}" y="${y + 4}" font-size="12" font-weight="700" text-anchor="middle" fill="var(--fg)">${o.labels ? o.labels(i) : i}</text>`;
+    if (o.sub && o.sub(i) !== "") g += `<text x="${x + 18}" y="${y - 14}" font-size="10" font-weight="700" fill="var(--accent)">${o.sub(i)}</text>`;
+  }
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="graph">${g}</svg>`;
+}
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+const TRACE_HEAD = ["finalised node", "time", "updates"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const E = st.times.map(([u, v, w]) => [u - 1, v - 1, w]);
+  host.innerHTML = `<div class="viz">${graphSvg(st.n, E, {directed: true, weights: true, labels: i => i + 1, cls: i => i + 1 === st.cur ? "cur" : st.done.includes(i + 1) ? "good" : st.dist[i + 1] !== Infinity ? "seen" : "", sub: i => st.dist[i + 1] === Infinity ? "∞" : st.dist[i + 1]})}</div>` +
+    `<div class="panel"><h4>heap of (arrival, node)</h4><span class="chips">${st.heap.length ? st.heap.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(h => `<span class="chip">(${h[0]}, ${h[1]})</span>`).join("") : '<span class="emptyset">empty</span>'}</span><p class="aidx" style="margin:4px 0 0">shown smallest first</p></div>`;
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

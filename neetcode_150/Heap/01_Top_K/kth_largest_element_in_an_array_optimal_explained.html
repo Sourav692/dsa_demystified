@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kth Largest Element in an Array, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="kth_largest_element_in_an_array.ipynb">← Notebook (all approaches)</a><a href="kth_largest_element_in_an_array.html">Short visual explainer</a><a href="README.md">Top K pattern</a></div>
+<h1>Kth Largest Element in an Array, step by step</h1>
+<p class="lead">LeetCode 215 · the fastest solution on average (Approach 3: quickselect with a random pivot), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#partition">Partitioning around a pivot</a></li><li><a href="#select">The key idea: only keep the block that holds the target</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>Return the <code>k</code>-th largest number in a list: sort it from largest to smallest and take position <code>k</code> (counting from 1). Repeats count separately.</p>
+<p><code>[3, 2, 1, 5, 6, 4]</code>, <code>k = 2</code> → <strong>5</strong> (sorted: 6, 5, 4, 3, 2, 1). <code>[3, 2, 3, 1, 2, 4, 5, 5, 6]</code>, <code>k = 4</code> → 4.</p>
+<p>Turned around: in <strong>ascending</strong> order (smallest first, positions from 0), the answer sits at position <code>len(nums) - k</code>. The code calls that position <code>target</code>.</p>
+
+<h2 id="partition">2. Partitioning around a pivot</h2>
+
+<p>Pick one value from the list, the <strong>pivot</strong>. Rearrange the list into three blocks: values <strong>smaller</strong> than the pivot, then values <strong>equal</strong> to it, then values <strong>larger</strong>. This is called a <strong>3-way partition</strong>. The blocks themselves stay unsorted.</p>
+<p>The code does it in one pass with three positions:</p>
+<ul>
+<li>everything left of <code>lt</code> is smaller than the pivot;</li>
+<li>from <code>lt</code> up to (not including) <code>i</code> is equal;</li>
+<li><code>i</code> to <code>gt</code> hasn't been checked yet;</li>
+<li>everything right of <code>gt</code> is larger.</li>
+</ul>
+<p>Looking at <code>a[i]</code>: smaller → swap it to position <code>lt</code> and move both <code>lt</code> and <code>i</code> right; larger → swap it to position <code>gt</code> and move <code>gt</code> left (but not <code>i</code>: the value swapped in from <code>gt</code> hasn't been checked yet); equal → just move <code>i</code>. <code>a[x], a[y] = a[y], a[x]</code> swaps two items in one line.</p>
+
+<h2 id="select">3. The key idea: only keep the block that holds the target</h2>
+
+<p>After partitioning, the equal block occupies exactly the positions those values would have in a fully sorted list. So:</p>
+<ul>
+<li>if <code>target</code> falls inside the equal block, the pivot <em>is</em> the answer;</li>
+<li>if it's left of the block, the answer is among the smaller values: repeat on just that part (<code>hi = lt - 1</code>);</li>
+<li>if it's right of it, repeat on the larger part (<code>lo = gt + 1</code>).</li>
+</ul>
+<p>Unlike sorting, this throws one side away each round, just as binary search throws away half a range. This method is called <strong>quickselect</strong>.</p>
+<p>The pivot is picked at <strong>random</strong> from the current range (<code>_rng.randint(lo, hi)</code> returns a random whole number from <code>lo</code> to <code>hi</code>). A fixed choice, like always the first value, could be the worst possible one every round on already-sorted input.</p>
+
+<h2 id="code">4. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted"><code>_rng</code>, a seeded random generator, and <code>List</code> come from the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–3</td><td>Work on a copy; the answer's position in ascending order.</td></tr>
+<tr><td>4–5</td><td>The current range, repeated until the answer is found.</td></tr>
+<tr><td>6</td><td>A random pivot from the range.</td></tr>
+<tr><td>7–17</td><td>The 3-way partition: smaller to the left, larger to the right, equal in the middle.</td></tr>
+<tr><td>18–19</td><td>Target is left of the equal block: keep only the smaller part.</td></tr>
+<tr><td>20–21</td><td>Target is right of it: keep only the larger part.</td></tr>
+<tr><td>22–23</td><td>Target is inside the equal block: the pivot is the answer.</td></tr>
+</table></div>
+
+<h2 id="walk">5. Interactive walkthrough</h2>
+<p>Pick an example, or type numbers, then <code>|</code>, then <code>k</code> (for example <code>3, 2, 1, 5, 6, 4 | 2</code>), and step through. The page picks pivots with its own seeded random generator: the same input always gives the same walkthrough, though the pivots may differ from the notebook's run.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your input:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 3, 2, 1, 5, 6, 4 | 2">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>smaller than pivot</span>
+<span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>equal to pivot</span>
+<span><i class="sw" style="background:var(--bad);border-color:var(--bad-bd)"></i>larger than pivot</span>
+<span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>a[i], being checked</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">6. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the length of <code>nums</code>.</p>
+<h3>Time: <code>O(n)</code> on average, <code>O(n²)</code> in the worst case</h3>
+<p>A partition reads its whole range once. With a random pivot the kept part is, on average, a fair fraction of the range, so the rounds cost about <code>n + n/2 + n/4 + …</code>, which adds up to less than <code>2n</code>. Extremely unlucky pivots every round would cost <code>n + (n − 1) + …</code>, about <code>n²/2</code>, but random choice makes that vanishingly unlikely.</p>
+<h3>Space: <code>O(n)</code></h3>
+<p>The copy <code>a</code>; working on <code>nums</code> directly would make it <code>O(1)</code>. The notebook's other approaches: sorting is <code>O(n log n)</code>; a size-<code>k</code> min-heap is <code>O(n log k)</code> with <code>O(k)</code> memory, and is the better choice for a stream of numbers.</p>
+
+<h2 id="mistakes">7. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Mixing up largest and smallest.</strong> The k-th largest is at ascending position <code>len - k</code>, not <code>k - 1</code>.</li>
+<li><strong>Moving <code>i</code> after swapping with <code>gt</code>.</strong> The value that came from <code>gt</code> hasn't been checked yet.</li>
+<li><strong>A 2-way partition with many repeats.</strong> Lists like <code>[5, 5, 5, …]</code> can then shrink the range by only one each round; the equal block fixes that.</li>
+<li><strong>Always picking the first element as pivot.</strong> Sorted input then hits the <code>O(n²)</code> worst case every time.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def find_kth_largest_quickselect(nums: List[int], k: int) -> int:", "    a = list(nums)                               # work on a copy; drop it if mutating nums is allowed", "    target = len(a) - k                          # index of the answer in ascending order", "    lo, hi = 0, len(a) - 1", "    while True:", "        pivot = a[_rng.randint(lo, hi)]          # random pivot: avoids the O(n^2) sorted-input trap", "        lt, i, gt = lo, lo, hi                   # 3-way partition of a[lo..hi]", "        while i <= gt:", "            if a[i] < pivot:", "                a[lt], a[i] = a[i], a[lt]", "                lt += 1", "                i += 1", "            elif a[i] > pivot:", "                a[i], a[gt] = a[gt], a[i]        # don't advance i: the swapped-in value is unchecked", "                gt -= 1", "            else:", "                i += 1", "        if target < lt:                          # answer is among the smaller values", "            hi = lt - 1", "        elif target > gt:                        # answer is among the larger values", "            lo = gt + 1", "        else:                                    # target lands in the == pivot block", "            return pivot"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "[3,2,1,5,6,4], k=2 → 5", text: "3, 2, 1, 5, 6, 4 | 2", input: {nums: [3, 2, 1, 5, 6, 4], k: 2}},
+  {name: "[3,2,3,1,2,4,5,5,6], k=4 → 4", text: "3, 2, 3, 1, 2, 4, 5, 5, 6 | 4", input: {nums: [3, 2, 3, 1, 2, 4, 5, 5, 6], k: 4}},
+];
+function parseInput(x){
+  const h = x.split("|");
+  if (h.length !== 2) return {ok: false, err: "Write the numbers, then |, then k."};
+  const p = h[0].split(",").map(s => s.trim()).filter(Boolean), k = +h[1].trim();
+  if (!p.length || p.length > 12) return {ok: false, err: "Use 1 to 12 numbers."};
+  if (!p.every(v => /^-?\d+$/.test(v))) return {ok: false, err: "Use whole numbers."};
+  if (!Number.isInteger(k) || k < 1 || k > p.length) return {ok: false, err: `k must be from 1 to ${p.length}.`};
+  return {ok: true, value: {nums: p.map(Number), k}};
+}
+function buildSteps({nums, k}){
+  let seed = 215; const rnd = (lo, hi) => { seed = (seed * 1103515245 + 12345) % 2147483648; return lo + (seed % (hi - lo + 1)); };
+  const a = nums.slice(), target = a.length - k, steps = [];
+  let lo = 0, hi = a.length - 1;
+  const base = extra => Object.assign({a: a.slice(), lo, hi, target}, extra);
+  steps.push(base({lines: [2, 3, 4], vars: {target, lo, hi}, cap: `Copy the list. The ${k}-th largest sits at ascending position <code>target = ${a.length} - ${k} = ${target}</code>. The range is 0…${hi}.`}));
+  while (true){
+    const pi = rnd(lo, hi), pivot = a[pi];
+    let lt = lo, i = lo, gt = hi;
+    steps.push(base({pivot, lt, i, gt, lines: [5, 6, 7], vars: {lo, hi, pivot}, cap: `Range ${lo}…${hi}. Random pivot: <code>a[${pi}] = ${pivot}</code>. Start <code>lt = i = ${lo}</code>, <code>gt = ${hi}</code>.`}));
+    while (i <= gt){
+      const v = a[i];
+      if (v < pivot){ [a[lt], a[i]] = [a[i], a[lt]]; steps.push(base({pivot, lt: lt + 1, i: i + 1, gt, lines: [8, 9, 10, 11, 12], vars: {pivot, lt: lt + 1, i: i + 1, gt}, cap: `${v} &lt; ${pivot}: swap it to position ${lt} (the smaller block grows). Move <code>lt</code> and <code>i</code> right.`})); lt++; i++; }
+      else if (v > pivot){ [a[i], a[gt]] = [a[gt], a[i]]; steps.push(base({pivot, lt, i, gt: gt - 1, lines: [8, 9, 13, 14, 15], vars: {pivot, lt, i, gt: gt - 1}, cap: `${v} &gt; ${pivot}: swap it to position ${gt} (the larger block grows). Move <code>gt</code> left; <code>i</code> stays, because ${a[i]} just arrived unchecked.`})); gt--; }
+      else { steps.push(base({pivot, lt, i: i + 1, gt, lines: [8, 9, 13, 16, 17], vars: {pivot, lt, i: i + 1, gt}, cap: `${v} equals the pivot: leave it in the middle block. Move <code>i</code> right.`})); i++; }
+    }
+    const where = target < lt ? "left" : target > gt ? "right" : "in";
+    if (where === "in"){
+      steps.push(base({pivot, lt, i, gt, done: true, lines: [18, 20, 22, 23], vars: {lt, gt, target}, tone: "win", result: pivot, row: [`${lo}…${hi}`, pivot, `${lt}…${gt}`, "target inside → done"],
+        cap: `Partition done: the pivot's block is ${lt}…${gt}, and <code>target = ${target}</code> is inside it. Return <strong>${pivot}</strong>.`}));
+      return steps;
+    }
+    steps.push(base({pivot, lt, i, gt, lines: where === "left" ? [18, 19] : [18, 20, 21], vars: {lt, gt, target}, row: [`${lo}…${hi}`, pivot, `${lt}…${gt}`, where === "left" ? `keep ${lo}…${lt - 1}` : `keep ${gt + 1}…${hi}`],
+      cap: `Partition done: smaller block ${lo}…${lt - 1}, equal block ${lt}…${gt}, larger block ${gt + 1}…${hi}. <code>target = ${target}</code> is ${where === "left" ? "left of" : "right of"} the equal block, so keep only ${where === "left" ? `${lo}…${lt - 1}` : `${gt + 1}…${hi}`}.`}));
+    if (where === "left") hi = lt - 1; else lo = gt + 1;
+  }
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+const TRACE_HEAD = ["range", "pivot", "equal block", "next"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const ptrs = {};
+  const add = (k, l) => { if (k !== undefined && k >= 0 && k < st.a.length) ptrs[k] = ptrs[k] ? ptrs[k] + "," + l : l; };
+  if (st.lt !== undefined){ add(st.lt, "lt"); if (st.i <= st.gt) add(st.i, "i"); add(st.gt, "gt"); }
+  const cls = k => {
+    if (k < st.lo || k > st.hi) return "dim";
+    if (st.lt === undefined) return "";
+    if (k < st.lt) return "good";
+    if (k < st.i) return "seen";
+    if (k > st.gt) return "bad";
+    return k === st.i ? "cur" : "";
+  };
+  host.innerHTML = `<div class="panel"><h4>a${st.pivot !== undefined ? ` · pivot ${st.pivot}` : ""} · target position ${st.target}</h4>${arrHtml(st.a, {ptrs, cls})}<p class="aidx" style="text-align:center;margin:2px 0 0">▲ target = position ${st.target}</p></div>`;
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

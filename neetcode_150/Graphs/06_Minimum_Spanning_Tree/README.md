@@ -47,7 +47,7 @@ def min_cost_prim(points: list[list[int]]) -> int:
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---|---|---|---|---|---|---|
-| 1 | [Min Cost to Connect All Points](https://leetcode.com/problems/min-cost-to-connect-all-points/) | Medium | Grow a connected tree by adding its cheapest outside point. | O(V²) | O(V) | [notebook](min_cost_to_connect_all_points.ipynb) | [interactive](min_cost_to_connect_all_points.html) |
+| 1 | [Min Cost to Connect All Points](https://leetcode.com/problems/min-cost-to-connect-all-points/) | Medium | Grow a connected tree by adding its cheapest outside point. | O(V²) | O(V) | [notebook](min_cost_to_connect_all_points.ipynb) | [interactive](min_cost_to_connect_all_points.html) · [step by step](min_cost_to_connect_all_points_optimal_explained.html) |
 
 ## Traps and look-alikes
 

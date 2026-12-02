@@ -53,10 +53,10 @@ def frequency_count(items):
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | Easy | Tally `s`, then spend the tallies on `t`; an empty map at the end means equal counts | `O(n)` | `O(1)` (≤ 26 keys) | [notebook](valid_anagram.ipynb) | [interactive](valid_anagram.html) |
-| 2 | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) | Medium | Each word's 26-letter count, frozen as a `tuple`, is the key of a second map that collects the group | `O(n·k)` | `O(n·k)` | [notebook](group_anagrams.ipynb) | [interactive](group_anagrams.html) |
-| 3 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Medium | Count values, then bucket them by count (`bucket[freq]`) and read buckets from the top | `O(n)` | `O(n)` | [notebook](top_k_frequent_elements.ipynb) | [interactive](top_k_frequent_elements.html) |
-| 4 | [Detect Squares](https://leetcode.com/problems/detect-squares/) | Medium | Count points as they are added; `count(q)` multiplies three corner counts for each diagonal point | `add` `O(1)`, `count` `O(n)` | `O(n)` | [notebook](detect_squares.ipynb) | [interactive](detect_squares.html) |
+| 1 | [Valid Anagram](https://leetcode.com/problems/valid-anagram/) | Easy | Tally `s`, then spend the tallies on `t`; an empty map at the end means equal counts | `O(n)` | `O(1)` (≤ 26 keys) | [notebook](valid_anagram.ipynb) | [interactive](valid_anagram.html) · [step by step](valid_anagram_optimal_explained.html) |
+| 2 | [Group Anagrams](https://leetcode.com/problems/group-anagrams/) | Medium | Each word's 26-letter count, frozen as a `tuple`, is the key of a second map that collects the group | `O(n·k)` | `O(n·k)` | [notebook](group_anagrams.ipynb) | [interactive](group_anagrams.html) · [step by step](group_anagrams_optimal_explained.html) |
+| 3 | [Top K Frequent Elements](https://leetcode.com/problems/top-k-frequent-elements/) | Medium | Count values, then bucket them by count (`bucket[freq]`) and read buckets from the top | `O(n)` | `O(n)` | [notebook](top_k_frequent_elements.ipynb) | [interactive](top_k_frequent_elements.html) · [step by step](top_k_frequent_elements_optimal_explained.html) |
+| 4 | [Detect Squares](https://leetcode.com/problems/detect-squares/) | Medium | Count points as they are added; `count(q)` multiplies three corner counts for each diagonal point | `add` `O(1)`, `count` `O(n)` | `O(n)` | [notebook](detect_squares.ipynb) | [interactive](detect_squares.html) · [step by step](detect_squares_optimal_explained.html) |
 
 `n` = input length (letters, words, values, or added points), `k` = word length. Each notebook also has a slower approach to compare against:
 

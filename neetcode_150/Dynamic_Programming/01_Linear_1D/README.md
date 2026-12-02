@@ -42,7 +42,7 @@ Existing shared versions remain linked. Auxiliary space excludes returned output
 | # | Problem | Difficulty | Twist on the template | Time / space | Notebook | Interactive |
 |---|---|---|---|---|---|---|
 | 1 | Climbing Stairs | Easy | Fib: dp[i]=dp[i-1]+dp[i-2] | See the tested notebook for the variant and its bounds. | [notebook](../../../blind_75/Dynamic%20Programming/climbing_stairs.ipynb) | [walkthrough](../../../blind_75/Dynamic%20Programming/climbing_stairs.html) |
-| 2 | Min Cost Climbing Stairs | Easy | dp[i]=cost+min(dp[i-1],dp[i-2]) | O(n) time, O(1) auxiliary space | [notebook](min_cost_climbing_stairs.ipynb) | [walkthrough](min_cost_climbing_stairs.html) |
+| 2 | Min Cost Climbing Stairs | Easy | dp[i]=cost+min(dp[i-1],dp[i-2]) | O(n) time, O(1) auxiliary space | [notebook](min_cost_climbing_stairs.ipynb) | [walkthrough](min_cost_climbing_stairs.html) · [step by step](min_cost_climbing_stairs_optimal_explained.html) |
 | 3 | House Robber | Medium | dp[i]=max(dp[i-1],dp[i-2]+n) | See the tested notebook for the variant and its bounds. | [notebook](../../../blind_75/Dynamic%20Programming/house_robber.ipynb) | [walkthrough](../../../blind_75/Dynamic%20Programming/house_robber.html) |
 | 4 | House Robber II | Medium | Rob [0..n-2] or [1..n-1] | See the tested notebook for the variant and its bounds. | [notebook](../../../blind_75/Dynamic%20Programming/house_robber_ii.ipynb) | [walkthrough](../../../blind_75/Dynamic%20Programming/house_robber_ii.html) |
 | 5 | Decode Ways | Medium | dp[i] from 1 or 2 digit valid | See the tested notebook for the variant and its bounds. | [notebook](../../../blind_75/Dynamic%20Programming/decode_ways.ipynb) | [walkthrough](../../../blind_75/Dynamic%20Programming/decode_ways.html) |

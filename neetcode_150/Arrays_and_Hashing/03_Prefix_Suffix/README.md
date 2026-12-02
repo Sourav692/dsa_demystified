@@ -52,7 +52,7 @@ def product_except_self(nums):
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Medium | None: the template as is. The output array holds the prefix products, so only one running `suffix` variable is extra | `O(n)` | `O(1)` extra (output not counted) | [notebook](product_of_array_except_self.ipynb) | [interactive](product_of_array_except_self.html) |
+| 1 | [Product of Array Except Self](https://leetcode.com/problems/product-of-array-except-self/) | Medium | None: the template as is. The output array holds the prefix products, so only one running `suffix` variable is extra | `O(n)` | `O(1)` extra (output not counted) | [notebook](product_of_array_except_self.ipynb) | [interactive](product_of_array_except_self.html) · [step by step](product_of_array_except_self_optimal_explained.html) |
 
 The notebook also solves it by brute force (multiply every other element for each `i`, `O(n^2)`, measured ≈4x per doubling of `n`) and by division (`O(n)`, but forbidden by the problem and needing a zero count: one zero leaves only that slot nonzero, two or more zeros make every slot `0`).
 

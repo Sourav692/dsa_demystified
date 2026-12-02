@@ -73,8 +73,8 @@ def backtrack(start):
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Subsets](https://leetcode.com/problems/subsets/) | Medium | None: the template as is (`j = i + 1`) | `O(n·2ⁿ)` | `O(n)` | [notebook](subsets.ipynb) | [interactive](subsets.html) |
-| 2 | [Subsets II](https://leetcode.com/problems/subsets-ii/) | Medium | Sort, then the exclude branch skips the whole run of equal values (start-index form: `if i > start and nums[i] == nums[i - 1]: continue`) | `O(n·D)` | `O(n)` | [notebook](subsets_ii.ipynb) | [interactive](subsets_ii.html) |
+| 1 | [Subsets](https://leetcode.com/problems/subsets/) | Medium | None: the template as is (`j = i + 1`) | `O(n·2ⁿ)` | `O(n)` | [notebook](subsets.ipynb) | [interactive](subsets.html) · [step by step](subsets_optimal_explained.html) |
+| 2 | [Subsets II](https://leetcode.com/problems/subsets-ii/) | Medium | Sort, then the exclude branch skips the whole run of equal values (start-index form: `if i > start and nums[i] == nums[i - 1]: continue`) | `O(n·D)` | `O(n)` | [notebook](subsets_ii.ipynb) | [interactive](subsets_ii.html) · [step by step](subsets_ii_optimal_explained.html) |
 
 Space excludes the output. `D` = number of distinct subsets, the product of `(count + 1)` over the distinct values (`2ⁿ` when all differ, `n + 1` when all are equal). Both notebooks also solve the problem with a bitmask brute force (`O(n·2ⁿ)`; Subsets II adds a set of tuples to drop repeats) and with the start-index loop. Benchmarks grow `n` by one element per row: every Subsets approach measures about 2× per element; on `[0] * n` the Subsets II brute force still measures about 2× while both backtracking forms stay about 1×.
 

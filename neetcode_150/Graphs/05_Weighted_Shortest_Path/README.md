@@ -54,9 +54,9 @@ The other variants change the saved state or its extension rule. `swim_minimax` 
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---|---|---|---|---|---|---|
-| 1 | [Network Delay Time](https://leetcode.com/problems/network-delay-time/) | Medium | Settle the next cheapest arrival and ignore obsolete heap entries. | O((V+E) log(V+E)) | O(V+E) | [notebook](network_delay_time.ipynb) | [interactive](network_delay_time.html) |
-| 2 | [Swim in Rising Water](https://leetcode.com/problems/swim-in-rising-water/) | Hard | Minimize the highest elevation encountered along a grid path. | O(N log N), N=n*n | O(N) | [notebook](swim_in_rising_water.ipynb) | [interactive](swim_in_rising_water.html) |
-| 3 | [Cheapest Flights Within K Stops](https://leetcode.com/problems/cheapest-flights-within-k-stops/) | Medium | Keep an old distance layer so one round uses exactly one more flight. | O((K+1)(V+E)) | O(V) | [notebook](cheapest_flights_within_k_stops.ipynb) | [interactive](cheapest_flights_within_k_stops.html) |
+| 1 | [Network Delay Time](https://leetcode.com/problems/network-delay-time/) | Medium | Settle the next cheapest arrival and ignore obsolete heap entries. | O((V+E) log(V+E)) | O(V+E) | [notebook](network_delay_time.ipynb) | [interactive](network_delay_time.html) · [step by step](network_delay_time_optimal_explained.html) |
+| 2 | [Swim in Rising Water](https://leetcode.com/problems/swim-in-rising-water/) | Hard | Minimize the highest elevation encountered along a grid path. | O(N log N), N=n*n | O(N) | [notebook](swim_in_rising_water.ipynb) | [interactive](swim_in_rising_water.html) · [step by step](swim_in_rising_water_optimal_explained.html) |
+| 3 | [Cheapest Flights Within K Stops](https://leetcode.com/problems/cheapest-flights-within-k-stops/) | Medium | Keep an old distance layer so one round uses exactly one more flight. | O((K+1)(V+E)) | O(V) | [notebook](cheapest_flights_within_k_stops.ipynb) | [interactive](cheapest_flights_within_k_stops.html) · [step by step](cheapest_flights_within_k_stops_optimal_explained.html) |
 
 ## Traps and look-alikes
 

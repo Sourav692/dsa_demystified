@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Find the Duplicate Number, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="find_the_duplicate_number.ipynb">← Notebook (all approaches)</a><a href="find_the_duplicate_number.html">Short visual explainer</a><a href="README.md">Fast Slow Pointers pattern</a></div>
+<h1>Find the Duplicate Number, step by step</h1>
+<p class="lead">LeetCode 287 · the optimal solution (Approach 2: find the cycle entrance with fast and slow pointers), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#graph">The key idea: the list is a linked list in disguise</a></li><li><a href="#floyd">Finding the cycle's entrance with two speeds</a></li><li><a href="#python">The Python pieces</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>A list <code>nums</code> has <code>n + 1</code> numbers, each between 1 and <code>n</code>. Since there are more numbers than possible values, at least one value must repeat (this is called the <strong>pigeonhole principle</strong>: 5 pigeons in 4 holes means some hole has two). Here exactly one value repeats, possibly several times. Return it without changing the list and using only a fixed amount of extra memory.</p>
+<div class="tw"><table>
+<tr><th><code>nums</code></th><th>Answer</th></tr>
+<tr><td><code>[1, 3, 4, 2, 2]</code></td><td>2</td></tr>
+<tr><td><code>[3, 1, 3, 4, 2]</code></td><td>3</td></tr>
+</table></div>
+<p>The usual tricks are off the table: a set of seen values needs <code>O(n)</code> memory, and sorting would change the list.</p>
+
+<h2 id="graph">2. The key idea: the list is a linked list in disguise</h2>
+
+<p>Treat each position as a node and each value as an arrow: position <code>i</code> points to position <code>nums[i]</code>. Starting at position 0 and following arrows (<code>i = nums[i]</code>) is like following <code>.next</code> in a linked list. In a linked list, a node's <code>next</code> is the node after it; here it's the position the value tells you to jump to.</p>
+<ul>
+<li>No value is 0, so nothing points back to position 0: it's the start of the chain.</li>
+<li>Every value is between 1 and <code>n</code>, so every jump lands on a real position, and the walk can never stop. With finitely many positions it must eventually revisit one: the walk ends up going round a <strong>cycle</strong> (a loop).</li>
+<li>The position where the walk first enters the loop has <strong>two</strong> arrows coming into it: one from the path leading in, one from inside the loop. Two positions holding the same value is exactly what "duplicate" means. So the <strong>entrance of the cycle is the duplicate value</strong>.</li>
+</ul>
+<p>Follow the arrows yourself in <code>[1, 3, 4, 2, 2]</code>:</p>
+<div class="card"><div class="viz" id="walkSvg"></div><div class="row"><button id="walkStep">Jump: i = nums[i]</button><button id="walkReset">Start over</button></div><div class="out demo-out" id="walkOut"></div></div>
+
+<h2 id="floyd">3. Finding the cycle's entrance with two speeds</h2>
+
+<p>The method is <strong>Floyd's cycle detection</strong>, also called the tortoise and the hare.</p>
+<p><strong>Phase 1: find any point inside the loop.</strong> <code>slow</code> takes one jump per round (<code>slow = nums[slow]</code>); <code>fast</code> takes two (<code>fast = nums[nums[fast]]</code>). Once both are inside the loop, <code>fast</code> gains one position on <code>slow</code> every round, so it must eventually land exactly on it. They meet somewhere inside the loop.</p>
+<p><strong>Phase 2: find the entrance.</strong> Start a new pointer, <code>finder</code>, at position 0, and move <code>finder</code> and <code>slow</code> one jump at a time. They meet exactly at the entrance.</p>
+<p>Why? Say the path from 0 to the entrance takes <code>a</code> jumps, and <code>slow</code> had gone <code>b</code> further jumps into the loop when they met. <code>fast</code> went twice as far as <code>slow</code>, and the extra distance must be whole laps of the loop. So <code>slow</code>'s distance, <code>a + b</code>, is itself a whole number of laps. That means from the meeting point, <code>a</code> more jumps complete those laps and land back at the entrance, which is exactly where <code>finder</code> arrives after <code>a</code> jumps from 0.</p>
+
+<h2 id="python">4. The Python pieces</h2>
+
+<ul>
+<li><code>while True:</code> repeats forever until a <code>break</code> leaves the loop.</li>
+<li><code>nums[nums[fast]]</code> reads a value, then uses it as a position to read again: two jumps.</li>
+<li><code>!=</code> means "is not equal to".</li>
+</ul>
+
+<h2 id="code">5. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–3</td><td>Defines the function; both pointers start at position 0.</td></tr>
+<tr><td>4–8</td><td>Phase 1: slow jumps once, fast twice, until they land on the same position.</td></tr>
+<tr><td>9</td><td>Phase 2: a new pointer starts at position 0.</td></tr>
+<tr><td>10–12</td><td>Move <code>finder</code> and <code>slow</code> one jump at a time until they meet.</td></tr>
+<tr><td>13</td><td>They meet at the cycle's entrance: the duplicate value.</td></tr>
+</table></div>
+
+<h2 id="walk">6. Interactive walkthrough</h2>
+<p>Pick an example, or type <code>n + 1</code> numbers, each from 1 to <code>n</code>, with exactly one value repeated (for example <code>3, 1, 3, 4, 2</code>), and step through the code. Each circle is a position; its arrow goes to the position named by its value.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your list:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 3, 1, 3, 4, 2">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>slow</span>
+<span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>fast / finder</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>the entrance = the duplicate</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">7. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>The list has <code>n + 1</code> numbers.</p>
+<h3>Time: <code>O(n)</code></h3>
+<p>Phase 1 ends within a couple of trips round the path and loop, at most a few times <code>n</code> jumps; phase 2 takes <code>a</code> jumps, fewer than <code>n</code>.</p>
+<h3>Space: <code>O(1)</code></h3>
+<p>Three positions, and the list is never changed. The notebook's other approach keeps a set of seen values: <code>O(n)</code> time but <code>O(n)</code> memory.</p>
+
+<h2 id="mistakes">8. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Returning the meeting point of phase 1.</strong> That's some position inside the loop, not necessarily the entrance.</li>
+<li><strong>Starting at position <code>n</code> or 1 instead of 0.</strong> Position 0 is the only one guaranteed to sit outside the loop.</li>
+<li><strong>Using <code>while slow != fast</code> before the first move.</strong> Both start at 0, so the loop wouldn't run; that's why the code uses <code>while True</code> and checks after moving.</li>
+<li><strong>Sorting or marking the list.</strong> Fast, but both change the input, which the problem forbids.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def duplicate_floyd(nums: list[int]) -> int:", "    slow = 0", "    fast = 0", "    while True:", "        slow = nums[slow]", "        fast = nums[nums[fast]]", "        if slow == fast:", "            break", "    finder = 0", "    while finder != slow:", "        finder = nums[finder]", "        slow = nums[slow]", "    return finder"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "[1,3,4,2,2] → 2", text: "1, 3, 4, 2, 2", input: [1, 3, 4, 2, 2]},
+  {name: "[3,1,3,4,2] → 3", text: "3, 1, 3, 4, 2", input: [3, 1, 3, 4, 2]},
+  {name: "[2,5,9,6,9,3,8,9,7,1] → 9", text: "2, 5, 9, 6, 9, 3, 8, 9, 7, 1", input: [2, 5, 9, 6, 9, 3, 8, 9, 7, 1]},
+];
+function parseInput(x){
+  const parts = x.split(",").map(s => s.trim()).filter(Boolean);
+  if (parts.length < 2 || parts.length > 10) return {ok: false, err: "Use between 2 and 10 numbers."};
+  if (!parts.every(p => /^\d+$/.test(p))) return {ok: false, err: "Use whole numbers."};
+  const a = parts.map(Number), n = a.length - 1;
+  if (!a.every(v => v >= 1 && v <= n)) return {ok: false, err: `With ${a.length} numbers, each must be from 1 to ${n}.`};
+  const dup = new Set(a.filter((v, i) => a.indexOf(v) !== i));
+  if (dup.size !== 1) return {ok: false, err: "Exactly one value should repeat (it may appear more than twice)."};
+  return {ok: true, value: a};
+}
+function buildSteps(nums){
+  const steps = [];
+  let slow = 0, fast = 0, finder = null;
+  const base = extra => Object.assign({nums, slow, fast, finder}, extra);
+  steps.push(base({lines: [2, 3], vars: {slow, fast}, cap: `Both <code>slow</code> and <code>fast</code> start at position 0.`}));
+  while (true){
+    const s0 = slow, f0 = fast;
+    slow = nums[slow]; fast = nums[nums[fast]];
+    const met = slow === fast;
+    steps.push(base({phase: 1, lines: met ? [4, 5, 6, 7, 8] : [4, 5, 6, 7], vars: {slow, fast}, row: ["1", `slow ${s0}→${slow}`, `fast ${f0}→${nums[f0]}→${fast}`, met ? "meet" : ""],
+      cap: `Phase 1: <code>slow = nums[${s0}] = ${slow}</code>; <code>fast = nums[nums[${f0}]] = nums[${nums[f0]}] = ${fast}</code>. ${met ? `Both are at ${slow}: they met inside the loop. <code>break</code>.` : "Not at the same position yet."}`}));
+    if (met) break;
+  }
+  finder = 0;
+  steps.push(base({phase: 2, lines: [9], vars: {finder, slow}, cap: `Phase 2: <code>finder</code> starts at position 0; <code>slow</code> stays at the meeting point ${slow}.`}));
+  while (finder !== slow){
+    const a = finder, b = slow;
+    finder = nums[finder]; slow = nums[slow];
+    steps.push(base({phase: 2, lines: [10, 11, 12], vars: {finder, slow}, row: ["2", `finder ${a}→${finder}`, `slow ${b}→${slow}`, finder === slow ? "meet" : ""],
+      cap: `<code>finder = nums[${a}] = ${finder}</code>, <code>slow = nums[${b}] = ${slow}</code>. ${finder === slow ? "Same position: the entrance." : "Not yet."}`}));
+  }
+  steps.push(base({phase: 2, found: finder, lines: [10, 13], vars: {finder}, tone: "win", result: finder,
+    cap: `<code>finder == slow == ${finder}</code>: the cycle's entrance. <code>return ${finder}</code>. Check: ${finder} appears at positions ${nums.map((v, i) => v === finder ? i : null).filter(v => v !== null).join(" and ")}.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// linkSvg(nodes, {ptrs: {i: "label"}, title}) - nodes: [{text, next: idx|null|undefined, rand: idx|null|undefined, cls: "cur"|"good"|"bad"|"seen"|"dim"|""}]
+// nodes sit in a row; next arrows go right (straight to a neighbour, arcs above otherwise); rand arrows are dashed arcs below.
+let _lid = 0;
+function linkSvg(nodes, o = {}){
+  const n = nodes.length, BW = 46, GAP = 30, X0 = 14, W = Math.max(120, X0 * 2 + n * BW + Math.max(0, n - 1) * GAP + 40);
+  const arcH = d => 18 + d * 7;
+  let up = 0, down = 0;
+  nodes.forEach((nd, i) => { const t = nd.next; if (t !== null && t !== undefined && t !== i + 1){ if (t > i) up = Math.max(up, arcH(t - i)); else down = Math.max(down, arcH(i - t)); }
+    if (nd.rand !== undefined && nd.rand !== null) down = Math.max(down, 26 + Math.abs(nd.rand - i) * 6); });
+  const hasSub = nodes.some(nd => nd.sub), hasPtr = o.ptrs && Object.keys(o.ptrs).length;
+  const Y = 18 + Math.max(hasSub ? 14 : 0, up * 0.75) + 18, H = Y + 18 + down * 0.75 + (hasPtr ? 22 : 8), id = "m" + (++_lid);
+  const cx = i => X0 + i * (BW + GAP) + BW / 2;
+  const fills = {cur: "var(--hi)", good: "var(--good)", bad: "var(--bad)", seen: "var(--seen)", dim: "var(--bg)"};
+  const strokes = {cur: "var(--hi-bd)", good: "var(--good-bd)", bad: "var(--bad-bd)", seen: "var(--seen-bd)"};
+  let g = `<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>` +
+          `<marker id="${id}r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--seen-bd)"/></marker></defs>`;
+  nodes.forEach((nd, i) => {
+    const t = nd.next;
+    if (t === null){ g += `<line x1="${cx(i) + BW / 2}" y1="${Y}" x2="${cx(i) + BW / 2 + 12}" y2="${Y}" stroke="var(--muted)" stroke-width="1.5"/><text x="${cx(i) + BW / 2 + 14}" y="${Y + 4}" font-size="10" fill="var(--muted)">None</text>`; }
+    else if (t !== undefined){
+      if (t === i + 1) g += `<line x1="${cx(i) + BW / 2}" y1="${Y}" x2="${cx(t) - BW / 2 - 2}" y2="${Y}" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#${id})"/>`;
+      else { const up = t > i, dy = (up ? -1 : 1) * (18 + Math.abs(t - i) * 7), x1 = cx(i), x2 = cx(t) + (t === i ? 8 : 0), y1 = Y + (up ? -18 : 18);
+        g += `<path d="M${x1},${y1} C${x1},${y1 + dy} ${x2},${y1 + dy} ${x2},${y1 + (t === i ? 0 : 0)}" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#${id})"/>`; }
+    }
+    if (nd.rand !== undefined && nd.rand !== null){
+      const t2 = nd.rand, x1 = cx(i) - 6, x2 = cx(t2) + 6, dy = 26 + Math.abs(t2 - i) * 6;
+      g += `<path d="M${x1},${Y + 18} C${x1},${Y + 18 + dy} ${x2},${Y + 18 + dy} ${x2},${Y + 20}" fill="none" stroke="var(--seen-bd)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#${id}r)"/>`;
+    }
+  });
+  nodes.forEach((nd, i) => {
+    g += `<rect x="${cx(i) - BW / 2}" y="${Y - 18}" width="${BW}" height="36" rx="8" fill="${fills[nd.cls] || "var(--card)"}" stroke="${strokes[nd.cls] || "var(--muted)"}" stroke-width="${nd.cls ? 2 : 1.2}" ${nd.cls === "dim" ? 'opacity=".45"' : ""}/>` +
+         `<text x="${cx(i)}" y="${Y + 5}" font-size="14" font-weight="700" text-anchor="middle" fill="var(--fg)">${nd.text}</text>`;
+    if (nd.sub) g += `<text x="${cx(i)}" y="${Y - 24}" font-size="10" text-anchor="middle" fill="var(--muted)">${nd.sub}</text>`;
+    if (o.ptrs && o.ptrs[i]) g += `<text x="${cx(i)}" y="${H - 8}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--accent)">${o.ptrs[i]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="${o.title || "linked list"}">${g}</svg>`;
+}
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+const TRACE_HEAD = ["phase", "pointer A", "pointer B", ""];
+function traceRow(s){ return s.row || null; }
+function graph(nums, ptrs, cls){
+  return linkSvg(nums.map((v, i) => ({text: i, next: v, sub: `val ${v}`, cls: cls(i)})), {ptrs, title: "positions and their arrows"});
+}
+function renderViz(st, host){
+  const ptrs = {};
+  const add = (k, l) => { if (k !== null && k !== undefined) ptrs[k] = ptrs[k] ? ptrs[k] + "," + l : l; };
+  add(st.slow, "slow"); if (st.phase !== 2) add(st.fast, "fast"); else add(st.finder, "finder");
+  host.innerHTML = `<div class="panel"><h4>nums</h4>${arrHtml(st.nums, {fmt: v => v})}</div>` +
+    `<div class="viz">${graph(st.nums, ptrs, i => i === st.found ? "good" : i === st.slow ? "cur" : (st.phase === 2 ? i === st.finder : i === st.fast) ? "seen" : "")}</div>`;
+}
+// walk demo (section 2)
+const WN = [1, 3, 4, 2, 2]; let wPos = 0, wPath = [0];
+function walk(){
+  $("walkSvg").innerHTML = graph(WN, {[wPos]: "i"}, i => i === wPos ? "cur" : wPath.includes(i) ? "seen" : "");
+  const rep = wPath.indexOf(wPos) !== wPath.length - 1;
+  $("walkOut").innerHTML = `path: ${wPath.join(" → ")}` + (rep ? `<br>Position ${wPos} again: the walk is going round a loop that starts at <strong>${wPos}</strong>, the duplicate value.` : "");
+}
+$("walkStep").addEventListener("click", () => { wPos = WN[wPos]; wPath.push(wPos); walk(); });
+$("walkReset").addEventListener("click", () => { wPos = 0; wPath = [0]; walk(); });
+walk();
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

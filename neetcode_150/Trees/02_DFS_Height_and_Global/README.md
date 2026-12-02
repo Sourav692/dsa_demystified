@@ -58,9 +58,9 @@ def solve(root):
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | Balanced Binary Tree | 🟢 Easy | Return height, or `-1` as a sentinel when a subtree is unbalanced; no global needed | `O(n)` | `O(h)` | [ipynb](balanced_binary_tree.ipynb) | [html](balanced_binary_tree.html) |
-| 2 | Diameter of Binary Tree | 🟢 Easy | Return height; global `best = max(best, left + right)` (edges) | `O(n)` | `O(h)` | [ipynb](diameter_of_binary_tree.ipynb) | [html](diameter_of_binary_tree.html) |
-| 3 | Binary Tree Maximum Path Sum | 🔴 Hard | Return best downward *gain* `node.val + max(left, right)`, clamping negative arms to `0`; global best = `node.val + left + right`, seeded with `-inf` | `O(n)` | `O(h)` | [ipynb](binary_tree_maximum_path_sum.ipynb) | [html](binary_tree_maximum_path_sum.html) |
+| 1 | Balanced Binary Tree | 🟢 Easy | Return height, or `-1` as a sentinel when a subtree is unbalanced; no global needed | `O(n)` | `O(h)` | [ipynb](balanced_binary_tree.ipynb) | [html](balanced_binary_tree.html) · [step by step](balanced_binary_tree_optimal_explained.html) |
+| 2 | Diameter of Binary Tree | 🟢 Easy | Return height; global `best = max(best, left + right)` (edges) | `O(n)` | `O(h)` | [ipynb](diameter_of_binary_tree.ipynb) | [html](diameter_of_binary_tree.html) · [step by step](diameter_of_binary_tree_optimal_explained.html) |
+| 3 | Binary Tree Maximum Path Sum | 🔴 Hard | Return best downward *gain* `node.val + max(left, right)`, clamping negative arms to `0`; global best = `node.val + left + right`, seeded with `-inf` | `O(n)` | `O(h)` | [ipynb](binary_tree_maximum_path_sum.ipynb) | [html](binary_tree_maximum_path_sum.html) · [step by step](binary_tree_maximum_path_sum_optimal_explained.html) |
 
 `h` = tree height (`log n` when balanced, `n` for a one-sided chain). Each notebook's brute force re-measures heights or downward sums at every node (`O(n²)` upper bound) and benchmarks it against the one-pass DFS.
 

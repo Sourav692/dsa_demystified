@@ -55,7 +55,7 @@ def decode(s):
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Encode and Decode Strings](https://leetcode.com/problems/encode-and-decode-strings/) (LeetCode Premium, free on [neetcode.io](https://neetcode.io/problems/string-encode-and-decode)) | Medium | None: the template as is | `O(total length)` | `O(total length)` | [notebook](encode_and_decode_strings.ipynb) | [interactive](encode_and_decode_strings.html) |
+| 1 | [Encode and Decode Strings](https://leetcode.com/problems/encode-and-decode-strings/) (LeetCode Premium, free on [neetcode.io](https://neetcode.io/problems/string-encode-and-decode)) | Medium | None: the template as is | `O(total length)` | `O(total length)` | [notebook](encode_and_decode_strings.ipynb) | [interactive](encode_and_decode_strings.html) · [step by step](encode_and_decode_strings_optimal_explained.html) |
 
 The notebook also shows the naive scheme (`"#".join` + `split("#")`): same `O(total length)` cost in its benchmark (both ≈2× per doubling), but wrong output: `["a#b"]` decodes to `['a', 'b']`.
 

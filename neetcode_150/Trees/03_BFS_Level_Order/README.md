@@ -53,8 +53,8 @@ def level_order(root):
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/) | Medium | None: the template as is, recording each level's full list | `O(n)` | `O(n)` | [notebook](binary_tree_level_order_traversal.ipynb) | [interactive](binary_tree_level_order_traversal.html) |
-| 2 | [Binary Tree Right Side View](https://leetcode.com/problems/binary-tree-right-side-view/) | Medium | Record only the last node popped in each level (`res.append(node.val)` after the inner loop) | `O(n)` | `O(w)` | [notebook](binary_tree_right_side_view.ipynb) | [interactive](binary_tree_right_side_view.html) |
+| 1 | [Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/) | Medium | None: the template as is, recording each level's full list | `O(n)` | `O(n)` | [notebook](binary_tree_level_order_traversal.ipynb) | [interactive](binary_tree_level_order_traversal.html) · [step by step](binary_tree_level_order_traversal_optimal_explained.html) |
+| 2 | [Binary Tree Right Side View](https://leetcode.com/problems/binary-tree-right-side-view/) | Medium | Record only the last node popped in each level (`res.append(node.val)` after the inner loop) | `O(n)` | `O(w)` | [notebook](binary_tree_right_side_view.ipynb) | [interactive](binary_tree_right_side_view.html) · [step by step](binary_tree_right_side_view_optimal_explained.html) |
 
 `w` = the widest level of the tree. Both notebooks also solve the problem with DFS that tracks depth (`O(n)` time, `O(h)` space); Right Side View adds a brute force that rescans the tree once per depth (`O(n·h)`, measured ≈4× per doubling on a chain-shaped tree).
 

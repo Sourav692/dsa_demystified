@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LRU Cache, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="lru_cache.ipynb">← Notebook (all approaches)</a><a href="lru_cache.html">Short visual explainer</a><a href="README.md">Hash Map Design pattern</a></div>
+<h1>LRU Cache, step by step</h1>
+<p class="lead">LeetCode 146 · the optimal solution (Approach 2: a hash map plus a doubly linked recency list), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#two">The key idea: two structures working together</a></li><li><a href="#dll">Doubly linked lists and sentinel nodes</a></li><li><a href="#classes">Classes, objects and <code>self</code></a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>A <strong>cache</strong> is a small, fast store that keeps a limited number of <code>key → value</code> pairs. This one holds at most <code>capacity</code> pairs. When it's full and a new key arrives, it throws out (<strong>evicts</strong>) the <strong>least recently used</strong> key: the one that was read or written longest ago. That rule gives the name: LRU.</p>
+<ul>
+<li><code>get(key)</code> returns the key's value, or <code>-1</code> if it isn't stored. A successful <code>get</code> counts as a use.</li>
+<li><code>put(key, value)</code> stores or updates the pair. It counts as a use, and may evict.</li>
+</ul>
+<p>Both must take <code>O(1)</code> time on average: no scanning.</p>
+<p>Example, capacity 2: <code>put(1, 1)</code>, <code>put(2, 2)</code>, <code>get(1)</code> → 1 (now 2 is the least recent), <code>put(3, 3)</code> evicts key 2, so <code>get(2)</code> → −1.</p>
+
+<h2 id="two">2. The key idea: two structures working together</h2>
+
+<p>Two jobs need doing fast:</p>
+<ol>
+<li><strong>Find a key</strong> in <code>O(1)</code>: a dictionary (<code>self.nodes</code>) maps each key to its node.</li>
+<li><strong>Keep the keys in order of last use</strong>, and move any key to the "most recent" end in <code>O(1)</code>: a <strong>doubly linked list</strong>. The least recent key sits right after <code>head</code>; the most recent right before <code>tail</code>.</li>
+</ol>
+<p>The <code>in</code> question is fast because of <strong>hashing</strong>. When a key goes into a dictionary, Python turns it into a number (its <em>hash</em>), and that number decides which slot of the dictionary's internal table holds the key. To answer <code>in</code>, Python computes the hash again and looks in that one slot instead of reading every stored value. That takes about the same time whether the dictionary holds 2 keys or 2 million, which is written <code>O(1)</code>, "constant time".</p>
+<p>The dictionary hands you the node directly, so moving it never requires searching the list.</p>
+
+<h2 id="dll">3. Doubly linked lists and sentinel nodes</h2>
+
+<p>In a <strong>linked list</strong> each node points to the next one. In a <strong>doubly</strong> linked list each node also points back to the previous one: <code>node.prev</code> and <code>node.next</code>. With both links, a node can unhook itself from the middle of the list knowing only itself:</p>
+<ul>
+<li><code>_detach(node)</code>: make its left neighbour point past it (<code>node.prev.next = node.next</code>) and its right neighbour point back past it (<code>node.next.prev = node.prev</code>).</li>
+<li><code>_append(node)</code>: insert it just before <code>tail</code>, fixing four links.</li>
+</ul>
+<p><code>head</code> and <code>tail</code> are <strong>sentinel nodes</strong>: empty placeholder nodes that are always at the two ends. Because every real node always has a neighbour on both sides, detach and append never need special cases for an empty list or the first or last node.</p>
+<p>Each <code>CacheNode</code> stores its own <code>key</code> too, so that when it's evicted the code knows which dictionary entry to delete. (A name starting with <code>_</code>, like <code>_detach</code>, marks a helper method meant for use inside the class.)</p>
+
+<h2 id="classes">4. Classes, objects and <code>self</code></h2>
+
+<p><code>LRUCache</code> is a <strong>class</strong>: a blueprint bundling data with its functions (<strong>methods</strong>). <code>LRUCache(2)</code> builds one object; <code>__init__</code> runs then and sets up <code>self.capacity</code>, <code>self.nodes</code> and the two sentinels. <code>self</code> is the object itself, so every method sees the same data. The notebook's <code>run_lru_linked</code> replays a list of operations and collects the outputs (<code>put</code> outputs <code>None</code>).</p>
+
+<h2 id="code">5. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted"><code>CacheNode</code> (fields <code>key</code>, <code>value</code>, <code>prev</code>, <code>next</code>) is defined in the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–8</td><td>Set up: capacity, the key → node dictionary, and two linked sentinels (comments mark which end is which).</td></tr>
+<tr><td>10–12</td><td><code>_detach</code>: unhook a node by linking its neighbours to each other.</td></tr>
+<tr><td>14–19</td><td><code>_append</code>: insert a node just before <code>tail</code> (the most recent end).</td></tr>
+<tr><td>21–23</td><td><code>get</code>: unknown key → −1.</td></tr>
+<tr><td>24–27</td><td>Known key: move its node to the most recent end and return the value.</td></tr>
+<tr><td>29–33</td><td><code>put</code> on a known key: update the value and unhook the node.</td></tr>
+<tr><td>34–36</td><td>New key: make a node and record it in the dictionary.</td></tr>
+<tr><td>37</td><td>Either way, the node goes to the most recent end.</td></tr>
+<tr><td>38–41</td><td>Over capacity: evict the node right after <code>head</code> (least recent) from the list and the dictionary.</td></tr>
+<tr><td>44–52</td><td><code>run_lru_linked</code>: replays a list of operations and collects their results.</td></tr>
+</table></div>
+
+<h2 id="walk">6. Interactive walkthrough</h2>
+<p>Pick an example, or type a capacity, then <code>|</code>, then operations separated by <code>;</code> (for example <code>2 | put 1 1; put 2 2; get 1; put 3 3; get 2</code>), and step through the code. The list is drawn from least recent (left) to most recent (right); every arrow also has a matching <code>prev</code> link going back.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your input:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 2 | put 1 1; put 2 2; get 1; put 3 3; get 2">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>node just used</span>
+<span><i class="sw" style="background:var(--bad);border-color:var(--bad-bd)"></i>being evicted</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">7. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<h3>Time: <code>O(1)</code> average per <code>get</code> and <code>put</code></h3>
+<p>Each does at most one or two dictionary operations (average <code>O(1)</code> thanks to hashing) and a fixed number of link changes. Nothing is ever scanned.</p>
+<h3>Space: <code>O(capacity)</code></h3>
+<p>At most <code>capacity</code> nodes and dictionary entries, plus the two sentinels. The notebook's Approach 1 keeps recency in a plain list and must search it to move a key: <code>O(capacity)</code> per operation.</p>
+
+<h2 id="mistakes">8. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Forgetting that <code>get</code> counts as a use.</strong> A read key must move to the most recent end.</li>
+<li><strong>Evicting before inserting, or evicting on an update.</strong> Updating an existing key doesn't grow the cache, so the size check only matters for new keys (the code checks the size after appending, which handles both).</li>
+<li><strong>Not storing the key in the node.</strong> Then the evicted node's dictionary entry can't be found without a search.</li>
+<li><strong>A singly linked list.</strong> Without <code>prev</code>, unhooking a node from the middle needs its predecessor, which takes a scan to find.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["class LRUCache:", "    def __init__(self, capacity: int):", "        self.capacity = capacity", "        self.nodes = {}", "        self.head = CacheNode()  # Least-recent boundary.", "        self.tail = CacheNode()  # Most-recent boundary.", "        self.head.next = self.tail", "        self.tail.prev = self.head", "", "    def _detach(self, node):", "        node.prev.next = node.next", "        node.next.prev = node.prev", "", "    def _append(self, node):", "        previous = self.tail.prev", "        previous.next = node", "        node.prev = previous", "        node.next = self.tail", "        self.tail.prev = node", "", "    def get(self, key: int) -> int:", "        if key not in self.nodes:", "            return -1", "        node = self.nodes[key]", "        self._detach(node)", "        self._append(node)", "        return node.value", "", "    def put(self, key: int, value: int) -> None:", "        if key in self.nodes:", "            node = self.nodes[key]", "            node.value = value", "            self._detach(node)", "        else:", "            node = CacheNode(key, value)", "            self.nodes[key] = node", "        self._append(node)", "        if len(self.nodes) > self.capacity:", "            victim = self.head.next", "            self._detach(victim)", "            del self.nodes[victim.key]", "", "", "def run_lru_linked(capacity: int, operations: list[list]) -> list:", "    cache = LRUCache(capacity)", "    results = []", "    for operation in operations:", "        if operation[0] == \"get\":", "            results.append(cache.get(operation[1]))", "        else:", "            results.append(cache.put(operation[1], operation[2]))", "    return results"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "LeetCode example", text: "2 | put 1 1; put 2 2; get 1; put 3 3; get 2; put 4 4; get 1; get 3; get 4",
+   input: {cap: 2, ops: [["put", 1, 1], ["put", 2, 2], ["get", 1], ["put", 3, 3], ["get", 2], ["put", 4, 4], ["get", 1], ["get", 3], ["get", 4]]}},
+  {name: "update keeps size", text: "2 | put 1 1; put 2 2; put 1 10; put 3 3; get 1; get 2",
+   input: {cap: 2, ops: [["put", 1, 1], ["put", 2, 2], ["put", 1, 10], ["put", 3, 3], ["get", 1], ["get", 2]]}},
+];
+function parseInput(x){
+  const h = x.split("|");
+  if (h.length !== 2) return {ok: false, err: "Write the capacity, then |, then operations."};
+  const ct = h[0].trim();
+  if (!/^\d+$/.test(ct) || Number(ct) < 1 || Number(ct) > 4) return {ok: false, err: "Capacity must be a whole number from 1 to 4."};
+  const parts = h[1].split(";").map(s => s.trim()).filter(Boolean), ops = [];
+  if (!parts.length || parts.length > 12) return {ok: false, err: "Use 1 to 12 operations."};
+  for (const p of parts){
+    let m;
+    if ((m = p.match(/^put\s+(\d+)\s+(\d+)$/i))) ops.push(["put", Number(m[1]), Number(m[2])]);
+    else if ((m = p.match(/^get\s+(\d+)$/i))) ops.push(["get", Number(m[1])]);
+    else return {ok: false, err: `Couldn't read "${p}". Write put KEY VALUE or get KEY.`};
+  }
+  return {ok: true, value: {cap: Number(ct), ops}};
+}
+function buildSteps({cap, ops}){
+  const order = [], vals = new Map(), out = [], steps = [];
+  const base = extra => Object.assign({cap, ops, order: order.slice(), vals: [...vals.entries()]}, extra);
+  steps.push(base({lines: [2, 3, 4, 5, 6, 7, 8], vars: {capacity: cap}, cap: `<code>LRUCache(${cap})</code>: an empty dictionary and two sentinels, <code>head ⇄ tail</code>.`}));
+  ops.forEach((op, oi) => {
+    if (op[0] === "get"){
+      const k = op[1];
+      if (!vals.has(k)){ out.push(-1); steps.push(base({oi, lines: [21, 22, 23], vars: {key: k}, row: [`get(${k})`, -1, "not stored"], cap: `<code>get(${k})</code>: ${k} isn't in <code>self.nodes</code>. Return −1.`})); return; }
+      order.splice(order.indexOf(k), 1); order.push(k); out.push(vals.get(k));
+      steps.push(base({oi, hl: k, lines: [21, 22, 24, 25, 26, 27], vars: {key: k}, row: [`get(${k})`, vals.get(k), "moved to most recent"],
+        cap: `<code>get(${k})</code>: the dictionary gives its node directly. Detach it and append it before <code>tail</code>: it's now the most recently used. Return ${vals.get(k)}.`}));
+    } else {
+      const [, k, v] = op, known = vals.has(k);
+      vals.set(k, v);
+      if (known) order.splice(order.indexOf(k), 1);
+      order.push(k); out.push(null);
+      steps.push(base({oi, hl: k, lines: known ? [29, 30, 31, 32, 33, 37] : [29, 30, 34, 35, 36, 37], vars: {key: k, value: v, size: vals.size},
+        row: [`put(${k}, ${v})`, "None", known ? "updated, moved to most recent" : "new node"],
+        cap: known ? `<code>put(${k}, ${v})</code>: ${k} is already stored. Update its value to ${v}, detach it, append it at the most recent end.` : `<code>put(${k}, ${v})</code>: new key. Make a node, record it in the dictionary, append it at the most recent end.${vals.size > cap ? ` That's ${vals.size} keys, over the capacity of ${cap}.` : ""}`}));
+      if (vals.size > cap){
+        const victim = order[0];
+        steps.push(base({oi, evict: victim, lines: [38, 39], vars: {size: vals.size, capacity: cap}, cap: `Over capacity. The least recently used key is the one right after <code>head</code>: ${victim}.`}));
+        order.shift(); vals.delete(victim);
+        steps.push(base({oi, lines: [40, 41], vars: {size: vals.size}, row: ["", "", `evicted ${victim}`], cap: `Detach node ${victim} from the list and <code>del self.nodes[${victim}]</code>. The cache is back to ${vals.size} key${vals.size === 1 ? "" : "s"}.`}));
+      }
+    }
+  });
+  const last = steps[steps.length - 1];
+  last.result = out.slice(); last.tone = "win";
+  last.cap += ` All outputs: <code>[${out.map(v => v === null ? "None" : v).join(", ")}]</code>.`;
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// linkSvg(nodes, {ptrs: {i: "label"}, title}) - nodes: [{text, next: idx|null|undefined, rand: idx|null|undefined, cls: "cur"|"good"|"bad"|"seen"|"dim"|""}]
+// nodes sit in a row; next arrows go right (straight to a neighbour, arcs above otherwise); rand arrows are dashed arcs below.
+let _lid = 0;
+function linkSvg(nodes, o = {}){
+  const n = nodes.length, BW = 46, GAP = 30, X0 = 14, W = Math.max(120, X0 * 2 + n * BW + Math.max(0, n - 1) * GAP + 40);
+  const arcH = d => 18 + d * 7;
+  let up = 0, down = 0;
+  nodes.forEach((nd, i) => { const t = nd.next; if (t !== null && t !== undefined && t !== i + 1){ if (t > i) up = Math.max(up, arcH(t - i)); else down = Math.max(down, arcH(i - t)); }
+    if (nd.rand !== undefined && nd.rand !== null) down = Math.max(down, 26 + Math.abs(nd.rand - i) * 6); });
+  const hasSub = nodes.some(nd => nd.sub), hasPtr = o.ptrs && Object.keys(o.ptrs).length;
+  const Y = 18 + Math.max(hasSub ? 14 : 0, up * 0.75) + 18, H = Y + 18 + down * 0.75 + (hasPtr ? 22 : 8), id = "m" + (++_lid);
+  const cx = i => X0 + i * (BW + GAP) + BW / 2;
+  const fills = {cur: "var(--hi)", good: "var(--good)", bad: "var(--bad)", seen: "var(--seen)", dim: "var(--bg)"};
+  const strokes = {cur: "var(--hi-bd)", good: "var(--good-bd)", bad: "var(--bad-bd)", seen: "var(--seen-bd)"};
+  let g = `<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>` +
+          `<marker id="${id}r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--seen-bd)"/></marker></defs>`;
+  nodes.forEach((nd, i) => {
+    const t = nd.next;
+    if (t === null){ g += `<line x1="${cx(i) + BW / 2}" y1="${Y}" x2="${cx(i) + BW / 2 + 12}" y2="${Y}" stroke="var(--muted)" stroke-width="1.5"/><text x="${cx(i) + BW / 2 + 14}" y="${Y + 4}" font-size="10" fill="var(--muted)">None</text>`; }
+    else if (t !== undefined){
+      if (t === i + 1) g += `<line x1="${cx(i) + BW / 2}" y1="${Y}" x2="${cx(t) - BW / 2 - 2}" y2="${Y}" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#${id})"/>`;
+      else { const up = t > i, dy = (up ? -1 : 1) * (18 + Math.abs(t - i) * 7), x1 = cx(i), x2 = cx(t) + (t === i ? 8 : 0), y1 = Y + (up ? -18 : 18);
+        g += `<path d="M${x1},${y1} C${x1},${y1 + dy} ${x2},${y1 + dy} ${x2},${y1 + (t === i ? 0 : 0)}" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#${id})"/>`; }
+    }
+    if (nd.rand !== undefined && nd.rand !== null){
+      const t2 = nd.rand, x1 = cx(i) - 6, x2 = cx(t2) + 6, dy = 26 + Math.abs(t2 - i) * 6;
+      g += `<path d="M${x1},${Y + 18} C${x1},${Y + 18 + dy} ${x2},${Y + 18 + dy} ${x2},${Y + 20}" fill="none" stroke="var(--seen-bd)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#${id}r)"/>`;
+    }
+  });
+  nodes.forEach((nd, i) => {
+    g += `<rect x="${cx(i) - BW / 2}" y="${Y - 18}" width="${BW}" height="36" rx="8" fill="${fills[nd.cls] || "var(--card)"}" stroke="${strokes[nd.cls] || "var(--muted)"}" stroke-width="${nd.cls ? 2 : 1.2}" ${nd.cls === "dim" ? 'opacity=".45"' : ""}/>` +
+         `<text x="${cx(i)}" y="${Y + 5}" font-size="14" font-weight="700" text-anchor="middle" fill="var(--fg)">${nd.text}</text>`;
+    if (nd.sub) g += `<text x="${cx(i)}" y="${Y - 24}" font-size="10" text-anchor="middle" fill="var(--muted)">${nd.sub}</text>`;
+    if (o.ptrs && o.ptrs[i]) g += `<text x="${cx(i)}" y="${H - 8}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--accent)">${o.ptrs[i]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="${o.title || "linked list"}">${g}</svg>`;
+}
+
+const TRACE_HEAD = ["operation", "returns", "effect"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const opsList = st.ops.map((op, i) => `<span class="chip${st.oi === i ? " new" : ""}" style="${st.oi !== undefined && i < st.oi ? "opacity:.55" : ""}">${op[0]}(${op.slice(1).join(", ")})</span>`).join("");
+  const vm = new Map(st.vals);
+  const nodes = [{text: "H", next: 1, cls: "dim", sub: "head"}].concat(st.order.map((k, i) => ({text: `${k}:${vm.get(k)}`, next: i + 2, cls: k === st.evict ? "bad" : k === st.hl ? "cur" : "", sub: i === 0 ? "least recent" : i === st.order.length - 1 ? "most recent" : ""})))
+    .concat([{text: "T", next: undefined, cls: "dim", sub: "tail"}]);
+  const dict = st.vals.length ? `<table class="kv"><tr><th>key</th><th>→ node (key:value)</th></tr>${st.order.map(k => `<tr class="${k === st.hl ? "active" : ""}"><td>${k}</td><td>${k}:${vm.get(k)}</td></tr>`).join("")}</table>` : '<span class="emptyset">{ } (empty)</span>';
+  host.innerHTML = `<div class="panel"><h4>operations · capacity ${st.cap}</h4><span class="chips">${opsList}</span></div>` +
+    `<div class="panel"><h4>recency list (each → also has a ← prev link)</h4><div class="viz">${linkSvg(nodes, {title: "recency list"})}</div></div>` +
+    `<div class="panel"><h4>self.nodes</h4>${dict}</div>`;
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

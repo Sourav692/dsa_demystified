@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Copy List with Random Pointer, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="copy_list_with_random_pointer.ipynb">← Notebook (all approaches)</a><a href="copy_list_with_random_pointer.html">Short visual explainer</a><a href="README.md">Hash Map Design pattern</a></div>
+<h1>Copy List with Random Pointer, step by step</h1>
+<p class="lead">LeetCode 138 · the constant-extra-space solution (Approach 2: interleave the copies, then separate), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#lists">Linked lists and references</a></li><li><a href="#hard">Why random links are the hard part</a></li><li><a href="#weave">The three passes</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>Each node of this linked list has a value, a <code>next</code> link, and a second link called <code>random</code> that may point to <strong>any</strong> node of the list, or to <code>None</code>. Make a <strong>deep copy</strong>: brand-new nodes with the same values, whose <code>next</code> and <code>random</code> links point to the corresponding <em>new</em> nodes, never to the originals.</p>
+<p>Example: values <code>[7, 13, 11, 10, 1]</code> with random links to positions <code>[None, 0, 4, 2, 0]</code> (node 13's random points to node 7, and so on). The copy must have the same shape.</p>
+
+<h2 id="lists">2. Linked lists and references</h2>
+<p>A <strong>linked list</strong> stores values in separate <strong>nodes</strong>. Each node holds a value (<code>node.val</code>) and a reference to the next node (<code>node.next</code>); the last node's <code>next</code> is <code>None</code>, Python's "nothing". You only hold the first node, the <strong>head</strong>, and reach the others by following <code>.next</code> one hop at a time. There are no positions to jump to as in a Python list.</p><p>Changing <code>node.next</code> re-routes the chain without moving any values. That is the main thing linked-list code does.</p><p><code>x is not None</code> checks that <code>x</code> refers to a real node. A <strong>dummy node</strong> is a throwaway node placed before the real head, so the code never has to treat "the first node" as a special case; the answer is <code>dummy.next</code>.</p>
+<p>A <strong>reference</strong> is how one object points at another: <code>a.random = b</code> doesn't copy <code>b</code>, it makes <code>a.random</code> lead to the very same node. A <strong>shallow</strong> copy would copy the nodes but keep links into the old list; a <strong>deep</strong> copy rebuilds every link inside the new list.</p>
+
+<h2 id="hard">3. Why random links are the hard part</h2>
+
+<p>Copying values and <code>next</code> links is easy: walk the list and build new nodes as you go. But a copy's <code>random</code> must point to the <em>copy</em> of some node, and that copy might not exist yet, or you might not know where it is.</p>
+<p>The simple fix is a dictionary from each original node to its copy (the notebook's Approach 1). That costs <code>O(n)</code> extra memory. This approach avoids the dictionary with a trick: put each copy <strong>right after its original</strong> in the chain. Then "the copy of node X" is always just <code>X.next</code>.</p>
+
+<h2 id="weave">4. The three passes</h2>
+
+<ol>
+<li><strong>Interleave.</strong> For every original node, create its copy and splice it in directly after it: <code>A → A' → B → B' → …</code>. <code>RandomNode(current.val, current.next)</code> makes a node with the same value whose <code>next</code> is the original's old successor.</li>
+<li><strong>Translate random links.</strong> For each original <code>X</code>, its copy is <code>X.next</code>. If <code>X.random</code> is some node <code>R</code>, the copy's random must be <code>R</code>'s copy, which is <code>R.next</code>: <code>copied.random = current.random.next</code>. If <code>X.random</code> is <code>None</code>, so is the copy's. (<code>A if condition else B</code> picks between the two.)</li>
+<li><strong>Separate.</strong> Walk again, re-linking every original to the next original and every copy to the next copy. The input list ends up exactly as it started, and the copies form their own list.</li>
+</ol>
+
+<h2 id="code">5. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted"><code>RandomNode</code> (fields <code>val</code>, <code>next</code>, <code>random</code>) is defined in the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–3</td><td>Defines the function; an empty list copies to <code>None</code>.</td></tr>
+<tr><td>4–8</td><td>Pass 1: make each copy and splice it in right after its original.</td></tr>
+<tr><td>9–13</td><td>Pass 2: each copy's random = the copy of its original's random target (that target's <code>.next</code>).</td></tr>
+<tr><td>14</td><td>The first copy will be the new list's head.</td></tr>
+<tr><td>15–20</td><td>Pass 3: give the originals back their old <code>next</code> links and chain the copies together.</td></tr>
+<tr><td>21</td><td>Returns the copy's head.</td></tr>
+</table></div>
+
+<h2 id="walk">6. Interactive walkthrough</h2>
+<p>Pick an example, or type values, then <code>|</code>, then each node's random target as a position from 0, or <code>-</code> for None (for example <code>7, 13, 11 | -, 0, 0</code>), and step through the code. Solid arrows are <code>next</code>; dashed purple arrows are <code>random</code>. Copies are marked with a ′.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your list:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 7, 13, 11 | -, 0, 0">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>current original</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>copy nodes</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">7. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the number of nodes.</p>
+<h3>Time: <code>O(n)</code></h3>
+<p>Three passes over the (interleaved) list, each doing a fixed amount of work per node.</p>
+<h3>Space: <code>O(1)</code> extra, plus the copy</h3>
+<p>The <code>n</code> new nodes are the answer itself. Beyond them the code uses a couple of references, because the interleaving replaces the original-to-copy dictionary of Approach 1, which needs <code>O(n)</code> extra memory.</p>
+
+<h2 id="mistakes">8. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Pointing a copy's random at the original node.</strong> That's a shallow copy; the answer must only reference new nodes.</li>
+<li><strong>Setting randoms during pass 1.</strong> A random target further along the list has no copy yet.</li>
+<li><strong>Forgetting <code>if current.random</code>.</strong> <code>None.next</code> raises <code>AttributeError</code>.</li>
+<li><strong>Not restoring the input.</strong> The originals must get their old <code>next</code> links back, or the caller's list is left interleaved.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def copy_random_weave(head):", "    if head is None:", "        return None", "    current = head", "    while current is not None:", "        copied = RandomNode(current.val, current.next)", "        current.next = copied", "        current = copied.next", "    current = head", "    while current is not None:", "        copied = current.next", "        copied.random = current.random.next if current.random else None", "        current = copied.next", "    copied_head = head.next", "    current = head", "    while current is not None:", "        copied = current.next", "        current.next = copied.next  # Restore the original next link.", "        copied.next = copied.next.next if copied.next else None", "        current = current.next", "    return copied_head"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "LeetCode example", text: "7, 13, 11, 10, 1 | -, 0, 4, 2, 0", input: {vals: [7, 13, 11, 10, 1], rand: [null, 0, 4, 2, 0]}},
+  {name: "[1, 2], random 1, 1", text: "1, 2 | 1, 1", input: {vals: [1, 2], rand: [1, 1]}},
+  {name: "[3, 3, 3]", text: "3, 3, 3 | -, 0, -", input: {vals: [3, 3, 3], rand: [null, 0, null]}},
+];
+function parseInput(x){
+  const h = x.split("|");
+  if (h.length !== 2) return {ok: false, err: "Write the values, then |, then the random targets."};
+  const v = h[0].split(",").map(s => s.trim()).filter(Boolean), r = h[1].split(",").map(s => s.trim()).filter(Boolean);
+  if (v.length !== r.length) return {ok: false, err: "Give one random target per value."};
+  if (v.length > 5) return {ok: false, err: "Use at most 5 nodes so the drawing stays readable."};
+  if (!v.every(p => /^-?\d+$/.test(p))) return {ok: false, err: "Values must be whole numbers."};
+  if (!r.every(p => p === "-" || (/^\d+$/.test(p) && Number(p) < v.length))) return {ok: false, err: `Random targets must be - or a position from 0 to ${v.length - 1}.`};
+  return {ok: true, value: {vals: v.map(Number), rand: r.map(p => p === "-" ? null : Number(p))}};
+}
+// ids: originals 0..n-1, copies n..2n-1 ; next/random hold ids or null
+function buildSteps({vals, rand}){
+  const n = vals.length, steps = [];
+  if (!n){ steps.push({vals, nodes: [], next: {}, random: {}, lines: [2, 3], vars: {}, tone: "win", result: [[[], []], [[], []]], cap: "The list is empty: <code>return None</code>."}); return steps; }
+  const next = {}, random = {}, made = [];
+  for (let i = 0; i < n; i++){ next[i] = i + 1 < n ? i + 1 : null; random[i] = rand[i]; }
+  const base = extra => Object.assign({vals, n, made: made.slice(), next: Object.assign({}, next), random: Object.assign({}, random)}, extra);
+  steps.push(base({lines: [2, 4], vars: {}, cap: `Pass 1 starts with <code>current</code> at the head.`, cur: 0}));
+  for (let i = 0; i < n; i++){
+    const c = n + i; made.push(c); next[c] = next[i]; random[c] = null; next[i] = c;
+    steps.push(base({cur: i, hl: c, lines: [5, 6, 7, 8], vars: {}, cap: `Copy node ${vals[i]} as ${vals[i]}′ and splice it in right after the original: ${vals[i]} → ${vals[i]}′ → ${next[c] === null ? "None" : vals[next[c]]}. Move <code>current</code> to the next original.`}));
+  }
+  steps.push(base({lines: [9], vars: {}, cur: 0, cap: `Pass 2: every copy sits right after its original. Now fix the copies' random links.`}));
+  for (let i = 0; i < n; i++){
+    const c = n + i, t = random[i];
+    random[c] = t === null ? null : next[t];
+    steps.push(base({cur: i, hl: c, lines: [10, 11, 12, 13], vars: {}, row: [`${vals[i]}′`, t === null ? "None" : `copy of node at ${t} (${vals[t]}′)`],
+      cap: t === null ? `Node ${vals[i]}'s random is None, so ${vals[i]}′'s random is None.` : `Node ${vals[i]}'s random is the node ${vals[t]} at position ${t}. Its copy is that node's <code>.next</code>, ${vals[t]}′, so <code>${vals[i]}′.random</code> points there.`}));
+  }
+  steps.push(base({lines: [14, 15], vars: {}, cur: 0, cap: `Pass 3: <code>copied_head</code> = ${vals[0]}′. Now pull the two chains apart.`}));
+  for (let i = 0; i < n; i++){
+    const c = n + i;
+    next[i] = next[c];
+    next[c] = next[c] === null ? null : next[next[c]];
+    steps.push(base({cur: i, hl: c, lines: [16, 17, 18, 19, 20], vars: {}, cap: `Restore node ${vals[i]}'s link to ${next[i] === null ? "None" : vals[next[i]]}; link ${vals[i]}′ to ${next[c] === null ? "None" : vals[next[c] - n] + "′"}.`}));
+  }
+  const sig = start => { const vs = [], rs = [], pos = {}; let c = start, k = 0; const ids = []; while (c !== null){ pos[c] = k++; ids.push(c); c = next[c]; } ids.forEach(id => { vs.push(vals[id % n]); rs.push(random[id] === null ? null : pos[random[id]]); }); return [vs, rs]; };
+  steps.push(base({lines: [21], vars: {}, tone: "win", done: true, result: [sig(n), sig(0)],
+    cap: `<code>return copied_head</code>. The copy has values [${sig(n)[0].join(", ")}] with random positions [${sig(n)[1].map(v => v === null ? "None" : v).join(", ")}], the same shape as the original, which is back to how it started.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// linkSvg(nodes, {ptrs: {i: "label"}, title}) - nodes: [{text, next: idx|null|undefined, rand: idx|null|undefined, cls: "cur"|"good"|"bad"|"seen"|"dim"|""}]
+// nodes sit in a row; next arrows go right (straight to a neighbour, arcs above otherwise); rand arrows are dashed arcs below.
+let _lid = 0;
+function linkSvg(nodes, o = {}){
+  const n = nodes.length, BW = 46, GAP = 30, X0 = 14, W = Math.max(120, X0 * 2 + n * BW + Math.max(0, n - 1) * GAP + 40);
+  const arcH = d => 18 + d * 7;
+  let up = 0, down = 0;
+  nodes.forEach((nd, i) => { const t = nd.next; if (t !== null && t !== undefined && t !== i + 1){ if (t > i) up = Math.max(up, arcH(t - i)); else down = Math.max(down, arcH(i - t)); }
+    if (nd.rand !== undefined && nd.rand !== null) down = Math.max(down, 26 + Math.abs(nd.rand - i) * 6); });
+  const hasSub = nodes.some(nd => nd.sub), hasPtr = o.ptrs && Object.keys(o.ptrs).length;
+  const Y = 18 + Math.max(hasSub ? 14 : 0, up * 0.75) + 18, H = Y + 18 + down * 0.75 + (hasPtr ? 22 : 8), id = "m" + (++_lid);
+  const cx = i => X0 + i * (BW + GAP) + BW / 2;
+  const fills = {cur: "var(--hi)", good: "var(--good)", bad: "var(--bad)", seen: "var(--seen)", dim: "var(--bg)"};
+  const strokes = {cur: "var(--hi-bd)", good: "var(--good-bd)", bad: "var(--bad-bd)", seen: "var(--seen-bd)"};
+  let g = `<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker>` +
+          `<marker id="${id}r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--seen-bd)"/></marker></defs>`;
+  nodes.forEach((nd, i) => {
+    const t = nd.next;
+    if (t === null){ g += `<line x1="${cx(i) + BW / 2}" y1="${Y}" x2="${cx(i) + BW / 2 + 12}" y2="${Y}" stroke="var(--muted)" stroke-width="1.5"/><text x="${cx(i) + BW / 2 + 14}" y="${Y + 4}" font-size="10" fill="var(--muted)">None</text>`; }
+    else if (t !== undefined){
+      if (t === i + 1) g += `<line x1="${cx(i) + BW / 2}" y1="${Y}" x2="${cx(t) - BW / 2 - 2}" y2="${Y}" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#${id})"/>`;
+      else { const up = t > i, dy = (up ? -1 : 1) * (18 + Math.abs(t - i) * 7), x1 = cx(i), x2 = cx(t) + (t === i ? 8 : 0), y1 = Y + (up ? -18 : 18);
+        g += `<path d="M${x1},${y1} C${x1},${y1 + dy} ${x2},${y1 + dy} ${x2},${y1 + (t === i ? 0 : 0)}" fill="none" stroke="var(--muted)" stroke-width="1.5" marker-end="url(#${id})"/>`; }
+    }
+    if (nd.rand !== undefined && nd.rand !== null){
+      const t2 = nd.rand, x1 = cx(i) - 6, x2 = cx(t2) + 6, dy = 26 + Math.abs(t2 - i) * 6;
+      g += `<path d="M${x1},${Y + 18} C${x1},${Y + 18 + dy} ${x2},${Y + 18 + dy} ${x2},${Y + 20}" fill="none" stroke="var(--seen-bd)" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#${id}r)"/>`;
+    }
+  });
+  nodes.forEach((nd, i) => {
+    g += `<rect x="${cx(i) - BW / 2}" y="${Y - 18}" width="${BW}" height="36" rx="8" fill="${fills[nd.cls] || "var(--card)"}" stroke="${strokes[nd.cls] || "var(--muted)"}" stroke-width="${nd.cls ? 2 : 1.2}" ${nd.cls === "dim" ? 'opacity=".45"' : ""}/>` +
+         `<text x="${cx(i)}" y="${Y + 5}" font-size="14" font-weight="700" text-anchor="middle" fill="var(--fg)">${nd.text}</text>`;
+    if (nd.sub) g += `<text x="${cx(i)}" y="${Y - 24}" font-size="10" text-anchor="middle" fill="var(--muted)">${nd.sub}</text>`;
+    if (o.ptrs && o.ptrs[i]) g += `<text x="${cx(i)}" y="${H - 8}" font-size="11" font-weight="700" text-anchor="middle" fill="var(--accent)">${o.ptrs[i]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="${o.title || "linked list"}">${g}</svg>`;
+}
+
+const TRACE_HEAD = ["copy", "its random"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  if (!st.n){ host.innerHTML = '<span class="emptyset">empty list</span>'; return; }
+  // draw order: o0, c0, o1, c1, ... (only copies that exist)
+  const ids = []; for (let i = 0; i < st.n; i++){ ids.push(i); if (st.made.includes(st.n + i)) ids.push(st.n + i); }
+  const at = {}; ids.forEach((id, k) => at[id] = k);
+  const nodes = ids.map(id => ({text: st.vals[id % st.n] + (id >= st.n ? "′" : ""), next: st.next[id] === null ? null : at[st.next[id]], rand: st.random[id] === null ? undefined : at[st.random[id]],
+    cls: id === st.hl ? "cur" : id >= st.n ? "good" : id === st.cur ? "seen" : ""}));
+  const ptrs = {}; if (st.cur !== undefined) ptrs[at[st.cur]] = "current";
+  host.innerHTML = `<div class="viz">${linkSvg(nodes, {ptrs, title: "originals and copies"})}</div>` +
+    (st.done ? `<p style="text-align:center;margin:4px 0">originals: ${(() => { let c = 0, o = []; while (c !== null && o.length < 20){ o.push(st.vals[c % st.n]); c = st.next[c]; } return o.join(" → "); })()} &nbsp;·&nbsp; copies: ${(() => { let c = st.n, o = []; while (c !== null && o.length < 20){ o.push(st.vals[c % st.n] + "′"); c = st.next[c]; } return o.join(" → "); })()}</p>` : "");
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

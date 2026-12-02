@@ -48,7 +48,7 @@ Existing shared versions remain linked. Auxiliary space excludes returned output
 | # | Problem | Difficulty | Twist on the template | Time / space | Notebook | Interactive |
 |---|---|---|---|---|---|---|
 | 1 | Maximum Subarray | Medium | Kadane's: max(n, cur+n) | See the tested notebook for the variant and its bounds. | [notebook](../../../blind_75/Array/Group%203_kadane-running-aggregates/maximum_subarray.ipynb) | [walkthrough](../../../blind_75/Array/Group%203_kadane-running-aggregates/maximum_subarray.html) |
-| 2 | Gas Station | Medium | Total gas >= cost, reset on negative | O(n) time, O(1) auxiliary space | [notebook](gas_station.ipynb) | [walkthrough](gas_station.html) |
+| 2 | Gas Station | Medium | Total gas >= cost, reset on negative | O(n) time, O(1) auxiliary space | [notebook](gas_station.ipynb) | [walkthrough](gas_station.html) · [step by step](gas_station_optimal_explained.html) |
 
 ## Traps and look-alikes
 

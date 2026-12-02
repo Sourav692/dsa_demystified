@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Combination Sum II, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="combination_sum_ii.ipynb">← Notebook (all approaches)</a><a href="combination_sum_ii.html">Short visual explainer</a><a href="README.md">Combinations pattern</a></div>
+<h1>Combination Sum II, step by step</h1>
+<p class="lead">LeetCode 40 · the optimal solution (Approach 3: start-index loop with sort, skip repeated siblings, and i + 1), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#backtracking">Backtracking</a></li><li><a href="#idea">The key ideas: i + 1, and skipping repeated siblings</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>Given numbers <code>candidates</code> (repeats allowed) and a <code>target</code>, return every combination that adds up to <code>target</code>. Each <strong>number in the list</strong> may be used at most once, and the answer must not contain the same combination twice.</p>
+<p><code>[10, 1, 2, 7, 6, 1, 5]</code>, <code>target = 8</code> → <code>[[1, 1, 6], [1, 2, 5], [1, 7], [2, 6]]</code>. The two 1s may both be used, but <code>[1, 7]</code> must appear once even though either 1 could be picked.</p>
+
+<h2 id="backtracking">2. Backtracking</h2>
+<p><strong>Backtracking</strong> builds answers one decision at a time and explores every possibility in an orderly way. Picture a <strong>decision tree</strong>: the root is "nothing decided yet", each edge is one choice, and each path from the root to a leaf is one complete set of choices. The code walks that tree depth-first with recursion (a function calling itself), using three moves at every choice:</p><ol><li><strong>Choose:</strong> add the choice to the partial answer, <code>path</code> (<code>path.append(x)</code>);</li><li><strong>Explore:</strong> call itself to make the remaining decisions;</li><li><strong>Un-choose:</strong> remove the choice again (<code>path.pop()</code>), so <code>path</code> is back to how it was and the next option can be tried.</li></ol><p>When a path is complete, the code saves a <strong>copy</strong> of it: <code>path[:]</code> (a slice of the whole list) makes a new list. Saving <code>path</code> itself would save a reference to the one list that keeps changing, and every saved answer would end up empty. Branches that can't lead anywhere useful are skipped early; that's called <strong>pruning</strong>.</p><p>The walkthrough draws the decision tree as the calls happen: the yellow box is the call running now, purple boxes are calls still in progress, green boxes are recorded answers, and red boxes are pruned branches.</p>
+
+<h2 id="idea">3. The key ideas: i + 1, and skipping repeated siblings</h2>
+
+<ul>
+<li><strong>Sort first</strong>: it allows the early <code>break</code> (as in Combination Sum) and puts equal numbers side by side.</li>
+<li><strong>Each number once</strong>: after choosing <code>candidates[i]</code>, the next call starts at <code>i + 1</code>.</li>
+<li><strong>No repeated combinations</strong>: inside one call, the loop picks the <em>next</em> number of the combination. If two choices at the same level are equal values, they'd lead to identical subtrees. So a value equal to the one just tried at this level is skipped: <code>i &gt; start and candidates[i] == candidates[i - 1]</code> → <code>continue</code>. The first copy at a level is still allowed, so <code>[1, 1, 6]</code> (two 1s at different levels) is still found.</li>
+</ul>
+
+<h2 id="code">4. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted"><code>List</code> comes from the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–3</td><td>Sort; empty result.</td></tr>
+<tr><td>4–7</td><td>Nothing left to reach → save a copy.</td></tr>
+<tr><td>8–10</td><td>Try candidates from <code>start</code>; too big → stop.</td></tr>
+<tr><td>11–12</td><td>Same value as the previous choice at this level → skip it.</td></tr>
+<tr><td>13–15</td><td>Choose, explore from <code>i + 1</code> (each number once), un-choose.</td></tr>
+<tr><td>16–17</td><td>Start; return.</td></tr>
+</table></div>
+
+<h2 id="walk">5. Interactive walkthrough</h2>
+<p>Pick an example, or type candidates, then <code>|</code>, then the target (at most 10), and step through. Boxes show <code>remain</code>; edges show the number chosen.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your input:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 10, 1, 2, 7, 6, 1, 5 | 8">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>call running now</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>combination recorded</span>
+<span><i class="sw" style="background:var(--bad);border-color:var(--bad-bd)"></i>cut: break or skipped repeat (not a call)</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">6. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the number of candidates.</p>
+<h3>Time: <code>O(n · 2ⁿ)</code> in the worst case</h3>
+<p>Each number is either in a combination or not, so there are at most <code>2ⁿ</code> paths, each copied in up to <code>n</code> steps; sorting adds <code>O(n log n)</code>. The skip and the <code>break</code> remove most of them in practice.</p>
+<h3>Space: <code>O(n)</code> extra, plus the answer</h3>
+<p>The recursion depth and path length are at most <code>n</code>. The notebook's brute force tries every subset and removes repeats with a set afterwards.</p>
+
+<h2 id="mistakes">7. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Skipping with <code>i &gt; 0</code> instead of <code>i &gt; start</code>.</strong> That forbids reusing an equal value at a deeper level, losing answers like <code>[1, 1, 6]</code>.</li>
+<li><strong>Passing <code>i</code> instead of <code>i + 1</code>.</strong> A number could then be used twice.</li>
+<li><strong>Not sorting.</strong> Equal values aren't adjacent, so the skip doesn't work, and neither does <code>break</code>.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def combination_sum2_start_index(candidates: List[int], target: int) -> List[List[int]]:", "    candidates = sorted(candidates)          # sort: enables `break` AND puts duplicates side by side", "    res = []", "    def backtrack(start, remain, path):", "        if remain == 0:", "            res.append(path[:])              # exact hit -> save a COPY", "            return", "        for i in range(start, len(candidates)):", "            if candidates[i] > remain:", "                break                        # sorted -> nothing later fits either", "            if i > start and candidates[i] == candidates[i - 1]:", "                continue                     # SKIP sibling duplicate: same value, same subtree", "            path.append(candidates[i])", "            backtrack(i + 1, remain - candidates[i], path)   # `i + 1`: each element at most once", "            path.pop()", "    backtrack(0, target, [])", "    return res"];
+// ALGO-START
+
+// records the recursion as a tree: enter() when a call starts, mark() to set its state ("active", "done", "record", "pruned")
+function makeTracer(){
+  const nodes = [];
+  return {
+    enter(parent, label, edge){ nodes.push({id: nodes.length, parent, label, edge, state: "active"}); return nodes.length - 1; },
+    mark(id, state, label){ nodes[id].state = state; if (label !== undefined) nodes[id].label = label; },
+    snap(){ return nodes.map(n => Object.assign({}, n)); },
+  };
+}
+
+const EXAMPLES = [
+  {name: "[10,1,2,7,6,1,5], 8", text: "10, 1, 2, 7, 6, 1, 5 | 8", input: {cands: [10, 1, 2, 7, 6, 1, 5], target: 8}},
+  {name: "[2,5,2,1,2], 5", text: "2, 5, 2, 1, 2 | 5", input: {cands: [2, 5, 2, 1, 2], target: 5}},
+];
+function parseInput(x){
+  const h = x.split("|");
+  if (h.length !== 2) return {ok: false, err: "Write candidates, then |, then the target."};
+  const p = h[0].split(",").map(s => s.trim()).filter(Boolean), t = +h[1].trim();
+  if (!p.length || p.length > 8 || !p.every(v => /^\d+$/.test(v) && +v >= 1 && +v <= 12)) return {ok: false, err: "Use 1 to 8 candidates from 1 to 12."};
+  if (!Number.isInteger(t) || t < 1 || t > 10) return {ok: false, err: "Use a target from 1 to 10."};
+  return {ok: true, value: {cands: p.map(Number), target: t}};
+}
+function buildSteps({cands, target}){
+  const c = cands.slice().sort((a, b) => a - b), tr = makeTracer(), steps = [], res = [], path = [];
+  const base = extra => Object.assign({c, tree: tr.snap(), res: res.map(p => p.slice()), path: path.slice()}, extra);
+  steps.push({c, tree: [], res: [], path: [], lines: [2, 3, 16], vars: {}, cap: `Sort: [${c.join(", ")}]. Start with <code>backtrack(0, ${target}, [])</code>.`});
+  function bt(start, remain, parent, edge){
+    const id = tr.enter(parent, `${remain}`, edge);
+    if (remain === 0){ res.push(path.slice()); tr.mark(id, "record", `[${path.join(",")}]`); steps.push(base({cur: id, lines: [4, 5, 6, 7], vars: {start, remain}, row: [`[${path.join(", ")}]`], cap: `<code>remain = 0</code>: save [${path.join(", ")}].`})); return; }
+    steps.push(base({cur: id, lines: [4, 5, 8], vars: {start, remain}, cap: `<code>backtrack(start=${start}, remain=${remain})</code>, path [${path.join(", ")}]. Candidates from position ${start}: ${c.slice(start).join(", ") || "none"}.`}));
+    for (let i = start; i < c.length; i++){
+      if (c[i] > remain){ const pid = tr.enter(id, "break", `${c[i]}`); tr.mark(pid, "pruned"); steps.push(base({cur: id, lines: [9, 10], vars: {remain, "candidates[i]": c[i]}, cap: `${c[i]} &gt; ${remain}: too big, and so is everything after it. <code>break</code>.`})); break; }
+      if (i > start && c[i] === c[i - 1]){ const pid = tr.enter(id, "skip", `${c[i]}`); tr.mark(pid, "pruned"); steps.push(base({cur: id, lines: [11, 12], vars: {i, start}, cap: `Position ${i} holds ${c[i]}, the same value just tried at this level. Its subtree would repeat combinations: <code>continue</code>.`})); continue; }
+      path.push(c[i]);
+      bt(i + 1, remain - c[i], id, `+${c[i]}`);
+      path.pop();
+      steps.push(base({cur: id, lines: [15], vars: {remain}, cap: `Back at remain ${remain}: un-choose ${c[i]}.`}));
+    }
+    tr.mark(id, "done");
+  }
+  bt(0, target, null, "");
+  steps.push(base({lines: [17], vars: {}, tone: "win", result: res.map(p => p.slice()), cap: `Done: ${res.length} combination${res.length === 1 ? "" : "s"}, no repeats.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// draws the recorded calls as a tree; cur = id of the call running now
+function callTreeSvg(nodes, cur){
+  if (!nodes.length) return "";
+  const kids = nodes.map(() => []); nodes.forEach(n => { if (n.parent !== null) kids[n.parent].push(n.id); });
+  const x = {}, d = {}; let leaf = 0, maxD = 0;
+  (function lay(id, depth){ d[id] = depth; maxD = Math.max(maxD, depth); if (!kids[id].length){ x[id] = leaf++; return; } kids[id].forEach(k => lay(k, depth + 1)); x[id] = (x[kids[id][0]] + x[kids[id][kids[id].length - 1]]) / 2; })(0, 0);
+  const SX = 44, SY = 58, W = Math.max(140, leaf * SX + 30), H = (maxD + 1) * SY + 26, X = id => 15 + x[id] * SX + SX / 2, Y = id => 20 + d[id] * SY;
+  const fill = {active: "var(--seen)", done: "var(--card)", record: "var(--good)", pruned: "var(--bad)"}, stroke = {active: "var(--seen-bd)", record: "var(--good-bd)", pruned: "var(--bad-bd)"};
+  let g = "";
+  nodes.forEach(n => { if (n.parent !== null){ g += `<line x1="${X(n.parent)}" y1="${Y(n.parent)}" x2="${X(n.id)}" y2="${Y(n.id)}" stroke="var(--muted)" stroke-width="1.2"/>`;
+    if (n.edge !== undefined && n.edge !== "") g += `<text x="${(X(n.parent) + X(n.id)) / 2 + 3}" y="${(Y(n.parent) + Y(n.id)) / 2 - 2}" font-size="9.5" fill="var(--accent)" font-weight="700">${n.edge}</text>`; } });
+  nodes.forEach(n => {
+    const c = n.id === cur ? "var(--hi)" : fill[n.state] || "var(--card)", s = n.id === cur ? "var(--hi-bd)" : stroke[n.state] || "var(--muted)";
+    g += `<rect x="${X(n.id) - 21}" y="${Y(n.id) - 11}" width="42" height="22" rx="6" fill="${c}" stroke="${s}" stroke-width="1.5"/><text x="${X(n.id)}" y="${Y(n.id) + 4}" font-size="9.5" text-anchor="middle" fill="var(--fg)">${n.label}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="decision tree">${g}</svg>`;
+}
+
+const TRACE_HEAD = ["recorded combination"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  host.innerHTML = `<p style="text-align:center">sorted candidates = [${st.c.join(", ")}]</p><div class="viz">${callTreeSvg(st.tree, st.cur)}</div>` +
+    `<div class="row" style="justify-content:center"><span class="chip">path = [${st.path.join(", ")}]</span></div>` +
+    `<div class="panel"><h4>res</h4><span class="chips">${st.res.length ? st.res.map(p => `<span class="chip probe-miss">[${p.join(", ")}]</span>`).join("") : '<span class="emptyset">[ ]</span>'}</span></div>`;
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

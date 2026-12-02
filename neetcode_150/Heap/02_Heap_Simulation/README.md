@@ -68,8 +68,8 @@ Without a cooldown (Last Stone Weight) the `cooldown` queue and the clock disapp
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Last Stone Weight](https://leetcode.com/problems/last-stone-weight/) | Easy | None: pop **two** per round, push `y - x` straight back if non-zero, stop at one stone | `O(n log n)` | `O(n)` | [notebook](last_stone_weight.ipynb) | [interactive](last_stone_weight.html) |
-| 2 | [Task Scheduler](https://leetcode.com/problems/task-scheduler/) | Medium | Heap of **counts**; a pile that just ran waits in a cooldown `deque` as `(left, time + n)`; jump the clock when the heap is empty | `O(T log k)` | `O(k)` | [notebook](task_scheduler.ipynb) | [interactive](task_scheduler.html) |
+| 1 | [Last Stone Weight](https://leetcode.com/problems/last-stone-weight/) | Easy | None: pop **two** per round, push `y - x` straight back if non-zero, stop at one stone | `O(n log n)` | `O(n)` | [notebook](last_stone_weight.ipynb) | [interactive](last_stone_weight.html) · [step by step](last_stone_weight_optimal_explained.html) |
+| 2 | [Task Scheduler](https://leetcode.com/problems/task-scheduler/) | Medium | Heap of **counts**; a pile that just ran waits in a cooldown `deque` as `(left, time + n)`; jump the clock when the heap is empty | `O(T log k)` | `O(k)` | [notebook](task_scheduler.ipynb) | [interactive](task_scheduler.html) · [step by step](task_scheduler_optimal_explained.html) |
 
 `n` = stones, `T` = tasks, `k` = distinct task types (at most 26 on LeetCode). Both notebooks open with a brute force that finds the maximum the slow way: Last Stone Weight re-sorts the pile every round (`O(n² log n)` as written; measured ≈4× per doubling, because Python's Timsort re-sorts an almost-sorted list in about linear time), and Task Scheduler scans every type on every tick (`O(ticks·k)`, measured ≈4× per doubling once `k` grows with `T`). Task Scheduler also shows the closed-form count `max(len(tasks), (maxf - 1) * (n + 1) + count_max)` in `O(T)`.
 

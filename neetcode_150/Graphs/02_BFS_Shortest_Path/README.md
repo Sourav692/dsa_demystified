@@ -59,9 +59,9 @@ def rotting_bfs(grid: list[list[int]]) -> int:
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---|---|---|---|---|---|---|
-| 1 | [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) | Medium | Multi-source BFS | O(V) time and O(V) auxiliary space, including a grid copy. | As stated with the implementation | [notebook](rotting_oranges.ipynb) | [walkthrough](rotting_oranges.html) |
-| 2 | [Walls and Gates](https://leetcode.com/problems/walls-and-gates/) | Medium | Multi-source BFS from gates | O(V) time and O(V) auxiliary queue storage. | As stated with the implementation | [notebook](walls_and_gates.ipynb) | [walkthrough](walls_and_gates.html) |
-| 3 | [Word Ladder](https://leetcode.com/problems/word-ladder/) | Hard | BFS with wildcard patterns | O(26 NL²) time in Python, including length-L string creation and hashing. Auxiliary storage is O(NL). | As stated with the implementation | [notebook](word_ladder.ipynb) | [walkthrough](word_ladder.html) |
+| 1 | [Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) | Medium | Multi-source BFS | O(V) time and O(V) auxiliary space, including a grid copy. | As stated with the implementation | [notebook](rotting_oranges.ipynb) | [walkthrough](rotting_oranges.html) · [step by step](rotting_oranges_optimal_explained.html) |
+| 2 | [Walls and Gates](https://leetcode.com/problems/walls-and-gates/) | Medium | Multi-source BFS from gates | O(V) time and O(V) auxiliary queue storage. | As stated with the implementation | [notebook](walls_and_gates.ipynb) | [walkthrough](walls_and_gates.html) · [step by step](walls_and_gates_optimal_explained.html) |
+| 3 | [Word Ladder](https://leetcode.com/problems/word-ladder/) | Hard | BFS with wildcard patterns | O(26 NL²) time in Python, including length-L string creation and hashing. Auxiliary storage is O(NL). | As stated with the implementation | [notebook](word_ladder.ipynb) | [walkthrough](word_ladder.html) · [step by step](word_ladder_optimal_explained.html) |
 
 No additional native copies of the existing Blind 75 problems are required by this batch. The shared links retain their original source and canonical website identity.
 

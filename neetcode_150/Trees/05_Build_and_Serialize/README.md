@@ -81,8 +81,8 @@ def deserialize(data):
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Construct Binary Tree from Preorder and Inorder Traversal](https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/) | Medium | The split comes from a `value -> inorder index` map; recurse on index bounds `(lo, hi)` instead of slices. Naive `list.index` + slicing is `O(n²)`. | `O(n)` | `O(n)` | [notebook](construct_binary_tree_preorder_inorder.ipynb) | [step-through](construct_binary_tree_preorder_inorder.html) |
-| 2 | [Serialize and Deserialize Binary Tree](https://leetcode.com/problems/serialize-and-deserialize-binary-tree/) | Hard | You design the format: write `#` for every empty child so one traversal is enough. Preorder DFS (optimal, shorter) or BFS level order (the notebook's Approach 1). | `O(n)` | `O(n)` | [notebook](serialize_and_deserialize_binary_tree.ipynb) | [step-through](serialize_and_deserialize_binary_tree.html) |
+| 1 | [Construct Binary Tree from Preorder and Inorder Traversal](https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/) | Medium | The split comes from a `value -> inorder index` map; recurse on index bounds `(lo, hi)` instead of slices. Naive `list.index` + slicing is `O(n²)`. | `O(n)` | `O(n)` | [notebook](construct_binary_tree_preorder_inorder.ipynb) | [step-through](construct_binary_tree_preorder_inorder.html) · [step by step](construct_binary_tree_preorder_inorder_optimal_explained.html) |
+| 2 | [Serialize and Deserialize Binary Tree](https://leetcode.com/problems/serialize-and-deserialize-binary-tree/) | Hard | You design the format: write `#` for every empty child so one traversal is enough. Preorder DFS (optimal, shorter) or BFS level order (the notebook's Approach 1). | `O(n)` | `O(n)` | [notebook](serialize_and_deserialize_binary_tree.ipynb) | [step-through](serialize_and_deserialize_binary_tree.html) · [step by step](serialize_and_deserialize_binary_tree_optimal_explained.html) |
 
 ## Traps and look-alikes
 

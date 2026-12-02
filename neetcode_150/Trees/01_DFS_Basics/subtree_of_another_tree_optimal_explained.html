@@ -1,0 +1,405 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Subtree of Another Tree, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="subtree_of_another_tree.ipynb">← Notebook (all approaches)</a><a href="subtree_of_another_tree.html">Short visual explainer</a><a href="README.md">DFS Basics pattern</a></div>
+<h1>Subtree of Another Tree, step by step</h1>
+<p class="lead">LeetCode 572 · the optimal solution (Approach 2: serialize both trees, then search for one string inside the other), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#trees">Binary trees</a></li><li><a href="#recursion">Recursion</a></li><li><a href="#ser">The key idea: turn each tree into a string</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>Given two binary trees, <code>root</code> and <code>sub</code>, return <code>True</code> if <code>sub</code> appears inside <code>root</code> as a complete <strong>subtree</strong>: some node of <code>root</code> together with <em>everything</em> below it is identical to <code>sub</code>.</p>
+<p><code>root = [3, 4, 5, 1, 2]</code>, <code>sub = [4, 1, 2]</code> → <code>True</code>. But if node 2 in <code>root</code> had an extra child, <code>sub</code> would no longer match there: a subtree has to include all of a node's descendants.</p>
+
+<h2 id="trees">2. Binary trees</h2>
+<p>A <strong>binary tree</strong> is made of <strong>nodes</strong>. Each node holds a value (<code>node.val</code>) and links to at most two <strong>children</strong>: <code>node.left</code> and <code>node.right</code>, either of which may be <code>None</code> (missing). The top node is the <strong>root</strong>; nodes with no children are <strong>leaves</strong>. Any node together with everything below it is a <strong>subtree</strong>.</p><p>LeetCode writes a tree as a list read level by level, left to right, with <code>null</code> for a missing child: <code>[3, 9, 20, null, null, 15, 7]</code> is root 3, children 9 and 20, and 20's children 15 and 7. <code>if not node</code> is <code>True</code> when <code>node</code> is <code>None</code>.</p>
+
+<h2 id="recursion">3. Recursion</h2>
+<p>A <strong>recursive</strong> function solves a problem by calling <em>itself</em> on smaller pieces. For trees the smaller pieces are the two subtrees. Every recursive function needs a <strong>base case</strong>: an input small enough to answer directly without another call (here, an empty tree). Without it the calls would never stop.</p><p>Each call waits while the calls it made finish, then uses their results. Python keeps the waiting calls on the <strong>call stack</strong>: the newest call on top, finishing first. The walkthrough shows that stack, so you can see which calls are waiting.</p>
+
+<h2 id="ser">4. The key idea: turn each tree into a string</h2>
+
+<p>Write each tree out as text in a fixed order (this is called <strong>serializing</strong>): the node's value, then its whole left subtree, then its whole right subtree (that order is called <strong>pre-order</strong>). Any subtree then appears as one unbroken stretch of the text, so "is <code>sub</code> a subtree of <code>root</code>?" becomes "does <code>sub</code>'s text appear inside <code>root</code>'s text?". In Python, <code>a in b</code> on two strings checks exactly that.</p>
+<p>Two markers make this safe:</p>
+<ul>
+<li><code>#</code> stands for an empty child. Without it, a node with a left child and a node with a right child would write the same text, and shapes would be confused.</li>
+<li><code>^</code> goes before every value. Without it, the value 2 could match the end of 12. With it, <code>^2</code> can't match inside <code>^12</code>.</li>
+</ul>
+<p><code>str(node.val)</code> turns the number into text, and <code>+</code> joins strings. Try it:</p>
+<div class="card"><div class="row"><input id="serIn" class="txt" value="4, 1, 2" spellcheck="false"><button id="serGo">Serialize</button></div><div class="out demo-out" id="serOut"></div></div>
+
+<h2 id="code">5. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted"><code>TreeNode</code> and <code>Optional</code> come from the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–2</td><td>The main function and the inner helper <code>ser</code>.</td></tr>
+<tr><td>3–4</td><td>An empty child becomes <code>"#"</code>.</td></tr>
+<tr><td>5</td><td><code>^value</code>, then the left subtree's text, then the right's, separated by spaces.</td></tr>
+<tr><td>6</td><td>Is <code>sub</code>'s text a piece of <code>root</code>'s text?</td></tr>
+</table></div>
+
+<h2 id="walk">6. Interactive walkthrough</h2>
+<p>Pick an example, or type two trees as level-order lists separated by <code>|</code> (<code>root | sub</code>), and step through. The walkthrough builds <code>sub</code>'s text first, then <code>root</code>'s, then searches.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your trees:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 3, 4, 5, 1, 2 | 4, 1, 2">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>node just written</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>matching text / subtree</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">7. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>m</code> and <code>n</code> be the sizes of <code>root</code> and <code>sub</code>.</p>
+<h3>Time: <code>O(m + n)</code> to build the strings, plus the search</h3>
+<p>Each node is written once. (Building strings with <code>+</code> inside recursion can copy text more than once; the notebook's figure counts each node once.) For the search, Python's built-in <code>in</code> is fast in practice; a guaranteed linear-time search needs an algorithm such as KMP.</p>
+<h3>Space: <code>O(m + n)</code></h3>
+<p>The two strings. The notebook's brute force runs a full "same tree?" check from every node of <code>root</code>: <code>O(m · n)</code>.</p>
+
+<h2 id="mistakes">8. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Leaving out the <code>#</code> markers.</strong> Different shapes can then produce the same text.</li>
+<li><strong>Leaving out the <code>^</code> marker.</strong> <code>sub = [2]</code> would wrongly match a node 12.</li>
+<li><strong>Using in-order instead of pre-order.</strong> Without markers in the right places, in-order text doesn't pin down a single shape.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def is_subtree_serial(root: Optional[TreeNode], sub: Optional[TreeNode]) -> bool:", "    def ser(node):                          # flatten a tree to a string, shape included", "        if not node:", "            return \"#\"                     # '#' marks an empty child (so shape is captured)", "        return \"^\" + str(node.val) + \" \" + ser(node.left) + \" \" + ser(node.right)", "    return ser(sub) in ser(root)           # sub is a subtree iff its string sits inside root's"];
+// ALGO-START
+
+// buildTree(levelOrder) -> {val:[], left:[], right:[], root}; ids are creation order (level order)
+function buildTree(vals){
+  const T = {val: [], left: [], right: [], root: null};
+  if (!vals.length || vals[0] === null) return T;
+  const mk = v => { T.val.push(v); T.left.push(null); T.right.push(null); return T.val.length - 1; };
+  T.root = mk(vals[0]); const q = [T.root]; let i = 1;
+  while (q.length && i < vals.length){
+    const p = q.shift();
+    if (i < vals.length){ if (vals[i] !== null){ const c = mk(vals[i]); T.left[p] = c; q.push(c); } i++; }
+    if (i < vals.length){ if (vals[i] !== null){ const c = mk(vals[i]); T.right[p] = c; q.push(c); } i++; }
+  }
+  return T;
+}
+function cloneTree(T){ return {val: T.val.slice(), left: T.left.slice(), right: T.right.slice(), root: T.root}; }
+function parseTree(text){
+  const t = text.trim().replace(/^\[|\]$/g, "");
+  if (!t) return {ok: true, value: []};
+  const parts = t.split(",").map(s => s.trim());
+  if (parts.length > 15) return {ok: false, err: "Use at most 15 entries."};
+  const out = [];
+  for (const p of parts){
+    if (/^(null|none|#|-)$/i.test(p)) out.push(null);
+    else if (/^-?\d+$/.test(p)) out.push(Number(p));
+    else return {ok: false, err: `"${p}" isn't a whole number or null.`};
+  }
+  if (out[0] === null && out.some(v => v !== null)) return {ok: false, err: "The first entry is the root; it can't be null unless the tree is empty."};
+  return {ok: true, value: out};
+}
+
+const EXAMPLES = [
+  {name: "[3,4,5,1,2] ⊇ [4,1,2]", text: "3, 4, 5, 1, 2 | 4, 1, 2", input: {a: [3, 4, 5, 1, 2], b: [4, 1, 2]}},
+  {name: "extra node 0 → False", text: "3, 4, 5, 1, 2, null, null, null, null, 0 | 4, 1, 2", input: {a: [3, 4, 5, 1, 2, null, null, null, null, 0], b: [4, 1, 2]}},
+  {name: "[12] vs [2] → False", text: "12 | 2", input: {a: [12], b: [2]}},
+];
+function parseInput(x){
+  const h = x.split("|");
+  if (h.length !== 2) return {ok: false, err: "Write root and sub as level-order lists separated by |."};
+  const a = parseTree(h[0]), b = parseTree(h[1]);
+  if (!a.ok) return a; if (!b.ok) return b;
+  return {ok: true, value: {a: a.value, b: b.value}};
+}
+function serSteps(T, label, steps, base){
+  const text = {};
+  function ser(id){
+    if (id === null) return "#";
+    const s = "^" + T.val[id] + " " + ser(T.left[id]) + " " + ser(T.right[id]);
+    text[id] = s;
+    steps.push(base({which: label, cur: id, written: Object.assign({}, text), lines: [2, 3, 5], vars: {}, row: [label, T.val[id], s], cap: `ser(${T.val[id]}) on <code>${label}</code> = <code>"^${T.val[id]}"</code> + left text + right text = <code>"${s}"</code>.`}));
+    return s;
+  }
+  return ser(T.root);
+}
+function buildSteps({a, b}){
+  const R = buildTree(a), S = buildTree(b), steps = [];
+  let sRoot = null, sSub = null, wSub = {}, wRoot = {};
+  const base = extra => Object.assign({R, S, sRoot, sSub, wSub: Object.assign({}, wSub), wRoot: Object.assign({}, wRoot)}, extra);
+  steps.push(base({lines: [1], vars: {}, cap: `First serialize <code>sub</code>, then <code>root</code>.`}));
+  sSub = serSteps(S, "sub", steps, x => { if (x.which === "sub") wSub = x.written; return base(x); });
+  if (S.root === null) steps.push(base({lines: [3, 4], vars: {}, cap: `<code>sub</code> is empty, so its text is <code>"#"</code>.`}));
+  sRoot = serSteps(R, "root", steps, x => { if (x.which === "root") wRoot = x.written; return base(x); });
+  if (R.root === null) steps.push(base({lines: [3, 4], vars: {}, cap: `<code>root</code> is empty, so its text is <code>"#"</code>.`}));
+  const at = sRoot.indexOf(sSub), res = at >= 0;
+  steps.push(base({lines: [6], vars: {}, at, tone: res ? "win" : "fail", result: res, sRoot, sSub,
+    cap: res ? `<code>"${sSub}" in "${sRoot}"</code> → True: sub's text appears starting at character ${at}. <code>sub</code> is a subtree.` : `<code>"${sSub}" in "${sRoot}"</code> → False: that text never appears, so <code>sub</code> isn't a subtree.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// treeSvg(T, {cls: id => "cur"|"good"|"bad"|"seen"|"dim"|"", sub: id => text, ptrs: {id: label}, title})
+function treeSvg(T, o = {}){
+  if (T.root === null) return '<span class="emptyset">empty tree (root is None)</span>';
+  const pos = {}, depth = {}; let k = 0, maxD = 0;
+  (function walk(id, d){ if (id === null) return; walk(T.left[id], d + 1); pos[id] = k++; depth[id] = d; maxD = Math.max(maxD, d); walk(T.right[id], d + 1); })(T.root, 0);
+  const W = Math.max(160, k * 46 + 30), H = (maxD + 1) * 62 + 34, X = id => 20 + pos[id] * 46 + 4, Y = id => 26 + depth[id] * 62;
+  const fills = {cur: "var(--hi)", good: "var(--good)", bad: "var(--bad)", seen: "var(--seen)", dim: "var(--bg)"};
+  const strokes = {cur: "var(--hi-bd)", good: "var(--good-bd)", bad: "var(--bad-bd)", seen: "var(--seen-bd)"};
+  let g = "";
+  Object.keys(pos).forEach(s => { const id = +s; [T.left[id], T.right[id]].forEach(c => { if (c !== null && pos[c] !== undefined) g += `<line x1="${X(id)}" y1="${Y(id)}" x2="${X(c)}" y2="${Y(c)}" stroke="var(--muted)" stroke-width="1.5"/>`; }); });
+  Object.keys(pos).forEach(s => {
+    const id = +s, c = o.cls ? o.cls(id) : "";
+    g += `<circle cx="${X(id)}" cy="${Y(id)}" r="17" fill="${fills[c] || "var(--card)"}" stroke="${strokes[c] || "var(--muted)"}" stroke-width="${c ? 2.5 : 1.4}" ${c === "dim" ? 'opacity=".45"' : ""}/>` +
+         `<text x="${X(id)}" y="${Y(id) + 5}" font-size="13" font-weight="700" text-anchor="middle" fill="var(--fg)">${T.val[id]}</text>`;
+    const sub = o.sub ? o.sub(id) : ""; if (sub) g += `<text x="${X(id) + 20}" y="${Y(id) - 12}" font-size="10" fill="var(--accent)" font-weight="700">${sub}</text>`;
+    if (o.ptrs && o.ptrs[id]) g += `<text x="${X(id)}" y="${Y(id) + 32}" font-size="10" font-weight="700" text-anchor="middle" fill="var(--accent)">${o.ptrs[id]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="${o.title || "binary tree"}">${g}</svg>`;
+}
+
+const TRACE_HEAD = ["tree", "node", "text returned"];
+function traceRow(s){ return s.row ? [s.row[0], s.row[1], `<code>${esc(JSON.stringify(s.row[2]))}</code>`] : null; }
+function hl(s, at, len){ return at === undefined || at < 0 ? esc(s) : esc(s.slice(0, at)) + `<mark style="background:var(--good);color:var(--fg)">${esc(s.slice(at, at + len))}</mark>` + esc(s.slice(at + len)); }
+function renderViz(st, host){
+  const cls = (which, id) => st.which === which && st.cur === id ? "cur" : (which === "sub" ? st.wSub : st.wRoot)[id] !== undefined ? "seen" : "";
+  host.innerHTML = `<div class="stkwrap"><div><div class="stklabel">root</div><div class="viz">${treeSvg(st.R, {cls: id => cls("root", id)})}</div></div><div><div class="stklabel">sub</div><div class="viz">${treeSvg(st.S, {cls: id => cls("sub", id)})}</div></div></div>` +
+    `<div class="panel"><h4>ser(sub)</h4><div class="demo-out">${st.sSub === null ? '<span class="emptyset">not built yet</span>' : `"${hl(st.sSub, st.at >= 0 ? 0 : undefined, st.sSub.length)}"`}</div>` +
+    `<h4 style="margin-top:8px">ser(root)</h4><div class="demo-out">${st.sRoot === null ? '<span class="emptyset">not built yet</span>' : `"${hl(st.sRoot, st.at, st.sSub ? st.sSub.length : 0)}"`}</div></div>`;
+}
+// serialize demo
+function serDemo(){
+  const r = parseTree($("serIn").value);
+  if (!r.ok){ $("serOut").textContent = r.err; return; }
+  const T = buildTree(r.value), parts = [];
+  function ser(id){ if (id === null) return "#"; const s = "^" + T.val[id] + " " + ser(T.left[id]) + " " + ser(T.right[id]); parts.push(`ser(${T.val[id]}) = "${s}"`); return s; }
+  const s = ser(T.root);
+  $("serOut").innerHTML = parts.map(esc).join("<br>") + `<br><strong>${esc(JSON.stringify(s))}</strong>`;
+}
+$("serGo").addEventListener("click", serDemo); serDemo();
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

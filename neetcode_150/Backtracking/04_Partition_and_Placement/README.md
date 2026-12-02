@@ -74,8 +74,8 @@ N-Queens (`solve_n_queens_sets`): the check is `c in cols or (r - c) in diag or 
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Palindrome Partitioning](https://leetcode.com/problems/palindrome-partitioning/) | Medium | Move = where the next piece ends (`s[start:end]`); check = palindrome; next position = `end` | `O(n · 2^n)` | `O(n)` | [notebook](palindrome_partitioning.ipynb) | [interactive](palindrome_partitioning.html) |
-| 2 | [N-Queens](https://leetcode.com/problems/n-queens/) | Hard | Move = a column for row `r`; check = three `O(1)` set lookups (`cols`, `r - c`, `r + c`); next position = `r + 1` | `O(n!)` | `O(n²)` | [notebook](n_queens.ipynb) | [interactive](n_queens.html) |
+| 1 | [Palindrome Partitioning](https://leetcode.com/problems/palindrome-partitioning/) | Medium | Move = where the next piece ends (`s[start:end]`); check = palindrome; next position = `end` | `O(n · 2^n)` | `O(n)` | [notebook](palindrome_partitioning.ipynb) | [interactive](palindrome_partitioning.html) · [step by step](palindrome_partitioning_optimal_explained.html) |
+| 2 | [N-Queens](https://leetcode.com/problems/n-queens/) | Hard | Move = a column for row `r`; check = three `O(1)` set lookups (`cols`, `r - c`, `r + c`); next position = `r + 1` | `O(n!)` | `O(n²)` | [notebook](n_queens.ipynb) | [interactive](n_queens.html) · [step by step](n_queens_optimal_explained.html) |
 
 Time is for the worst case; space excludes the output. Both notebooks also show what the template replaces:
 

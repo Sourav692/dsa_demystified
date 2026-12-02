@@ -64,9 +64,9 @@ def last_at_or_before(times, t):       # boundary form (Time Based Key-Value Sto
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Binary Search](https://leetcode.com/problems/binary-search/) | Easy | None: the exact-match template as is | `O(log n)` | `O(1)` | [notebook](binary_search.ipynb) | [interactive](binary_search.html) |
-| 2 | [Search a 2D Matrix](https://leetcode.com/problems/search-a-2d-matrix/) | Medium | Search flat indices `0 .. m·n - 1`; read each one with `r, c = divmod(mid, n)` | `O(log(m·n))` | `O(1)` | [notebook](search_a_2d_matrix.ipynb) | [interactive](search_a_2d_matrix.html) |
-| 3 | [Time Based Key-Value Store](https://leetcode.com/problems/time-based-key-value-store/) | Medium | Hash map of per-key `(time, value)` lists; boundary form "last time `<= t`" on `get` | `get` `O(log n)`, `set` `O(1)` | `O(N)` stored | [notebook](time_based_key_value_store.ipynb) | [interactive](time_based_key_value_store.html) |
+| 1 | [Binary Search](https://leetcode.com/problems/binary-search/) | Easy | None: the exact-match template as is | `O(log n)` | `O(1)` | [notebook](binary_search.ipynb) | [interactive](binary_search.html) · [step by step](binary_search_optimal_explained.html) |
+| 2 | [Search a 2D Matrix](https://leetcode.com/problems/search-a-2d-matrix/) | Medium | Search flat indices `0 .. m·n - 1`; read each one with `r, c = divmod(mid, n)` | `O(log(m·n))` | `O(1)` | [notebook](search_a_2d_matrix.ipynb) | [interactive](search_a_2d_matrix.html) · [step by step](search_a_2d_matrix_optimal_explained.html) |
+| 3 | [Time Based Key-Value Store](https://leetcode.com/problems/time-based-key-value-store/) | Medium | Hash map of per-key `(time, value)` lists; boundary form "last time `<= t`" on `get` | `get` `O(log n)`, `set` `O(1)` | `O(N)` stored | [notebook](time_based_key_value_store.ipynb) | [interactive](time_based_key_value_store.html) · [step by step](time_based_key_value_store_optimal_explained.html) |
 
 Each notebook also solves the problem without binary search and measures the difference: a linear scan (`O(n)`, ≈2× per doubling), a cell-by-cell scan and a top-right "staircase" walk for the matrix (`O(m·n)` and `O(m + n)`, ≈2× and ≈1.5× per doubling on a square grid), and a full history scan per `get` (`O(n)`, ≈2× per doubling). The binary searches stay ≈1×.
 

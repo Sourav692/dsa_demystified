@@ -63,8 +63,8 @@ def search(nums, target):                  # target form: find the sorted half f
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Find Minimum in Rotated Sorted Array](https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/) | Medium | Boundary search: compare `nums[mid]` with `nums[hi]`, keep `mid` with `hi = mid` | `O(log n)` | `O(1)` | [notebook](find_minimum_in_rotated_sorted_array.ipynb) | [interactive](find_minimum_in_rotated_sorted_array.html) |
-| 2 | [Search in Rotated Sorted Array](https://leetcode.com/problems/search-in-rotated-sorted-array/) | Medium | Target search: decide which half is sorted (`nums[lo] <= nums[mid]`), range-check the target there | `O(log n)` | `O(1)` | [notebook](search_in_rotated_sorted_array.ipynb) | [interactive](search_in_rotated_sorted_array.html) |
+| 1 | [Find Minimum in Rotated Sorted Array](https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/) | Medium | Boundary search: compare `nums[mid]` with `nums[hi]`, keep `mid` with `hi = mid` | `O(log n)` | `O(1)` | [notebook](find_minimum_in_rotated_sorted_array.ipynb) | [interactive](find_minimum_in_rotated_sorted_array.html) · [step by step](find_minimum_in_rotated_sorted_array_optimal_explained.html) |
+| 2 | [Search in Rotated Sorted Array](https://leetcode.com/problems/search-in-rotated-sorted-array/) | Medium | Target search: decide which half is sorted (`nums[lo] <= nums[mid]`), range-check the target there | `O(log n)` | `O(1)` | [notebook](search_in_rotated_sorted_array.ipynb) | [interactive](search_in_rotated_sorted_array.html) · [step by step](search_in_rotated_sorted_array_optimal_explained.html) |
 
 Both notebooks also solve the problem with an `O(n)` linear scan; the benchmark measures about 2x per doubling for the scan and a flat, sub-millisecond curve for the binary search.
 

@@ -56,7 +56,7 @@ Swap variant (the notebook's `permute_swap`): the array is the path, `nums[first
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---------|------------|-----------------------|------|-------|----------|-------------|
-| 1 | [Permutations](https://leetcode.com/problems/permutations/) | Medium | None: the template as is (`used[]` DFS); the in-place swap version is the alternate | `O(n · n!)` | `O(n)` extra | [notebook](permutations.ipynb) | [interactive](permutations.html) |
+| 1 | [Permutations](https://leetcode.com/problems/permutations/) | Medium | None: the template as is (`used[]` DFS); the in-place swap version is the alternate | `O(n · n!)` | `O(n)` extra | [notebook](permutations.ipynb) | [interactive](permutations.html) · [step by step](permutations_optimal_explained.html) |
 
 The notebook also builds the answer iteratively by inserting each new number into every gap of every ordering so far (`O(n · n!)` time, `O(n!)` extra memory), and checks all three against `itertools.permutations` for every `n` from 1 to 6. Because `n!` explodes, its benchmark grows `n` by 1 (5 → 9) instead of doubling: the predicted ratio per step is `(n+1)²/n` (≈ 7.2×, 8.2×, 9.1×, 10.1×), climbing by about 1× per step, and the measured ratios follow it.
 

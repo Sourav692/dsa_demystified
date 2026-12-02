@@ -46,7 +46,7 @@ Existing shared versions remain linked. Auxiliary space excludes returned output
 | # | Problem | Difficulty | Twist on the template | Time / space | Notebook | Interactive |
 |---|---|---|---|---|---|---|
 | 1 | Jump Game | Medium | Track farthest reachable | O(n) time, O(1) auxiliary space | [notebook](../../../blind_75/Dynamic%20Programming/jump_game.ipynb) | [walkthrough](../../../blind_75/Dynamic%20Programming/jump_game.html) |
-| 2 | Jump Game II | Medium | BFS-style farthest per level | O(n) time, O(1) auxiliary space | [notebook](jump_game_ii.ipynb) | [walkthrough](jump_game_ii.html) |
+| 2 | Jump Game II | Medium | BFS-style farthest per level | O(n) time, O(1) auxiliary space | [notebook](jump_game_ii.ipynb) | [walkthrough](jump_game_ii.html) · [step by step](jump_game_ii_optimal_explained.html) |
 
 ## Traps and look-alikes
 

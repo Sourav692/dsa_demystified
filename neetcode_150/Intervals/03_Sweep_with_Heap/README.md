@@ -52,7 +52,7 @@ Existing shared versions remain linked. Auxiliary space excludes returned output
 | # | Problem | Difficulty | Twist on the template | Time / space | Notebook | Interactive |
 |---|---|---|---|---|---|---|
 | 1 | Meeting Rooms II | Medium | Two heaps or min-heap of ends | See the tested notebook for the variant and its bounds. | [notebook](../../../blind_75/Interval/meeting_rooms_ii.ipynb) | [walkthrough](../../../blind_75/Interval/meeting_rooms_ii.html) |
-| 2 | Minimum Interval to Include Each Query | Hard | Sort + min-heap by size | O((n+q) log(n+q)) time, O(n+q) auxiliary space | [notebook](minimum_interval_to_include_each_query.ipynb) | [walkthrough](minimum_interval_to_include_each_query.html) |
+| 2 | Minimum Interval to Include Each Query | Hard | Sort + min-heap by size | O((n+q) log(n+q)) time, O(n+q) auxiliary space | [notebook](minimum_interval_to_include_each_query.ipynb) | [walkthrough](minimum_interval_to_include_each_query.html) · [step by step](minimum_interval_to_include_each_query_optimal_explained.html) |
 
 ## Traps and look-alikes
 

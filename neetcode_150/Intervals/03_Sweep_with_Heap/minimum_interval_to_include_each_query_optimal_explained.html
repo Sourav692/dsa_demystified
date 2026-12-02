@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minimum Interval to Include Each Query, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+  .gcell.good{background:var(--good);border-color:var(--good-bd)}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="minimum_interval_to_include_each_query.ipynb">← Notebook (all approaches)</a><a href="minimum_interval_to_include_each_query.html">Short visual explainer</a><a href="README.md">Sweep with Heap pattern</a></div>
+<h1>Minimum Interval to Include Each Query, step by step</h1>
+<p class="lead">LeetCode 1851 · the optimal solution (Approach 2: sweep the sorted queries with a heap of open intervals), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#heap">Heaps</a></li><li><a href="#idea">The key idea: answer the queries from left to right</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>You get some intervals <code>[left, right]</code> (both ends included) and some query points. For each query, return the <strong>size</strong> of the smallest interval that contains it, where size is <code>right − left + 1</code>, or −1 if no interval contains it. Answers go in the queries' original order.</p>
+<p>Intervals <code>[[1, 4], [2, 4], [3, 6], [4, 4]]</code>, queries <code>[2, 3, 4, 5]</code> → <code>[3, 3, 1, 4]</code>.</p>
+
+<h2 id="heap">2. Heaps</h2>
+<p>A <strong>heap</strong> is a structure that always knows its smallest item. Python's <code>heapq</code> module keeps a heap inside a plain list, so <code>heap[0]</code> is always the smallest value:</p><div class="tw"><table><tr><th>Code</th><th>What it does</th><th>Time</th></tr><tr><td><code>heapq.heappush(h, x)</code></td><td>Add <code>x</code>.</td><td><code>O(log n)</code></td></tr><tr><td><code>heapq.heappop(h)</code></td><td>Remove and return the smallest item.</td><td><code>O(log n)</code></td></tr><tr><td><code>h[0]</code></td><td>Look at the smallest item without removing it.</td><td><code>O(1)</code></td></tr><tr><td><code>heapq.heapify(h)</code></td><td>Rearrange an existing list into a heap.</td><td><code>O(n)</code></td></tr></table></div><p>How it works: picture the list as a tree where the item at position <code>i</code> has children at positions <code>2i + 1</code> and <code>2i + 2</code>. The one rule is that every parent is ≤ its children, so the smallest item sits at the top (position 0). Pushing adds the item at the end and swaps it upward past bigger parents; popping moves the last item to the top and swaps it downward past smaller children. Each moves along one path of the tree, which is about <code>log₂ n</code> levels long, hence <code>O(log n)</code>. The rest of the list is only partly sorted, and that's fine.</p><p><code>heapq</code> only does <strong>min</strong>-heaps. To get the <strong>largest</strong> item first, store each number negated (<code>-x</code>): the biggest number becomes the smallest negative. Items can also be <strong>tuples</strong> like <code>(distance, x, y)</code>; tuples compare by their first value, then the second if the first ones tie, and so on.</p>
+
+<h2 id="idea">3. The key idea: answer the queries from left to right</h2>
+
+<p>Checking every interval for every query is slow. Instead, handle the queries in <strong>increasing</strong> order and keep a heap of the intervals that might contain the current query:</p>
+<ol>
+<li><strong>Add</strong> every interval that has started (<code>left ≤ query</code>). Intervals are sorted by left end, so a pointer <code>j</code> walks through them once. Each goes in as <code>(size, right)</code>, so the heap's top is the smallest one.</li>
+<li><strong>Remove</strong> from the top any interval that has already ended (<code>right &lt; query</code>). Later queries are even bigger, so it can never help again.</li>
+<li>Now the top, if any, contains the query and is the smallest such interval.</li>
+</ol>
+<p>Ended intervals that aren't at the top can stay in the heap for now; they're thrown out once they reach the top. To put answers back in the original order, each query is sorted together with its position: <code>sorted((query, i) for i, query in enumerate(queries))</code>. <code>enumerate</code> gives each item with its position.</p>
+
+<h2 id="code">4. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1–7</td><td>Sort intervals by start; sort queries, remembering where each came from; answers default to −1; empty heap; pointer <code>j</code>.</td></tr>
+<tr><td>8</td><td>Smallest query first.</td></tr>
+<tr><td>9–12</td><td>Push every interval that has started, as (size, right end).</td></tr>
+<tr><td>13–14</td><td>Pop intervals from the top that ended before the query.</td></tr>
+<tr><td>15–16</td><td>The top is the smallest interval containing the query.</td></tr>
+<tr><td>17</td><td>All answers, in the original order.</td></tr>
+</table></div>
+
+<h2 id="walk">5. Interactive walkthrough</h2>
+<p>Pick an example, or type intervals as <code>left right</code> pairs separated by <code>;</code>, then <code>|</code>, then queries (values 0 to 15), and step through.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your input:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 1 4; 2 4; 3 6; 4 4 | 2, 3, 4, 5">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>current query</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>in the heap</span>
+<span><i class="sw" style="background:var(--bad);border-color:var(--bad-bd)"></i>popped (ended)</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">6. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the number of intervals and <code>q</code> the number of queries.</p>
+<h3>Time: <code>O(n log n + q log q)</code></h3><p>Two sorts; each interval is pushed once and popped at most once (<code>O(log n)</code> each).</p>
+<h3>Space: <code>O(n + q)</code></h3><p>The heap and the sorted copies. The notebook's Approach 1 scans every interval per query: <code>O(n · q)</code>.</p>
+
+<h2 id="mistakes">7. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Answering queries in the given order.</strong> The sweep only works on sorted queries; remember each original position.</li>
+<li><strong>Pushing <code>(right, size)</code>.</strong> The heap must order by size first.</li>
+<li><strong>Popping intervals that contain the query.</strong> Pop only while the top has ended (<code>right &lt; query</code>).</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def minimum_interval_heap(intervals: list[list[int]], queries: list[int]) -> list[int]:", "    import heapq", "    ordered = sorted(intervals)", "    indexed_queries = sorted((query, i) for i, query in enumerate(queries))", "    answer = [-1] * len(queries)", "    heap = []", "    j = 0", "    for query, index in indexed_queries:", "        while j < len(ordered) and ordered[j][0] <= query:", "            left, right = ordered[j]", "            heapq.heappush(heap, (right - left + 1, right))", "            j += 1", "        while heap and heap[0][1] < query:", "            heapq.heappop(heap)", "        if heap:", "            answer[index] = heap[0][0]", "    return answer"];
+// ALGO-START
+
+// Faithful port of CPython heapq (min-heap) so the drawn list matches Python's exactly. lt(a, b) = "a < b".
+const HLT = (a, b) => { if (Array.isArray(a)){ for (let i = 0; i < a.length; i++){ if (a[i] < b[i]) return true; if (a[i] > b[i]) return false; } return false; } return a < b; };
+function _siftdown(h, start, pos){ const item = h[pos]; while (pos > start){ const pp = (pos - 1) >> 1, par = h[pp]; if (HLT(item, par)){ h[pos] = par; pos = pp; continue; } break; } h[pos] = item; }
+function _siftup(h, pos){ const end = h.length, start = pos, item = h[pos]; let child = 2 * pos + 1;
+  while (child < end){ const r = child + 1; if (r < end && !HLT(h[child], h[r])) child = r; h[pos] = h[child]; pos = child; child = 2 * pos + 1; }
+  h[pos] = item; _siftdown(h, start, pos); }
+function hpush(h, x){ h.push(x); _siftdown(h, 0, h.length - 1); }
+function hpop(h){ const last = h.pop(); if (h.length){ const ret = h[0]; h[0] = last; _siftup(h, 0); return ret; } return last; }
+function heapify(h){ for (let i = (h.length >> 1) - 1; i >= 0; i--) _siftup(h, i); }
+
+const EXAMPLES = [
+  {name: "LeetCode example → [3,3,1,4]", text: "1 4; 2 4; 3 6; 4 4 | 2, 3, 4, 5", input: {iv: [[1, 4], [2, 4], [3, 6], [4, 4]], qs: [2, 3, 4, 5]}},
+  {name: "unsorted queries, a gap", text: "2 3; 2 5; 1 8; 20 25 | 2, 19, 5, 22", input: {iv: [[2, 3], [2, 5], [1, 8], [20, 25]], qs: [2, 19, 5, 22]}},
+];
+function parseInput(x){
+  const h = x.split("|"); if (h.length !== 2) return {ok: false, err: "Write intervals | queries."};
+  const iv = h[0].split(";").map(s => s.trim()).filter(Boolean).map(s => s.split(/[\s,]+/).map(Number)), qs = h[1].split(",").map(s => s.trim()).filter(Boolean).map(Number);
+  if (iv.length > 6 || qs.length > 6 || !qs.length || !iv.every(p => p.length === 2 && p.every(v => Number.isInteger(v) && v >= 0 && v <= 30) && p[0] <= p[1]) || !qs.every(v => Number.isInteger(v) && v >= 0 && v <= 30)) return {ok: false, err: "Use up to 6 intervals (left ≤ right) and 1 to 6 queries, values 0 to 30."};
+  return {ok: true, value: {iv, qs}};
+}
+function buildSteps({iv, qs}){
+  const ord = iv.map(p => p.slice()).sort((a, b) => a[0] - b[0] || a[1] - b[1]), iq = qs.map((q, i) => [q, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const ans = qs.map(() => -1), heap = [], steps = [], popped = []; let j = 0;
+  const base = extra => Object.assign({ord, qs, ans: ans.slice(), heap: heap.map(t => t.slice()), j, popped: popped.slice()}, extra);
+  steps.push(base({lines: [2, 3, 4, 5, 6, 7], vars: {}, cap: `Intervals sorted by start: ${ord.map(p => `[${p}]`).join(", ")}. Queries in increasing order: ${iq.map(([q, i]) => `${q} (position ${i})`).join(", ")}.`}));
+  for (const [q, idx] of iq){
+    const added = [];
+    while (j < ord.length && ord[j][0] <= q){ const [l, r] = ord[j]; hpush(heap, [r - l + 1, r]); added.push(`[${l}, ${r}] as (${r - l + 1}, ${r})`); j++; }
+    steps.push(base({q, lines: [8, 9, 10, 11, 12], vars: {query: q, index: idx, j}, cap: `Query ${q}: ${added.length ? `push ${added.join(", ")}` : "no new interval has started"}.`}));
+    const gone = [];
+    while (heap.length && heap[0][1] < q){ const t = hpop(heap); gone.push(`(${t})`); popped.push(t[1]); }
+    if (gone.length) steps.push(base({q, lines: [13, 14], vars: {query: q}, cap: `Pop ${gone.join(", ")}: ${gone.length === 1 ? "it ends" : "they end"} before ${q}.`}));
+    if (heap.length) ans[idx] = heap[0][0];
+    steps.push(base({q, lines: [15, 16], vars: {query: q, ["answer[" + idx + "]"]: ans[idx]}, row: [q, idx, ans[idx]], cap: heap.length ? `Top of the heap: (${heap[0]}). The smallest interval holding ${q} has size ${ans[idx]}; store it at position ${idx}.` : `The heap is empty: no interval holds ${q}. Position ${idx} stays −1.`}));
+  }
+  steps.push(base({lines: [17], vars: {}, tone: "win", result: ans.slice(), cap: `Answers in the original order: [${ans.join(", ")}].`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// treeSvg(T, {cls: id => "cur"|"good"|"bad"|"seen"|"dim"|"", sub: id => text, ptrs: {id: label}, title})
+function treeSvg(T, o = {}){
+  if (T.root === null) return '<span class="emptyset">empty tree (root is None)</span>';
+  const pos = {}, depth = {}; let k = 0, maxD = 0;
+  (function walk(id, d){ if (id === null) return; walk(T.left[id], d + 1); pos[id] = k++; depth[id] = d; maxD = Math.max(maxD, d); walk(T.right[id], d + 1); })(T.root, 0);
+  const W = Math.max(160, k * 46 + 30), H = (maxD + 1) * 62 + 34, X = id => 20 + pos[id] * 46 + 4, Y = id => 26 + depth[id] * 62;
+  const fills = {cur: "var(--hi)", good: "var(--good)", bad: "var(--bad)", seen: "var(--seen)", dim: "var(--bg)"};
+  const strokes = {cur: "var(--hi-bd)", good: "var(--good-bd)", bad: "var(--bad-bd)", seen: "var(--seen-bd)"};
+  let g = "";
+  Object.keys(pos).forEach(s => { const id = +s; [T.left[id], T.right[id]].forEach(c => { if (c !== null && pos[c] !== undefined) g += `<line x1="${X(id)}" y1="${Y(id)}" x2="${X(c)}" y2="${Y(c)}" stroke="var(--muted)" stroke-width="1.5"/>`; }); });
+  Object.keys(pos).forEach(s => {
+    const id = +s, c = o.cls ? o.cls(id) : "";
+    g += `<circle cx="${X(id)}" cy="${Y(id)}" r="17" fill="${fills[c] || "var(--card)"}" stroke="${strokes[c] || "var(--muted)"}" stroke-width="${c ? 2.5 : 1.4}" ${c === "dim" ? 'opacity=".45"' : ""}/>` +
+         `<text x="${X(id)}" y="${Y(id) + 5}" font-size="13" font-weight="700" text-anchor="middle" fill="var(--fg)">${T.val[id]}</text>`;
+    const sub = o.sub ? o.sub(id) : ""; if (sub) g += `<text x="${X(id) + 20}" y="${Y(id) - 12}" font-size="10" fill="var(--accent)" font-weight="700">${sub}</text>`;
+    if (o.ptrs && o.ptrs[id]) g += `<text x="${X(id)}" y="${Y(id) + 32}" font-size="10" font-weight="700" text-anchor="middle" fill="var(--accent)">${o.ptrs[id]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="${o.title || "binary tree"}">${g}</svg>`;
+}
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+// heap list -> a T usable by treeSvg (children of i are 2i+1, 2i+2)
+function heapTree(arr, fmt){ const T = {val: arr.map(fmt || (v => v)), left: [], right: [], root: arr.length ? 0 : null}; arr.forEach((_, i) => { T.left.push(2 * i + 1 < arr.length ? 2 * i + 1 : null); T.right.push(2 * i + 2 < arr.length ? 2 * i + 2 : null); }); return T; }
+function heapView(arr, o = {}){
+  const fmt = o.fmt || (v => v);
+  return `<div class="panel"><h4>${o.title || "heap"} · the list, and the same list drawn as a tree</h4>${arr.length ? arrHtml(arr.map(fmt), {mini: true, left: true, fmt: v => v, cls: k => (o.cls && o.cls(k)) || (k === 0 ? "seen" : "")}) : '<span class="emptyset">[ ] (empty)</span>'}` +
+    (arr.length ? `<div class="viz">${treeSvg(heapTree(arr, fmt), {cls: k => (o.cls && o.cls(k)) || (k === 0 ? "seen" : ""), ptrs: {0: "top"}})}</div>` : "") + `</div>`;
+}
+
+const TRACE_HEAD = ["query", "position", "answer"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const hi = Math.max(1, ...st.ord.map(p => p[1]), ...st.qs), W = 320, X = v => 14 + v * (W - 64) / hi, inHeap = new Set(st.heap.map(t => t[1]));
+  let g = `<line x1="10" x2="${W - 10}" y1="${18 + st.ord.length * 16}" y2="${18 + st.ord.length * 16}" stroke="var(--muted)"/>`;
+  st.ord.forEach(([l, r], k) => { const y = 14 + k * 16, started = k < st.j, ended = st.popped.includes(r) && started && !inHeap.has(r);
+    g += `<rect x="${X(l) - 4}" y="${y - 5}" width="${X(r) - X(l) + 8}" height="10" rx="5" fill="${!started ? "var(--border)" : ended ? "var(--bad)" : "var(--good)"}" stroke="var(--muted)"/><text x="${X(r) + 8}" y="${y + 4}" font-size="9" fill="var(--muted)">[${l},${r}]</text>`; });
+  if (st.q !== undefined) g += `<line x1="${X(st.q)}" x2="${X(st.q)}" y1="4" y2="${22 + st.ord.length * 16}" stroke="var(--hi-bd)" stroke-width="2"/><text x="${X(st.q)}" y="${34 + st.ord.length * 16}" font-size="10" text-anchor="middle" fill="var(--text)">q = ${st.q}</text>`;
+  host.innerHTML = `<div class="viz"><svg viewBox="0 0 ${W} ${40 + st.ord.length * 16}" width="${W}" style="max-width:100%;height:auto">${g}</svg></div>` +
+    heapView(st.heap, {title: "heap of (size, right)", fmt: t => `(${t[0]},${t[1]})`}) +
+    `<div class="panel"><h4>answer (original query order)</h4>${arrHtml(st.ans, {cls: k => st.qs[k] === st.q ? "cur" : ""})}</div>`;
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Encode and Decode Strings, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="encode_and_decode_strings.ipynb">← Notebook (all approaches)</a><a href="encode_and_decode_strings.html">Short visual explainer</a><a href="README.md">String Encoding pattern</a></div>
+<h1>Encode and Decode Strings, step by step</h1>
+<p class="lead">LeetCode 271 · the correct solution (Approach 2: length prefix), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#strings">Strings: length, joining and slicing</a></li><li><a href="#separator">Why a plain separator fails</a></li><li><a href="#prefix">The key idea: write each string's length in front</a></li><li><a href="#loops"><code>while</code> loops and moving an index</a></li><li><a href="#plan">The plan</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>Write two functions. <code>encode</code> takes a list of strings and squeezes them into <strong>one</strong> string. <code>decode</code> takes that one string and must rebuild the <strong>exact</strong> original list. <code>decode</code> gets nothing else: no list of lengths, no shared memory.</p>
+<div class="tw"><table>
+<tr><th>List</th><th>Encoded</th></tr>
+<tr><td><code>["lint", "code"]</code></td><td><code>"4#lint4#code"</code></td></tr>
+<tr><td><code>["a#b", "3#weird"]</code></td><td><code>"3#a#b7#3#weird"</code></td></tr>
+<tr><td><code>[""]</code> (one empty string)</td><td><code>"0#"</code></td></tr>
+<tr><td><code>[]</code> (no strings)</td><td><code>""</code></td></tr>
+</table></div>
+<p>The catch: the strings may contain <strong>any</strong> character, including whatever you'd like to use as a separator.</p>
+
+<h2 id="strings">2. Strings: length, joining and slicing</h2>
+
+<p>A <strong>string</strong> is a sequence of characters, and each character has a position (an <strong>index</strong>) counted from 0. In <code>s = "4#lint"</code>, <code>s[0]</code> is <code>"4"</code> and <code>s[1]</code> is <code>"#"</code>.</p>
+<div class="tw"><table>
+<tr><th>Code</th><th>Result</th><th>What it does</th></tr>
+<tr><td><code>len("lint")</code></td><td><code>4</code></td><td>Number of characters.</td></tr>
+<tr><td><code>str(4)</code></td><td><code>"4"</code></td><td>Turns a number into text.</td></tr>
+<tr><td><code>int("12")</code></td><td><code>12</code></td><td>Turns text made of digits into a number.</td></tr>
+<tr><td><code>"4" + "#" + "lint"</code></td><td><code>"4#lint"</code></td><td><code>+</code> glues strings together.</td></tr>
+<tr><td><code>"".join(["4#lint", "4#code"])</code></td><td><code>"4#lint4#code"</code></td><td>Glues a whole list of strings, with nothing in between.</td></tr>
+<tr><td><code>s[a:b]</code></td><td></td><td>A <strong>slice</strong>: the characters from index <code>a</code> up to but <em>not including</em> index <code>b</code>. <code>"4#lint"[2:6]</code> is <code>"lint"</code>.</td></tr>
+</table></div>
+
+<h2 id="separator">3. Why a plain separator fails</h2>
+
+<p>The first idea is to glue the strings with a <code>#</code> between them and split on <code>#</code> to decode. That breaks as soon as a string contains <code>#</code> itself: the decoder can't tell a separator from data. Try it:</p>
+<div class="card">
+  <div class="row"><input id="sepIn" class="txt" value="a#b | c" spellcheck="false"><button id="sepGo">Encode and decode with a plain #</button></div>
+  <div class="out demo-out" id="sepOut"></div>
+</div>
+<p>Picking a rarer separator only moves the problem: any character could appear in the data.</p>
+
+<h2 id="prefix">4. The key idea: write each string's length in front</h2>
+
+<p>Put a small label in front of every string saying how long it is: <code>len(w)</code>, then a <code>#</code>, then the string itself. <code>"lint"</code> becomes <code>"4#lint"</code>.</p>
+<p>The decoder reads digits until it meets a <code>#</code>. Those digits are the length, say 4. Then it takes <strong>exactly 4 characters</strong> after the <code>#</code>, whatever they are, even if one of them is a <code>#</code>. It never searches inside the data, it just counts. After those 4 characters the next label begins.</p>
+<p>The label itself can't be confused with data, because the decoder always knows where a label starts: at the very beginning, or right after the previous string ended. Lengths of 10 or more just use more digits: <code>"12#hello world!"</code>.</p>
+
+<h2 id="loops">5. <code>while</code> loops and moving an index</h2>
+
+<p>A <code>while</code> loop repeats its block <em>as long as</em> its condition is <code>True</code>, checking before each round. The decoder uses two:</p>
+<ul>
+<li>The outer <code>while i &lt; len(s):</code> keeps going until the index <code>i</code> reaches the end of the string. Each round reads one label and one string.</li>
+<li>The inner <code>while s[j] != "#":</code> moves <code>j</code> forward one character at a time until it sits on the <code>#</code>. (<code>!=</code> means "is not equal to", and <code>j += 1</code> adds one to <code>j</code>.)</li>
+</ul>
+
+<h2 id="plan">6. The plan</h2>
+
+<p><strong>encode:</strong> for each string <code>w</code>, add <code>str(len(w)) + "#" + w</code> to a list of parts, then glue the parts together.</p>
+<p><strong>decode:</strong> start with <code>i = 0</code>. While <code>i</code> hasn't reached the end:</p>
+<ol>
+<li>Move <code>j</code> from <code>i</code> to the next <code>#</code>. The digits <code>s[i:j]</code> are the length.</li>
+<li>The string starts at <code>start = j + 1</code>. Take <code>s[start:start + length]</code>.</li>
+<li>Jump <code>i</code> to <code>start + length</code>, which is where the next label begins.</li>
+</ol>
+
+<h2 id="code">7. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Imports <code>List</code> for type hints.</td></tr>
+<tr><td>3–4</td><td><code>encode</code>: start an empty list of parts.</td></tr>
+<tr><td>5–7</td><td>For each string, add its label (length and <code>#</code>) followed by the string. Line 6 is a comment.</td></tr>
+<tr><td>8</td><td>Glue all parts into one string.</td></tr>
+<tr><td>10–12</td><td><code>decode</code>: an empty result list, and <code>i = 0</code>, the start of the first label.</td></tr>
+<tr><td>13</td><td>One round per string, until <code>i</code> reaches the end.</td></tr>
+<tr><td>14–16</td><td>Walk <code>j</code> from <code>i</code> to the next <code>#</code>.</td></tr>
+<tr><td>17</td><td>The digits between <code>i</code> and <code>j</code> are the length; <code>int</code> turns them into a number.</td></tr>
+<tr><td>18</td><td>The string's first character is just after the <code>#</code>.</td></tr>
+<tr><td>19</td><td>Take exactly <code>length</code> characters and add them to the result.</td></tr>
+<tr><td>20</td><td>Move <code>i</code> past this string, to the next label.</td></tr>
+<tr><td>21</td><td>Return the rebuilt list.</td></tr>
+</table></div>
+
+<h2 id="walk">8. Interactive walkthrough</h2>
+<p>Pick an example, or type your own strings separated by <code>|</code> (for example <code>we#ird | 12 | a b</code>). Write <code>""</code> for an empty string, and leave the box empty for an empty list. Strings can hold any character except <code>|</code>, which this box uses to separate them. The walkthrough runs <code>encode</code>, then <code>decode</code> on its output.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your strings:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. we#ird | 12 | a b">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>pointer (i or j)</span>
+<span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>length digits</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>string being taken</span>
+<span><i class="sw" style="background:var(--done);border-color:var(--border)"></i>already decoded</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">9. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>m</code> be the total number of characters across all the strings.</p>
+<h3>Time: <code>O(m)</code></h3>
+<p><code>encode</code> writes each character once, plus a short label per string. <code>decode</code> moves <code>j</code> over each label's digits once and copies each string's characters once with the slice. Nothing is read twice, so both are <code>O(m)</code> (counting the labels, which are small next to the data).</p>
+<h3>Space: <code>O(m)</code></h3>
+<p>The encoded string and the decoded list each hold all <code>m</code> characters, plus the labels.</p>
+
+<h2 id="mistakes">10. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Splitting on the separator.</strong> <code>s.split("#")</code> cuts inside strings that contain <code>#</code>, the exact failure shown above.</li>
+<li><strong>Assuming the length is one digit.</strong> Reading only <code>s[i]</code> breaks for strings of 10 or more characters. Read digits up to the <code>#</code>.</li>
+<li><strong>Searching for the next <code>#</code> after the data starts.</strong> Only the label is searched; the data is skipped by counting.</li>
+<li><strong>Forgetting the empty cases.</strong> <code>[""]</code> encodes to <code>"0#"</code>, and <code>[]</code> encodes to <code>""</code>. The length prefix handles both without special code.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["from typing import List", "", "def encode(strs: List[str]) -> str:", "    parts = []", "    for w in strs:", "        # Write \"<length>#<content>\" so the reader knows exactly how far to read.", "        parts.append(str(len(w)) + \"#\" + w)", "    return \"\".join(parts)                  # concatenate all the framed chunks", "", "def decode(s: str) -> List[str]:", "    res = []", "    i = 0", "    while i < len(s):                      # keep reading chunks until the string ends", "        j = i", "        while s[j] != \"#\":                 # read digits up to the '#' marker", "            j += 1", "        length = int(s[i:j])               # those digits are the content length", "        start = j + 1                      # content begins right after the '#'", "        res.append(s[start:start + length])# take exactly `length` characters (any char is safe)", "        i = start + length                 # jump to the start of the next chunk", "    return res"];
+// ALGO-START
+
+const escT = t => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const EXAMPLES = [
+  {name: "[lint, code]", text: "lint | code", input: ["lint", "code"]},
+  {name: "[a#b, 3#weird]", text: "a#b | 3#weird", input: ["a#b", "3#weird"]},
+  {name: "[\"\"]", text: "\"\"", input: [""]},
+  {name: "12 characters", text: "hello world! | x", input: ["hello world!", "x"]},
+];
+function parseInput(x){
+  if (!x.trim()) return {ok: true, value: []};
+  const parts = x.split("|").map(s => s.trim()).map(s => s === '""' ? "" : s);
+  if (parts.length > 6) return {ok: false, err: "Keep it to 6 strings or fewer so the walkthrough stays readable."};
+  if (parts.some(p => p.length > 14)) return {ok: false, err: "Keep each string to 14 characters or fewer."};
+  return {ok: true, value: parts};
+}
+function buildSteps(strs){
+  const steps = [], parts = [];
+  let s = "", res = [];
+  const base = extra => Object.assign({strs, parts: parts.slice(), s, res: res.slice()}, extra);
+  steps.push(base({phase: "enc", lines: [3, 4], vars: {}, cap: `<code>encode</code> starts with <code>parts = []</code>. There ${strs.length === 1 ? "is 1 string" : `are ${strs.length} strings`} to pack.`}));
+  strs.forEach((w, k) => {
+    const chunk = String(w.length) + "#" + w;
+    parts.push(chunk);
+    steps.push(base({phase: "enc", k, lines: [5, 7], vars: {w: JSON.stringify(w)}, row: ["encode", JSON.stringify(w), `add "${chunk}"`],
+      cap: `<code>w = ${escT(JSON.stringify(w))}</code> has ${w.length} character${w.length === 1 ? "" : "s"}, so its chunk is <code>str(${w.length}) + "#" + w</code> = <code>${escT(JSON.stringify(chunk))}</code>.`}));
+  });
+  s = parts.join("");
+  steps.push(base({phase: "enc", lines: [8], vars: {}, cap: `<code>"".join(parts)</code> glues the chunks: <code>s = ${escT(JSON.stringify(s))}</code> (${s.length} characters). This single string is all <code>decode</code> receives.`}));
+  let i = 0;
+  steps.push(base({phase: "dec", i, lines: [11, 12], vars: {i}, cap: `<code>decode</code> starts: <code>res = []</code>, <code>i = 0</code>.`}));
+  while (i < s.length){
+    let j = i;
+    steps.push(base({phase: "dec", i, j, lines: [13, 14], vars: {i, j, "len(s)": s.length}, cap: `<code>i = ${i} &lt; ${s.length}</code>, so there's another string to read. Its label starts at <code>i</code>; set <code>j = ${i}</code>.`}));
+    while (s[j] !== "#"){
+      j++;
+      steps.push(base({phase: "dec", i, j, lines: [15, 16], vars: {i, j}, cap: `<code>s[${j - 1}] = "${escT(s[j - 1])}"</code> is a digit, not <code>#</code>. <code>j += 1</code> → ${j}.`}));
+    }
+    const length = parseInt(s.slice(i, j), 10), start = j + 1;
+    steps.push(base({phase: "dec", i, j, start, length, lines: [15, 17, 18], vars: {i, j, length, start},
+      cap: `<code>s[${j}]</code> is the <code>#</code>, so the label is <code>s[${i}:${j}] = "${s.slice(i, j)}"</code>: <code>length = ${length}</code>. The string starts at <code>start = ${j} + 1 = ${start}</code>.`}));
+    const w = s.slice(start, start + length);
+    res.push(w);
+    steps.push(base({phase: "dec", i, j, start, length, take: true, lines: [19], vars: {length, start}, row: ["decode", JSON.stringify(w), `s[${start}:${start + length}]`],
+      cap: `Take exactly ${length} character${length === 1 ? "" : "s"}: <code>s[${start}:${start + length}] = ${escT(JSON.stringify(w))}</code>.${w.includes("#") ? " The # inside it is just data: the decoder counted, it didn't search." : ""} Append it to <code>res</code>.`}));
+    i = start + length;
+    steps.push(base({phase: "dec", i, lines: [20], vars: {i}, cap: `<code>i = ${start} + ${length} = ${i}</code>: ${i < s.length ? "the next label starts here." : "that's the end of the string."}`}));
+  }
+  const same = JSON.stringify(res) === JSON.stringify(strs);
+  steps.push(base({phase: "dec", lines: [13, 21], vars: {i}, tone: same ? "win" : "fail", result: [s, res.slice()],
+    cap: `<code>i = ${i}</code> is not less than ${s.length}, so the loop ends. <code>return res</code> = <code>${escT(JSON.stringify(res))}</code>${same ? ", the exact original list." : ", which differs from the input."}`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const TRACE_HEAD = ["phase", "string", "how"];
+function traceRow(s){ return s.row ? [s.row[0], esc(s.row[1]), esc(s.row[2])] : null; }
+const vis = c => c === " " ? "␣" : esc(c);
+function renderViz(st, host){
+  const words = st.strs.length ? st.strs.map((w, k) => `<div class="acol"><div class="ptr">${st.k === k ? "w" : ""}</div><div class="acell${st.k === k ? " cur" : st.phase === "dec" || (st.k !== undefined && k < st.k) ? " done" : ""}" style="font-size:13px">${esc(JSON.stringify(w))}</div><div class="aidx">${k}</div></div>`).join("") : '<span class="emptyset">[ ] (no strings)</span>';
+  let html = `<div class="panel"><h4>strs (input)</h4><div class="arr" style="justify-content:flex-start">${words}</div></div>`;
+  if (st.phase === "enc") html += `<div class="panel"><h4>parts</h4>${st.parts.length ? `<span class="chips">${st.parts.map(p => `<span class="chip">${esc(JSON.stringify(p))}</span>`).join("")}</span>` : '<span class="emptyset">[ ]</span>'}</div>`;
+  if (st.s !== "" || st.phase === "dec"){
+    const doneUpTo = st.phase === "dec" && st.i !== undefined ? st.i : 0;
+    const cells = [...st.s].map((c, k) => {
+      let cls = "acell", ptr = [];
+      if (st.i === k) ptr.push("i"); if (st.j === k) ptr.push("j"); if (st.start === k && st.take) ptr.push("start");
+      if (st.take && k >= st.start && k < st.start + st.length) cls += " good";
+      else if (st.j !== undefined && k === st.j) cls += " cur";
+      else if (st.j !== undefined && k >= st.i && k < st.j) cls += " seen";
+      else if (st.i === k) cls += " cur";
+      else if (st.phase === "dec" && k < doneUpTo) cls += " done";
+      return `<div class="acol"><div class="ptr">${ptr.join(",")}</div><div class="${cls}" style="min-width:30px;padding:0 4px">${vis(c)}</div><div class="aidx">${k}</div></div>`;
+    }).join("");
+    html += `<div class="panel"><h4>s (encoded, ${st.s.length} characters)</h4>${st.s ? `<div class="arr mini" style="justify-content:flex-start">${cells}</div>` : '<span class="emptyset">"" (empty string)</span>'}</div>`;
+  }
+  if (st.phase === "dec") html += `<div class="panel"><h4>res (decoded)</h4>${st.res.length ? `<span class="chips">${st.res.map(w => `<span class="chip probe-miss">${esc(JSON.stringify(w))}</span>`).join("")}</span>` : '<span class="emptyset">[ ]</span>'}</div>`;
+  host.innerHTML = html;
+}
+// plain separator demo (section 3)
+function sep(){
+  const strs = $("sepIn").value.split("|").map(s => s.trim());
+  const enc = strs.join("#"), dec = enc === "" ? [] : enc.split("#");
+  const ok = JSON.stringify(dec) === JSON.stringify(strs);
+  $("sepOut").innerHTML = `list:    ${esc(JSON.stringify(strs))}<br>encoded: ${esc(JSON.stringify(enc))}<br>decoded: ${esc(JSON.stringify(dec))}<br>${ok ? '<span class="no">Round trip worked, because no string contains #. Try putting a # inside one.</span>' : '<span class="yes">Broken: the # inside the data was treated as a separator.</span>'}`;
+}
+$("sepGo").addEventListener("click", sep);
+$("sepIn").addEventListener("keydown", e => { if (e.key === "Enter") sep(); });
+sep();
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

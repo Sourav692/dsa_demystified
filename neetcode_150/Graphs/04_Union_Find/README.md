@@ -55,7 +55,7 @@ def redundant_dsu(edges: list[list[int]]) -> list[int]:
 
 | # | Problem | Difficulty | Twist on the template | Time | Space | Notebook | Interactive |
 |---|---|---|---|---|---|---|---|
-| 1 | [Redundant Connection](https://leetcode.com/problems/redundant-connection/) | Medium | Union-Find detect cycle | O(E α(V)) amortized time and O(V) auxiliary space. α is the inverse Ackermann function. | As stated with the implementation | [notebook](redundant_connection.ipynb) | [walkthrough](redundant_connection.html) |
+| 1 | [Redundant Connection](https://leetcode.com/problems/redundant-connection/) | Medium | Union-Find detect cycle | O(E α(V)) amortized time and O(V) auxiliary space. α is the inverse Ackermann function. | As stated with the implementation | [notebook](redundant_connection.ipynb) | [walkthrough](redundant_connection.html) · [step by step](redundant_connection_optimal_explained.html) |
 | 2 | [Number of Connected Components in Undirected Graph](https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/) | Medium | Shared Blind 75 study version. Union-Find count roots | See the linked study version for its implementation bounds. | Existing shared version | [notebook](../../../blind_75/Graph/Group%201%20-%20Grid%20Flood%20Field%20&%20Connectivity/3.%20number_of_connected_components.ipynb) | Not available |
 | 3 | [Graph Valid Tree](https://leetcode.com/problems/graph-valid-tree/) | Medium | Shared Blind 75 study version. Union-Find no cycle + n-1 edges | See the linked study version for its implementation bounds. | Existing shared version | [notebook](../../../blind_75/Graph/Group%201%20-%20Grid%20Flood%20Field%20&%20Connectivity/4.%20graph_valid_tree.ipynb) | Not available |
 

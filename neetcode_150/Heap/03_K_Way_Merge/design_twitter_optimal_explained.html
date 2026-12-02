@@ -1,0 +1,422 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design Twitter, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="design_twitter.ipynb">← Notebook (all approaches)</a><a href="design_twitter.html">Short visual explainer</a><a href="README.md">K-Way Merge pattern</a></div>
+<h1>Design Twitter, step by step</h1>
+<p class="lead">LeetCode 355 · the optimal solution (Approach 2: build the news feed with a k-way merge on a heap), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#storage">Storing users, tweets and follows</a></li><li><a href="#heap">Heaps</a></li><li><a href="#merge">The key idea: merge sorted timelines, stop after 10</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>Build a tiny Twitter with four actions:</p>
+<ul>
+<li><code>postTweet(userId, tweetId)</code>: the user posts a tweet;</li>
+<li><code>follow(a, b)</code> / <code>unfollow(a, b)</code>: user <code>a</code> starts or stops following user <code>b</code>;</li>
+<li><code>getNewsFeed(userId)</code>: the ids of the <strong>10 most recent</strong> tweets posted by the user or anyone they follow, newest first.</li>
+</ul>
+
+<h2 id="storage">2. Storing users, tweets and follows</h2>
+
+<p>The parent class <code>TwitterBrute</code> holds the data, and <code>Twitter</code> reuses it (<code>class Twitter(TwitterBrute)</code> means "a <code>Twitter</code> is a <code>TwitterBrute</code> with some methods replaced"; this is called <strong>inheritance</strong>). Only <code>getNewsFeed</code> is replaced.</p>
+<ul>
+<li><code>self.time</code> is a counter that goes up by one per tweet, so a bigger time means a newer tweet.</li>
+<li><code>self.tweets</code> maps each user to a list of <code>(time, tweetId)</code> pairs in posting order, so each user's list is sorted by time, oldest first.</li>
+<li><code>self.following</code> maps each user to a <strong>set</strong> of the users they follow. <code>.add</code> ignores repeats and <code>.discard</code> removes without complaining if the item is missing.</li>
+<li>Both are <code>defaultdict</code>s: a user that was never mentioned gets an empty list or set automatically.</li>
+</ul>
+
+<h2 id="heap">3. Heaps</h2>
+<p>A <strong>heap</strong> is a structure that always knows its smallest item. Python's <code>heapq</code> module keeps a heap inside a plain list, so <code>heap[0]</code> is always the smallest value:</p><div class="tw"><table><tr><th>Code</th><th>What it does</th><th>Time</th></tr><tr><td><code>heapq.heappush(h, x)</code></td><td>Add <code>x</code>.</td><td><code>O(log n)</code></td></tr><tr><td><code>heapq.heappop(h)</code></td><td>Remove and return the smallest item.</td><td><code>O(log n)</code></td></tr><tr><td><code>h[0]</code></td><td>Look at the smallest item without removing it.</td><td><code>O(1)</code></td></tr><tr><td><code>heapq.heapify(h)</code></td><td>Rearrange an existing list into a heap.</td><td><code>O(n)</code></td></tr></table></div><p>How it works: picture the list as a tree where the item at position <code>i</code> has children at positions <code>2i + 1</code> and <code>2i + 2</code>. The one rule is that every parent is ≤ its children, so the smallest item sits at the top (position 0). Pushing adds the item at the end and swaps it upward past bigger parents; popping moves the last item to the top and swaps it downward past smaller children. Each moves along one path of the tree, which is about <code>log₂ n</code> levels long, hence <code>O(log n)</code>. The rest of the list is only partly sorted, and that's fine.</p><p><code>heapq</code> only does <strong>min</strong>-heaps. To get the <strong>largest</strong> item first, store each number negated (<code>-x</code>): the biggest number becomes the smallest negative. Items can also be <strong>tuples</strong> like <code>(distance, x, y)</code>; tuples compare by their first value, then the second if the first ones tie, and so on.</p>
+
+<h2 id="merge">4. The key idea: merge sorted timelines, stop after 10</h2>
+
+<p>Each followed user's timeline is already sorted, newest at the end. The feed needs the 10 newest tweets across all those timelines, a <strong>k-way merge</strong> where <code>k</code> is the number of timelines:</p>
+<ol>
+<li>Put each timeline's newest tweet into a heap.</li>
+<li>Pop the newest tweet overall and add it to the feed. That timeline's next-older tweet joins the heap.</li>
+<li>Stop after 10 tweets: older tweets are never even looked at.</li>
+</ol>
+<p>Heap items are <code>(-time, tweetId, userId, index)</code>. The time is negated so the <em>newest</em> tweet is the smallest item, at the top. <code>index</code> remembers where in that user's list the tweet sits, so the next-older one is at <code>index - 1</code>. <code>self.following[userId] | {userId}</code> is the set of followed users plus the user themself (<code>|</code> combines two sets).</p>
+
+<h2 id="code">5. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted">Lines 1–23 are <code>TwitterBrute</code> from the notebook; lines 25–43 are the optimal <code>Twitter</code>, which replaces only <code>getNewsFeed</code>. <code>heapq</code>, <code>defaultdict</code> and <code>List</code> come from the setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>2–5</td><td>The clock, each user's tweets, and each user's follow set.</td></tr>
+<tr><td>7–9</td><td><code>postTweet</code>: record <code>(time, id)</code>, advance the clock.</td></tr>
+<tr><td>11–16</td><td>The brute-force feed (gather everything and sort). <code>Twitter</code> replaces it.</td></tr>
+<tr><td>18–23</td><td><code>follow</code> (never yourself) and <code>unfollow</code>.</td></tr>
+<tr><td>25–28</td><td><code>Twitter</code>: same data, new <code>getNewsFeed</code>.</td></tr>
+<tr><td>29–34</td><td>For the user and everyone they follow, put their newest tweet in the heap.</td></tr>
+<tr><td>35</td><td>Turn the list into a heap.</td></tr>
+<tr><td>36–39</td><td>Until 10 tweets are collected or the heap empties, pop the newest and add it.</td></tr>
+<tr><td>40–42</td><td>That user's next-older tweet joins the heap.</td></tr>
+<tr><td>43</td><td>Return the feed.</td></tr>
+</table></div>
+
+<h2 id="walk">6. Interactive walkthrough</h2>
+<p>Pick an example, or type operations separated by <code>;</code>: <code>post USER TWEET</code>, <code>follow A B</code>, <code>unfollow A B</code>, <code>feed USER</code>, and step through.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your operations:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. post 1 5; follow 1 2; post 2 6; feed 1">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>in the heap</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>already in the feed</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">7. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>k</code> be the number of timelines in a feed (the user plus their followees).</p>
+<h3><code>postTweet</code>, <code>follow</code>, <code>unfollow</code>: <code>O(1)</code></h3>
+<p>One append, set insertion or set removal.</p>
+<h3><code>getNewsFeed</code>: <code>O(k + 10 log k)</code></h3>
+<p>Building the heap of <code>k</code> front tweets takes <code>O(k)</code>; then at most 10 pops and 10 pushes at <code>O(log k)</code> each. The brute-force feed sorts every tweet of every followee: <code>O(T log T)</code> for <code>T</code> tweets.</p>
+<h3>Space: <code>O(users + tweets + follows)</code></h3>
+
+<h2 id="mistakes">8. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Forgetting the user's own tweets.</strong> The feed includes them: that's the <code>| {userId}</code>.</li>
+<li><strong>Letting users follow themselves.</strong> Their tweets would be counted twice; <code>follow</code> ignores it.</li>
+<li><strong>Using tweet ids as the time.</strong> Ids are arbitrary; the separate counter gives the real order.</li>
+<li><strong>Collecting all tweets before cutting to 10.</strong> Correct, but it reads far more than needed.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["class TwitterBrute:", "    def __init__(self):", "        self.time = 0                              # global clock: a larger time = a more recent tweet", "        self.tweets = defaultdict(list)            # user -> [(time, tweetId), ...] in posting order", "        self.following = defaultdict(set)          # user -> set of followees (never contains the user)", "", "    def postTweet(self, userId: int, tweetId: int) -> None:", "        self.tweets[userId].append((self.time, tweetId))", "        self.time += 1", "", "    def getNewsFeed(self, userId: int) -> List[int]:", "        pool = list(self.tweets[userId])           # own tweets are always in the feed", "        for f in self.following[userId]:", "            pool.extend(self.tweets[f])            # every tweet of every followee: T tweets in total", "        pool.sort(reverse=True)                    # newest first: O(T log T), even though we need only 10", "        return [tid for _, tid in pool[:10]]", "", "    def follow(self, followerId: int, followeeId: int) -> None:", "        if followerId != followeeId:               # following yourself is a no-op (you already see your tweets)", "            self.following[followerId].add(followeeId)   # a set: following twice adds nothing", "", "    def unfollow(self, followerId: int, followeeId: int) -> None:", "        self.following[followerId].discard(followeeId)   # discard: no error if not followed (or self)", "", "class Twitter(TwitterBrute):", "    \"\"\"Same storage and post/follow/unfollow as TwitterBrute; only the feed is a k-way merge.\"\"\"", "", "    def getNewsFeed(self, userId: int) -> List[int]:", "        heap = []", "        for uid in self.following[userId] | {userId}:     # the k sources: followees + the user themself", "            tl = self.tweets[uid]", "            if tl:", "                t, tid = tl[-1]                            # newest tweet of this source = end of its list", "                heap.append((-t, tid, uid, len(tl) - 1))   # -t: heapq is a min-heap, we want the max time", "        heapq.heapify(heap)                                # O(k)", "        feed = []", "        while heap and len(feed) < 10:                     # stop after 10: the rest is never read", "            _, tid, uid, i = heapq.heappop(heap)           # most recent remaining tweet across all sources", "            feed.append(tid)", "            if i > 0:                                      # same user has an older tweet: it joins the race", "                t, nid = self.tweets[uid][i - 1]", "                heapq.heappush(heap, (-t, nid, uid, i - 1))", "        return feed"];
+// ALGO-START
+
+// Faithful port of CPython heapq (min-heap) so the drawn list matches Python's exactly. lt(a, b) = "a < b".
+const HLT = (a, b) => { if (Array.isArray(a)){ for (let i = 0; i < a.length; i++){ if (a[i] < b[i]) return true; if (a[i] > b[i]) return false; } return false; } return a < b; };
+function _siftdown(h, start, pos){ const item = h[pos]; while (pos > start){ const pp = (pos - 1) >> 1, par = h[pp]; if (HLT(item, par)){ h[pos] = par; pos = pp; continue; } break; } h[pos] = item; }
+function _siftup(h, pos){ const end = h.length, start = pos, item = h[pos]; let child = 2 * pos + 1;
+  while (child < end){ const r = child + 1; if (r < end && !HLT(h[child], h[r])) child = r; h[pos] = h[child]; pos = child; child = 2 * pos + 1; }
+  h[pos] = item; _siftdown(h, start, pos); }
+function hpush(h, x){ h.push(x); _siftdown(h, 0, h.length - 1); }
+function hpop(h){ const last = h.pop(); if (h.length){ const ret = h[0]; h[0] = last; _siftup(h, 0); return ret; } return last; }
+function heapify(h){ for (let i = (h.length >> 1) - 1; i >= 0; i--) _siftup(h, i); }
+
+const EXAMPLES = [
+  {name: "LeetCode example", text: "post 1 5; feed 1; follow 1 2; post 2 6; feed 1; unfollow 1 2; feed 1",
+   input: [["post", 1, 5], ["feed", 1], ["follow", 1, 2], ["post", 2, 6], ["feed", 1], ["unfollow", 1, 2], ["feed", 1]]},
+  {name: "three timelines", text: "post 1 11; post 2 21; post 3 31; post 1 12; post 2 22; follow 1 2; follow 1 3; post 3 32; feed 1",
+   input: [["post", 1, 11], ["post", 2, 21], ["post", 3, 31], ["post", 1, 12], ["post", 2, 22], ["follow", 1, 2], ["follow", 1, 3], ["post", 3, 32], ["feed", 1]]},
+];
+function parseInput(x){
+  const parts = x.split(";").map(s => s.trim()).filter(Boolean), ops = [];
+  if (!parts.length || parts.length > 14) return {ok: false, err: "Use 1 to 14 operations."};
+  for (const p of parts){
+    let m;
+    if ((m = p.match(/^post\s+(\d+)\s+(\d+)$/i))) ops.push(["post", +m[1], +m[2]]);
+    else if ((m = p.match(/^(follow|unfollow)\s+(\d+)\s+(\d+)$/i))) ops.push([m[1].toLowerCase(), +m[2], +m[3]]);
+    else if ((m = p.match(/^feed\s+(\d+)$/i))) ops.push(["feed", +m[1]]);
+    else return {ok: false, err: `Couldn't read "${p}".`};
+  }
+  return {ok: true, value: ops};
+}
+function buildSteps(ops){
+  const tweets = {}, following = {}, steps = [], out = [null];
+  let time = 0;
+  const tl = u => tweets[u] || (tweets[u] = []), fl = u => following[u] || (following[u] = new Set());
+  const snap = () => ({tweets: Object.fromEntries(Object.entries(tweets).map(([k, v]) => [k, v.map(t => t.slice())])), following: Object.fromEntries(Object.entries(following).map(([k, v]) => [k, [...v].sort((a, b) => a - b)]))});
+  const base = extra => Object.assign({ops, data: snap()}, extra);
+  steps.push(base({lines: [2, 3, 4, 5], vars: {}, cap: "<code>Twitter()</code>: clock at 0, no tweets, no follows."}));
+  ops.forEach((op, oi) => {
+    const [kind, a, b] = op;
+    if (kind === "post"){ tl(a).push([time, b]); time++; out.push(null); steps.push(base({oi, lines: [7, 8, 9], vars: {time}, row: [`postTweet(${a}, ${b})`, "—"], cap: `User ${a} posts tweet ${b} at time ${time - 1}.`})); return; }
+    if (kind === "follow"){ if (a !== b) fl(a).add(b); out.push(null); steps.push(base({oi, lines: [18, 19, 20], vars: {}, row: [`follow(${a}, ${b})`, "—"], cap: a === b ? `Following yourself is ignored.` : `User ${a} now follows ${b}.`})); return; }
+    if (kind === "unfollow"){ fl(a).delete(b); out.push(null); steps.push(base({oi, lines: [22, 23], vars: {}, row: [`unfollow(${a}, ${b})`, "—"], cap: `User ${a} stops following ${b} (no error if they weren't).`})); return; }
+    // feed
+    const sources = [...fl(a)].concat([a]).filter((v, i, s) => s.indexOf(v) === i), heap = [], feed = [];
+    sources.forEach(uid => { const t = tl(uid); if (t.length){ const [tm, tid] = t[t.length - 1]; heap.push([-tm, tid, uid, t.length - 1]); } });
+    heapify(heap);
+    steps.push(base({oi, user: a, heap: heap.map(h => h.slice()), feed: feed.slice(), lines: [28, 29, 30, 31, 32, 33, 34, 35, 36], vars: {sources: sources.length},
+      cap: `<code>getNewsFeed(${a})</code>: timelines of users ${sources.sort((p, q) => p - q).join(", ")}. Each one's newest tweet goes in the heap: ${heap.length ? heap.map(h => `tweet ${h[1]} (time ${-h[0]})`).join(", ") : "none"}.`}));
+    while (heap.length && feed.length < 10){
+      const [, tid, uid, i] = hpop(heap); feed.push(tid);
+      let cap = `Pop the newest remaining tweet, ${tid} (user ${uid}). Feed: [${feed.join(", ")}].`;
+      if (i > 0){ const [t2, nid] = tl(uid)[i - 1]; hpush(heap, [-t2, nid, uid, i - 1]); cap += ` User ${uid}'s next-older tweet, ${nid}, joins the heap.`; }
+      steps.push(base({oi, user: a, heap: heap.map(h => h.slice()), feed: feed.slice(), lines: i > 0 ? [37, 38, 39, 40, 41, 42] : [37, 38, 39, 40], vars: {"len(feed)": feed.length}, cap}));
+    }
+    out.push(feed.slice());
+    steps.push(base({oi, user: a, heap: heap.map(h => h.slice()), feed: feed.slice(), lines: [37, 43], vars: {}, row: [`getNewsFeed(${a})`, `[${feed.join(", ")}]`], cap: `Return [${feed.join(", ")}].`}));
+  });
+  const last = steps[steps.length - 1]; last.result = out.slice(); last.tone = "win";
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+// treeSvg(T, {cls: id => "cur"|"good"|"bad"|"seen"|"dim"|"", sub: id => text, ptrs: {id: label}, title})
+function treeSvg(T, o = {}){
+  if (T.root === null) return '<span class="emptyset">empty tree (root is None)</span>';
+  const pos = {}, depth = {}; let k = 0, maxD = 0;
+  (function walk(id, d){ if (id === null) return; walk(T.left[id], d + 1); pos[id] = k++; depth[id] = d; maxD = Math.max(maxD, d); walk(T.right[id], d + 1); })(T.root, 0);
+  const W = Math.max(160, k * 46 + 30), H = (maxD + 1) * 62 + 34, X = id => 20 + pos[id] * 46 + 4, Y = id => 26 + depth[id] * 62;
+  const fills = {cur: "var(--hi)", good: "var(--good)", bad: "var(--bad)", seen: "var(--seen)", dim: "var(--bg)"};
+  const strokes = {cur: "var(--hi-bd)", good: "var(--good-bd)", bad: "var(--bad-bd)", seen: "var(--seen-bd)"};
+  let g = "";
+  Object.keys(pos).forEach(s => { const id = +s; [T.left[id], T.right[id]].forEach(c => { if (c !== null && pos[c] !== undefined) g += `<line x1="${X(id)}" y1="${Y(id)}" x2="${X(c)}" y2="${Y(c)}" stroke="var(--muted)" stroke-width="1.5"/>`; }); });
+  Object.keys(pos).forEach(s => {
+    const id = +s, c = o.cls ? o.cls(id) : "";
+    g += `<circle cx="${X(id)}" cy="${Y(id)}" r="17" fill="${fills[c] || "var(--card)"}" stroke="${strokes[c] || "var(--muted)"}" stroke-width="${c ? 2.5 : 1.4}" ${c === "dim" ? 'opacity=".45"' : ""}/>` +
+         `<text x="${X(id)}" y="${Y(id) + 5}" font-size="13" font-weight="700" text-anchor="middle" fill="var(--fg)">${T.val[id]}</text>`;
+    const sub = o.sub ? o.sub(id) : ""; if (sub) g += `<text x="${X(id) + 20}" y="${Y(id) - 12}" font-size="10" fill="var(--accent)" font-weight="700">${sub}</text>`;
+    if (o.ptrs && o.ptrs[id]) g += `<text x="${X(id)}" y="${Y(id) + 32}" font-size="10" font-weight="700" text-anchor="middle" fill="var(--accent)">${o.ptrs[id]}</text>`;
+  });
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" style="max-width:100%;height:auto" role="img" aria-label="${o.title || "binary tree"}">${g}</svg>`;
+}
+
+// heap list -> a T usable by treeSvg (children of i are 2i+1, 2i+2)
+function heapTree(arr, fmt){ const T = {val: arr.map(fmt || (v => v)), left: [], right: [], root: arr.length ? 0 : null}; arr.forEach((_, i) => { T.left.push(2 * i + 1 < arr.length ? 2 * i + 1 : null); T.right.push(2 * i + 2 < arr.length ? 2 * i + 2 : null); }); return T; }
+function heapView(arr, o = {}){
+  const fmt = o.fmt || (v => v);
+  return `<div class="panel"><h4>${o.title || "heap"} · the list, and the same list drawn as a tree</h4>${arr.length ? arrHtml(arr.map(fmt), {mini: true, left: true, fmt: v => v, cls: k => (o.cls && o.cls(k)) || (k === 0 ? "seen" : "")}) : '<span class="emptyset">[ ] (empty)</span>'}` +
+    (arr.length ? `<div class="viz">${treeSvg(heapTree(arr, fmt), {cls: k => (o.cls && o.cls(k)) || (k === 0 ? "seen" : ""), ptrs: {0: "top"}})}</div>` : "") + `</div>`;
+}
+
+const TRACE_HEAD = ["call", "returns"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const opsList = st.ops.map((op, i) => `<span class="chip${st.oi === i ? " new" : ""}" style="${st.oi !== undefined && i < st.oi ? "opacity:.55" : ""}">${op[0]}(${op.slice(1).join(", ")})</span>`).join("");
+  const users = [...new Set(Object.keys(st.data.tweets).concat(Object.keys(st.data.following)))].sort((a, b) => a - b);
+  const inHeap = new Set((st.heap || []).map(h => h[1])), inFeed = new Set(st.feed || []);
+  const rows = users.map(u => `<tr><td>${u}</td><td>${(st.data.tweets[u] || []).map(([t, id]) => `<span class="chip${inFeed.has(id) ? " probe-miss" : inHeap.has(id) ? " new" : ""}">${id}@${t}</span>`).join(" ") || "—"}</td><td>${(st.data.following[u] || []).join(", ") || "—"}</td></tr>`).join("");
+  host.innerHTML = `<div class="panel"><h4>operations</h4><span class="chips">${opsList}</span></div>` +
+    `<div class="panel"><h4>users (tweet@time, oldest → newest)</h4>${rows ? `<table class="kv"><tr><th>user</th><th>tweets</th><th>follows</th></tr>${rows}</table>` : '<span class="emptyset">nothing yet</span>'}</div>` +
+    (st.heap ? heapView(st.heap, {title: `feed heap for user ${st.user}: (−time, tweet, user, index)`, fmt: h => `(${h[0]},${h[1]})`}) + `<div class="panel"><h4>feed</h4><span class="chips">${st.feed.length ? st.feed.map(v => `<span class="chip probe-miss">${v}</span>`).join("") : '<span class="emptyset">[ ]</span>'}</span></div>` : "");
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

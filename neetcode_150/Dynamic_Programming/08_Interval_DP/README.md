@@ -45,7 +45,7 @@ Existing shared versions remain linked. Auxiliary space excludes returned output
 
 | # | Problem | Difficulty | Twist on the template | Time / space | Notebook | Interactive |
 |---|---|---|---|---|---|---|
-| 1 | Burst Balloons | Hard | Interval DP dp[l][r] last balloon | O(n^3) time, O(n^2) auxiliary space | [notebook](burst_balloons.ipynb) | [walkthrough](burst_balloons.html) |
+| 1 | Burst Balloons | Hard | Interval DP dp[l][r] last balloon | O(n^3) time, O(n^2) auxiliary space | [notebook](burst_balloons.ipynb) | [walkthrough](burst_balloons.html) · [step by step](burst_balloons_optimal_explained.html) |
 
 ## Traps and look-alikes
 

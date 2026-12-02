@@ -55,7 +55,7 @@ Existing shared versions remain linked. Auxiliary space excludes returned output
 | # | Problem | Difficulty | Twist on the template | Time / space | Notebook | Interactive |
 |---|---|---|---|---|---|---|
 | 1 | Unique Paths | Medium | dp[i][j]=dp[i-1][j]+dp[i][j-1] | O(mn) time, O(n) auxiliary space (rolling row) | [notebook](../../../blind_75/Dynamic%20Programming/unique_paths.ipynb) | [walkthrough](../../../blind_75/Dynamic%20Programming/unique_paths.html) |
-| 2 | Longest Increasing Path in a Matrix | Hard | DFS + memo | O(mn) time, O(mn) auxiliary space | [notebook](longest_increasing_path_in_a_matrix.ipynb) | [walkthrough](longest_increasing_path_in_a_matrix.html) |
+| 2 | Longest Increasing Path in a Matrix | Hard | DFS + memo | O(mn) time, O(mn) auxiliary space | [notebook](longest_increasing_path_in_a_matrix.ipynb) | [walkthrough](longest_increasing_path_in_a_matrix.html) · [step by step](longest_increasing_path_in_a_matrix_optimal_explained.html) |
 
 ## Traps and look-alikes
 

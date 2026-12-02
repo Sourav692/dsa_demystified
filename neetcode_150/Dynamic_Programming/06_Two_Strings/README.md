@@ -50,10 +50,10 @@ Existing shared versions remain linked. Auxiliary space excludes returned output
 | # | Problem | Difficulty | Twist on the template | Time / space | Notebook | Interactive |
 |---|---|---|---|---|---|---|
 | 1 | Longest Common Subsequence | Medium | dp[i][j] match or max skip | O(mn) time, O(mn) auxiliary space for the table | [notebook](../../../blind_75/Dynamic%20Programming/longest_common_subsequence.ipynb) | [walkthrough](../../../blind_75/Dynamic%20Programming/longest_common_subsequence.html) |
-| 2 | Interleaving String | Medium | dp[i][j] from top or left match | O(mn) time, O(mn) auxiliary space (O(n) with one row) | [notebook](interleaving_string.ipynb) | [walkthrough](interleaving_string.html) |
-| 3 | Distinct Subsequences | Hard | dp[i][j] match skip / no match | O(mn) time, O(mn) auxiliary space (O(n) with one row) | [notebook](distinct_subsequences.ipynb) | [walkthrough](distinct_subsequences.html) |
-| 4 | Edit Distance | Medium | dp[i][j] ins/del/replace min | O(mn) time, O(n) auxiliary space with one rolling row | [notebook](edit_distance.ipynb) | [walkthrough](edit_distance.html) |
-| 5 | Regular Expression Matching | Hard | dp[i][j] handle . and * | O(mn) time, O(mn) auxiliary space | [notebook](regular_expression_matching.ipynb) | [walkthrough](regular_expression_matching.html) |
+| 2 | Interleaving String | Medium | dp[i][j] from top or left match | O(mn) time, O(mn) auxiliary space (O(n) with one row) | [notebook](interleaving_string.ipynb) | [walkthrough](interleaving_string.html) · [step by step](interleaving_string_optimal_explained.html) |
+| 3 | Distinct Subsequences | Hard | dp[i][j] match skip / no match | O(mn) time, O(mn) auxiliary space (O(n) with one row) | [notebook](distinct_subsequences.ipynb) | [walkthrough](distinct_subsequences.html) · [step by step](distinct_subsequences_optimal_explained.html) |
+| 4 | Edit Distance | Medium | dp[i][j] ins/del/replace min | O(mn) time, O(n) auxiliary space with one rolling row | [notebook](edit_distance.ipynb) | [walkthrough](edit_distance.html) · [step by step](edit_distance_optimal_explained.html) |
+| 5 | Regular Expression Matching | Hard | dp[i][j] handle . and * | O(mn) time, O(mn) auxiliary space | [notebook](regular_expression_matching.ipynb) | [walkthrough](regular_expression_matching.html) · [step by step](regular_expression_matching_optimal_explained.html) |
 
 ## Traps and look-alikes
 

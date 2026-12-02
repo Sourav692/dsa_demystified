@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Binary Search, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="binary_search.ipynb">← Notebook (all approaches)</a><a href="binary_search.html">Short visual explainer</a><a href="README.md">Sorted Search pattern</a></div>
+<h1>Binary Search, step by step</h1>
+<p class="lead">LeetCode 704 · the optimal solution (Approach 2: classic lo / hi / mid), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#idea">Binary search</a></li><li><a href="#range">The search range <code>[lo, hi]</code></a></li><li><a href="#plan">The plan</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>You get a list <code>nums</code> sorted from smallest to largest (no repeats) and a number <code>target</code>. Return the <strong>position</strong> (index, counted from 0) where <code>target</code> sits, or <code>-1</code> if it isn't in the list. The search must take <code>O(log n)</code> time, so reading the whole list isn't allowed.</p>
+<div class="tw"><table>
+<tr><th><code>nums</code></th><th><code>target</code></th><th>Answer</th></tr>
+<tr><td><code>[-1, 0, 3, 5, 9, 12]</code></td><td>9</td><td>4</td></tr>
+<tr><td><code>[-1, 0, 3, 5, 9, 12]</code></td><td>2</td><td>-1</td></tr>
+</table></div>
+
+<h2 id="idea">2. Binary search</h2>
+<p><strong>Binary search</strong> finds something in a <em>sorted</em> range by repeatedly looking at the middle and throwing away the half that can't contain the answer, like looking up a word in a dictionary by opening it in the middle. The range is tracked by two positions, <code>lo</code> and <code>hi</code>. The middle is <code>mid = (lo + hi) // 2</code>, where <code>//</code> divides and drops the remainder (<code>7 // 2</code> is 3). Each look halves the range: 1,000 items need at most about 10 looks, and a million about 20. The number of halvings of <code>n</code> is written <code>log n</code> (logarithm base 2), so binary search takes <code>O(log n)</code> time.</p>
+<p>Try the idea as a game: I'm thinking of a number from 1 to 100. Each guess tells you "higher" or "lower".</p>
+<div class="card"><div class="row"><button id="gGuess" class="primary">Guess the middle</button><button id="gNew">New number</button></div><div class="out demo-out" id="gOut"></div></div>
+
+<h2 id="range">3. The search range <code>[lo, hi]</code></h2>
+
+<p><code>lo</code> and <code>hi</code> are the first and last positions that might still hold <code>target</code>. Both ends are included, so the range has <code>hi - lo + 1</code> positions, and it is empty once <code>lo &gt; hi</code>. That's why the loop runs <code>while lo &lt;= hi</code>.</p>
+<p>After looking at <code>nums[mid]</code>:</p>
+<ul>
+<li>equal → found it, return <code>mid</code>;</li>
+<li>smaller than <code>target</code> → because the list is sorted, <code>mid</code> and everything left of it are too small: <code>lo = mid + 1</code>;</li>
+<li>bigger → <code>mid</code> and everything right of it are too big: <code>hi = mid - 1</code>.</li>
+</ul>
+<p>The code writes <code>mid = lo + (hi - lo) // 2</code>. It's the same position as <code>(lo + hi) // 2</code>; in languages with fixed-size numbers this form avoids an overflow when <code>lo + hi</code> is huge. In Python both are fine.</p>
+
+<h2 id="plan">4. The plan</h2>
+
+<ol>
+<li><code>lo = 0</code>, <code>hi = len(nums) - 1</code>: the whole list.</li>
+<li>While the range isn't empty, look at the middle and compare.</li>
+<li>Return <code>mid</code> on a match; otherwise drop the half that can't contain <code>target</code>.</li>
+<li>If the range becomes empty, return <code>-1</code>.</li>
+</ol>
+
+<h2 id="code">5. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted">The <code>List</code> import is in the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Defines the function: the sorted list and the target in, a position out.</td></tr>
+<tr><td>2</td><td>The range starts as the whole list.</td></tr>
+<tr><td>3</td><td>Repeats while the range holds at least one position.</td></tr>
+<tr><td>4</td><td>The middle position.</td></tr>
+<tr><td>5–6</td><td>Found: return the position.</td></tr>
+<tr><td>7–8</td><td>Middle too small: keep only the part right of it.</td></tr>
+<tr><td>9–10</td><td>Middle too big: keep only the part left of it.</td></tr>
+<tr><td>11</td><td>The range is empty: the target isn't there.</td></tr>
+</table></div>
+
+<h2 id="walk">6. Interactive walkthrough</h2>
+<p>Pick an example, or type numbers, then <code>|</code>, then the target (for example <code>1, 3, 5, 7, 9, 11 | 7</code>), and step through the code. Your numbers are sorted and repeats removed for you.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your input:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 1, 3, 5, 7, 9, 11 | 7">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>mid</span>
+<span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>still in the range</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>found</span>
+<span><i class="sw" style="background:var(--card);border-color:var(--border);opacity:.4"></i>ruled out</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">7. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the length of <code>nums</code>.</p>
+<h3>Time: <code>O(log n)</code></h3>
+<p>Every round removes <code>mid</code> and at least half of what's left. Starting from <code>n</code>, halving reaches 0 after about <code>log₂ n</code> rounds: 14 rounds cover 10,000 items.</p>
+<h3>Space: <code>O(1)</code></h3>
+<p>Just <code>lo</code>, <code>hi</code> and <code>mid</code>. The notebook's linear scan checks items one by one: <code>O(n)</code>.</p>
+
+<h2 id="mistakes">8. Mistakes to avoid</h2>
+
+<ol>
+<li><strong><code>while lo &lt; hi</code> with <code>hi = mid - 1</code>.</strong> When one position is left (<code>lo == hi</code>) the loop stops without checking it.</li>
+<li><strong><code>lo = mid</code> instead of <code>mid + 1</code>.</strong> When <code>lo</code> and <code>hi</code> are neighbours, <code>mid == lo</code> and the range never shrinks: an endless loop.</li>
+<li><strong>Using it on an unsorted list.</strong> Throwing away a half is only safe when the order guarantees the target can't be there.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def search_binary(nums: List[int], target: int) -> int:", "    lo, hi = 0, len(nums) - 1               # search space = the whole array, both ends inclusive", "    while lo <= hi:                         # space [lo, hi] still holds at least one element", "        mid = lo + (hi - lo) // 2           # middle index (this form never overflows in fixed-width languages)", "        if nums[mid] == target:", "            return mid", "        if nums[mid] < target:", "            lo = mid + 1                    # mid and everything left of it are too small", "        else:", "            hi = mid - 1                    # mid and everything right of it are too big", "    return -1                               # space is empty: target is not in nums"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "[-1,0,3,5,9,12], 9 → 4", text: "-1, 0, 3, 5, 9, 12 | 9", input: {nums: [-1, 0, 3, 5, 9, 12], target: 9}},
+  {name: "[-1,0,3,5,9,12], 2 → -1", text: "-1, 0, 3, 5, 9, 12 | 2", input: {nums: [-1, 0, 3, 5, 9, 12], target: 2}},
+  {name: "15 numbers, 1", text: "1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29 | 1", input: {nums: [1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23, 25, 27, 29], target: 1}},
+];
+function parseInput(x){
+  const h = x.split("|");
+  if (h.length !== 2) return {ok: false, err: "Write the numbers, then |, then the target, like 1, 3, 5 | 3."};
+  const parts = h[0].split(",").map(s => s.trim()).filter(s => s !== ""), t = h[1].trim();
+  if (!parts.length || parts.length > 16) return {ok: false, err: "Use between 1 and 16 numbers."};
+  if (!parts.every(p => /^-?\d+$/.test(p)) || !/^-?\d+$/.test(t)) return {ok: false, err: "Use whole numbers only."};
+  return {ok: true, value: {nums: [...new Set(parts.map(Number))].sort((a, b) => a - b), target: Number(t)}};
+}
+function buildSteps({nums, target}){
+  const steps = [];
+  let lo = 0, hi = nums.length - 1;
+  const base = extra => Object.assign({nums, target, lo, hi}, extra);
+  steps.push(base({lines: [2], vars: {lo, hi, target}, cap: `<code>lo = 0</code>, <code>hi = ${hi}</code>: the range is the whole list (${nums.length} positions).`}));
+  while (lo <= hi){
+    const mid = lo + Math.floor((hi - lo) / 2), v = nums[mid];
+    if (v === target){
+      steps.push(base({mid, found: mid, lines: [3, 4, 5, 6], vars: {lo, hi, mid}, tone: "win", result: mid, row: [lo, hi, mid, v, "found"],
+        cap: `Range ${lo}…${hi}. <code>mid = ${lo} + (${hi} - ${lo}) // 2 = ${mid}</code>, <code>nums[${mid}] = ${v}</code> equals the target. <code>return ${mid}</code>.`}));
+      return steps;
+    }
+    if (v < target){
+      steps.push(base({mid, lines: [3, 4, 5, 7, 8], vars: {lo, hi, mid}, row: [lo, hi, mid, v, `too small → lo = ${mid + 1}`],
+        cap: `Range ${lo}…${hi}. <code>mid = ${mid}</code>, <code>nums[${mid}] = ${v}</code> &lt; ${target}. It and everything left of it are too small: <code>lo = ${mid + 1}</code>.`}));
+      lo = mid + 1;
+    } else {
+      steps.push(base({mid, lines: [3, 4, 5, 7, 9, 10], vars: {lo, hi, mid}, row: [lo, hi, mid, v, `too big → hi = ${mid - 1}`],
+        cap: `Range ${lo}…${hi}. <code>mid = ${mid}</code>, <code>nums[${mid}] = ${v}</code> &gt; ${target}. It and everything right of it are too big: <code>hi = ${mid - 1}</code>.`}));
+      hi = mid - 1;
+    }
+  }
+  steps.push(base({lines: [3, 11], vars: {lo, hi}, tone: "fail", result: -1, cap: `<code>lo = ${lo}</code> &gt; <code>hi = ${hi}</code>: the range is empty, so ${target} isn't in the list. <code>return -1</code>.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+const TRACE_HEAD = ["lo", "hi", "mid", "nums[mid]", "decision"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const ptrs = {};
+  const add = (k, l) => { if (k >= 0 && k < st.nums.length) ptrs[k] = ptrs[k] ? ptrs[k] + "," + l : l; };
+  add(st.lo, "lo"); add(st.hi, "hi"); if (st.mid !== undefined) add(st.mid, "mid");
+  host.innerHTML = `<div class="panel"><h4>nums · target = ${st.target}</h4>${arrHtml(st.nums, {ptrs, mini: st.nums.length > 10,
+    cls: k => k === st.found ? "good" : k === st.mid ? "cur" : k >= st.lo && k <= st.hi ? "seen" : "dim"})}</div>`;
+}
+// guessing game (section 2)
+let G;
+function gNew(){ G = {secret: 1 + Math.floor(Math.random() * 100), lo: 1, hi: 100, n: 0}; $("gOut").innerHTML = "I'm thinking of a number from 1 to 100. Range: 1…100."; $("gGuess").disabled = false; }
+$("gGuess").addEventListener("click", () => {
+  const mid = Math.floor((G.lo + G.hi) / 2); G.n++;
+  let msg = `Guess ${G.n}: ${mid}. `;
+  if (mid === G.secret){ msg += `<strong>Correct</strong>, found in ${G.n} guesses. (Never more than 7 for 1 to 100.)`; $("gGuess").disabled = true; }
+  else if (mid < G.secret){ G.lo = mid + 1; msg += `Higher. The range is now ${G.lo}…${G.hi} (${G.hi - G.lo + 1} numbers).`; }
+  else { G.hi = mid - 1; msg += `Lower. The range is now ${G.lo}…${G.hi} (${G.hi - G.lo + 1} numbers).`; }
+  $("gOut").innerHTML = msg;
+});
+$("gNew").addEventListener("click", gNew);
+gNew();
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

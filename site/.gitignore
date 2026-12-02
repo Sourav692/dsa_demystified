@@ -7,3 +7,5 @@ public/notebooks/
 next-env.d.ts
 generated/
 public/content/
+.vercel
+.env*

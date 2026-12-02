@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Longest Substring Without Repeating Characters, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="longest_substring_without_repeating.ipynb">← Notebook (all approaches)</a><a href="longest_substring_without_repeating.html">Short visual explainer</a><a href="README.md">Variable Window pattern</a></div>
+<h1>Longest Substring Without Repeating Characters, step by step</h1>
+<p class="lead">LeetCode 3 · the optimal solution (Approach 3: sliding window with a last-seen map), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#window">The sliding window</a></li><li><a href="#dict">Remembering where each character was last seen</a></li><li><a href="#stale">Why also check <code>last[c] &gt;= left</code>?</a></li><li><a href="#python">The Python pieces</a></li><li><a href="#plan">The plan</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>A <strong>substring</strong> is a run of neighbouring characters inside a string: in <code>"pwwkew"</code>, <code>"wke"</code> is a substring but <code>"pwk"</code> is not (it skips characters). Return the length of the longest substring in which <strong>no character appears twice</strong>.</p>
+<div class="tw"><table>
+<tr><th>Input</th><th>Answer</th><th>A longest substring</th></tr>
+<tr><td><code>"abcabcbb"</code></td><td>3</td><td><code>"abc"</code></td></tr>
+<tr><td><code>"bbbbb"</code></td><td>1</td><td><code>"b"</code></td></tr>
+<tr><td><code>"pwwkew"</code></td><td>3</td><td><code>"wke"</code></td></tr>
+<tr><td><code>""</code></td><td>0</td><td>(none)</td></tr>
+</table></div>
+
+<h2 id="window">2. The sliding window</h2>
+<p>A <strong>window</strong> is a stretch of neighbouring items in a list or string, from a <code>left</code> edge to a <code>right</code> edge (both included). Its length is <code>right - left + 1</code>. The <strong>sliding window</strong> technique moves the edges forward instead of starting over: the right edge steps forward one item at a time to take in something new, and the left edge steps forward to drop old items when the window breaks a rule or grows too big. Each edge only ever moves right, so each item enters the window once and leaves at most once, which makes the whole sweep <code>O(n)</code>.</p>
+<p>Here the rule is "no repeated character inside the window". The right edge takes in one new character per step. If that character is already inside the window, the left edge must move past its earlier copy, because no valid window can contain both copies.</p>
+
+<h2 id="dict">3. Remembering where each character was last seen</h2>
+
+<p>A <strong>dictionary</strong> stores pairs of a <em>key</em> and a <em>value</em>. Here <code>last</code> maps each character to the <strong>index</strong> (position, counted from 0) where it was most recently seen: after reading <code>"abca"</code>, <code>last</code> is <code>{"a": 3, "b": 1, "c": 2}</code>.</p>
+<ul>
+<li><code>c in last</code> asks whether <code>c</code> has been seen at all.</li>
+<li><code>last[c]</code> reads its last index; <code>last[c] = right</code> updates it.</li>
+</ul>
+<p>The <code>in</code> question is fast because of <strong>hashing</strong>. When a key goes into a dictionary, Python turns it into a number (its <em>hash</em>), and that number decides which slot of the dictionary's internal table holds the key. To answer <code>in</code>, Python computes the hash again and looks in that one slot instead of reading every stored value. That takes about the same time whether the dictionary holds 2 keys or 2 million, which is written <code>O(1)</code>, "constant time".</p>
+<p>With <code>last</code>, a repeat doesn't need the left edge to crawl forward one step at a time: it can <strong>jump</strong> straight to <code>last[c] + 1</code>, just past the earlier copy.</p>
+
+<h2 id="stale">4. Why also check <code>last[c] &gt;= left</code>?</h2>
+
+<p><code>last</code> never forgets characters, even ones the window has already moved past. Take <code>"abba"</code>: when the right edge reaches the final <code>a</code>, the window is just <code>"b"</code> (positions 2 to 2), and <code>last["a"]</code> is 0, which is <em>outside</em> the window. That old <code>a</code> doesn't clash with anything, and jumping to <code>0 + 1</code> would move the left edge <em>backwards</em>, into the repeated <code>b</code>s. So the code only jumps when the earlier copy is inside the window: <code>last[c] &gt;= left</code>.</p>
+<p>The <code>and</code> in <code>c in last and last[c] &gt;= left</code> is <code>True</code> only if both parts are, and Python only evaluates the second part when the first is <code>True</code>, so <code>last[c]</code> is never read for a missing key.</p>
+
+<h2 id="python">5. The Python pieces</h2>
+
+<ul>
+<li><code>left = best = 0</code> sets both names to 0.</li>
+<li><code>for right, c in enumerate(s):</code> gives each index <code>right</code> together with the character <code>c</code> there.</li>
+<li><code>right - left + 1</code> is the window's length; <code>max(best, …)</code> keeps the longest seen so far.</li>
+</ul>
+
+<h2 id="plan">6. The plan</h2>
+
+<ol>
+<li><code>last = {}</code>, <code>left = 0</code>, <code>best = 0</code>.</li>
+<li>For each position <code>right</code> with character <code>c</code>: if <code>c</code> was seen inside the window, jump <code>left</code> to just past that copy.</li>
+<li>Record <code>last[c] = right</code>.</li>
+<li>The window <code>left … right</code> now has no repeats: update <code>best</code> with its length.</li>
+<li>Return <code>best</code>.</li>
+</ol>
+
+<h2 id="code">7. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Defines the function: a string in, a length out.</td></tr>
+<tr><td>2</td><td>Empty last-seen dictionary.</td></tr>
+<tr><td>3</td><td>The window starts at 0; best length 0.</td></tr>
+<tr><td>4</td><td>Moves the right edge across the string.</td></tr>
+<tr><td>5</td><td>A comment, ignored by Python.</td></tr>
+<tr><td>6–7</td><td>If <code>c</code>'s earlier copy is inside the window, jump the left edge just past it.</td></tr>
+<tr><td>8</td><td>Remembers where <code>c</code> was just seen.</td></tr>
+<tr><td>9</td><td>Keeps the longest valid window length.</td></tr>
+<tr><td>10</td><td>Returns it.</td></tr>
+</table></div>
+
+<h2 id="walk">8. Interactive walkthrough</h2>
+<p>Pick an example, or type your own text (up to 24 characters), and step through the code. Spaces are drawn as ␣.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your text:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. dvdf">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>inside the window</span>
+<span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>character just read (right)</span>
+<span><i class="sw" style="background:var(--bad);border-color:var(--bad-bd)"></i>its earlier copy</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">9. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the length of the string.</p>
+<h3>Time: <code>O(n)</code></h3>
+<p>The loop runs once per character, and each run does a fixed amount of work: one dictionary check, at most one jump, one store and one <code>max</code>. The left edge jumps directly instead of stepping, so there is no inner loop at all.</p>
+<h3>Space: <code>O(n)</code></h3>
+<p><code>last</code> holds one entry per <em>different</em> character, at most <code>n</code> (or at most the size of the alphabet, if that's smaller).</p>
+<p>The notebook's set version moves the left edge one step at a time while removing characters from a set: still <code>O(n)</code>, since each character leaves the set at most once, but with more steps. Checking every start position is <code>O(n²)</code>.</p>
+
+<h2 id="mistakes">10. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Dropping <code>last[c] &gt;= left</code>.</strong> The left edge can then move backwards, as in <code>"abba"</code>, which would give 3 instead of 2.</li>
+<li><strong>Jumping to <code>last[c]</code> instead of <code>last[c] + 1</code>.</strong> The window would still include the earlier copy.</li>
+<li><strong>Updating <code>best</code> before fixing the window.</strong> The window can hold a repeat at that moment.</li>
+<li><strong>Window length off by one.</strong> A window from 2 to 4 holds 3 characters: <code>right - left + 1</code>.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def length_window_map(s: str) -> int:", "    last = {}                              # character -> the last index we saw it at", "    left = best = 0                        # window's left edge; best length so far", "    for right, c in enumerate(s):          # right edge sweeps across the string", "        # If c was seen and its last position is inside the window, jump left past it.", "        if c in last and last[c] >= left:", "            left = last[c] + 1             # skip straight past the previous copy", "        last[c] = right                    # remember where we saw c this time", "        best = max(best, right - left + 1) # update the best window length", "    return best"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "abcabcbb → 3", text: "abcabcbb", input: "abcabcbb"},
+  {name: "pwwkew → 3", text: "pwwkew", input: "pwwkew"},
+  {name: "abba → 2", text: "abba", input: "abba"},
+  {name: "bbbbb → 1", text: "bbbbb", input: "bbbbb"},
+];
+function parseInput(x){
+  if (x.length > 24) return {ok: false, err: "Keep it to 24 characters or fewer."};
+  return {ok: true, value: x};
+}
+const q = c => c === " " ? "␣" : String(c).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+function buildSteps(s){
+  const last = new Map(), steps = [];
+  let left = 0, best = 0, bestWin = null;
+  const base = extra => Object.assign({s, last: [...last.entries()], left, best, bestWin}, extra);
+  steps.push(base({lines: [2, 3], vars: {left, best}, cap: `<code>last = {}</code>, <code>left = 0</code>, <code>best = 0</code>.${s.length ? "" : " The string is empty, so the loop won't run."}`}));
+  [...s].forEach((c, right) => {
+    let jumped = null, ignored = null;
+    if (last.has(c) && last.get(c) >= left){ jumped = last.get(c); left = jumped + 1; }
+    else if (last.has(c)) ignored = last.get(c);
+    const before = steps.length;
+    let cap = `<code>right = ${right}</code>, <code>c = "${q(c)}"</code>. `;
+    if (jumped !== null) cap += `"${q(c)}" was last seen at ${jumped}, inside the window, so jump: <code>left = ${jumped} + 1 = ${left}</code>. `;
+    else if (ignored !== null) cap += `"${q(c)}" was last seen at ${ignored}, but that's before <code>left = ${left}</code> (outside the window), so <code>left</code> stays. `;
+    else cap += `"${q(c)}" hasn't been seen before. `;
+    last.set(c, right);
+    const len = right - left + 1, old = best;
+    if (len > best){ best = len; bestWin = [left, right]; }
+    cap += `<code>last["${q(c)}"] = ${right}</code>. Window ${left}…${right} has length ${len}; <code>best = max(${old}, ${len}) = ${best}</code>.`;
+    steps.push(base({right, left, jumped, ignored, best, bestWin, lines: jumped !== null ? [4, 6, 7, 8, 9] : [4, 6, 8, 9], vars: {right, c: `"${c}"`, left, best},
+      row: [right, `"${q(c)}"`, jumped !== null ? `jump to ${left}` : ignored !== null ? "old copy, ignore" : "new", `${left}…${right}`, best], cap}));
+  });
+  steps.push(base({lines: [10], vars: {best}, tone: "win", result: best, done: true,
+    cap: `<code>return ${best}</code>${bestWin ? `: the longest window without repeats is <code>"${q(s.slice(bestWin[0], bestWin[1] + 1))}"</code> (positions ${bestWin[0]}…${bestWin[1]})` : ""}.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+const TRACE_HEAD = ["right", "c", "left edge", "window", "best"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  if (!st.s.length){ host.innerHTML = '<div class="panel"><span class="emptyset">"" (empty string)</span></div>'; return; }
+  const ptrs = {};
+  if (st.right !== undefined){ ptrs[st.left] = "left"; ptrs[st.right] = st.left === st.right ? "left,right" : "right"; }
+  const inWin = k => st.right !== undefined && k >= st.left && k <= st.right;
+  const best = k => st.done && st.bestWin && k >= st.bestWin[0] && k <= st.bestWin[1];
+  host.innerHTML = `<div class="panel"><h4>s</h4>${arrHtml([...st.s], {ptrs, fmt: q, left: true, mini: st.s.length > 12,
+    cls: k => best(k) ? "good" : k === st.right ? "cur" : k === st.jumped ? "bad" : inWin(k) ? "seen" : ""})}</div>` +
+    `<div class="panel"><h4>last (character → last index) · best = ${st.best}</h4>${st.last.length ? `<table class="kv"><tr><th>char</th><th>last index</th></tr>${st.last.map(([k, v]) => `<tr class="${k === st.s[st.right] ? "active" : ""}"><td>"${q(k)}"</td><td>${v}${v < st.left ? ' <span class="muted">(outside window)</span>' : ""}</td></tr>`).join("")}</table>` : '<span class="emptyset">{ } (empty)</span>'}</div>`;
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

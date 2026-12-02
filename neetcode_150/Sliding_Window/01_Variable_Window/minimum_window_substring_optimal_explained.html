@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minimum Window Substring, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="minimum_window_substring.ipynb">← Notebook (all approaches)</a><a href="minimum_window_substring.html">Short visual explainer</a><a href="README.md">Variable Window pattern</a></div>
+<h1>Minimum Window Substring, step by step</h1>
+<p class="lead">LeetCode 76 · the optimal solution (Approach 2: sliding window with a missing counter), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#window">The sliding window</a></li><li><a href="#need">Keeping score: <code>need</code> and <code>missing</code></a></li><li><a href="#best">Remembering the best window</a></li><li><a href="#plan">The plan</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>You get two strings, <code>s</code> and <code>t</code>. Find the <strong>shortest substring</strong> of <code>s</code> (a run of neighbouring characters) that contains every character of <code>t</code>, <strong>including repeats</strong>: if <code>t</code> has two <code>a</code>s, the substring needs at least two <code>a</code>s. Return <code>""</code> if there's no such substring.</p>
+<div class="tw"><table>
+<tr><th><code>s</code></th><th><code>t</code></th><th>Answer</th></tr>
+<tr><td><code>"ADOBECODEBANC"</code></td><td><code>"ABC"</code></td><td><code>"BANC"</code></td></tr>
+<tr><td><code>"a"</code></td><td><code>"aa"</code></td><td><code>""</code>: <code>s</code> has only one <code>a</code>.</td></tr>
+</table></div>
+
+<h2 id="window">2. The sliding window</h2>
+<p>A <strong>window</strong> is a stretch of neighbouring items in a list or string, from a <code>left</code> edge to a <code>right</code> edge (both included). Its length is <code>right - left + 1</code>. The <strong>sliding window</strong> technique moves the edges forward instead of starting over: the right edge steps forward one item at a time to take in something new, and the left edge steps forward to drop old items when the window breaks a rule or grows too big. Each edge only ever moves right, so each item enters the window once and leaves at most once, which makes the whole sweep <code>O(n)</code>.</p>
+<p>Here the window is <strong>good</strong> when it contains all of <code>t</code>. The plan alternates two moves:</p>
+<ul>
+<li><strong>Grow:</strong> move the right edge until the window becomes good.</li>
+<li><strong>Shrink:</strong> while it stays good, record its length and move the left edge to try a shorter one. Once it stops being good, go back to growing.</li>
+</ul>
+
+<h2 id="need">3. Keeping score: <code>need</code> and <code>missing</code></h2>
+
+<p>Checking "does the window contain all of <code>t</code>?" from scratch at every step would be slow. Instead the code keeps two scores up to date:</p>
+<ul>
+<li><code>need</code> is a <code>Counter</code> (a dictionary for counting, from Python's <code>collections</code> module) saying how many more of each character the window still needs. It starts as the counts of <code>t</code>: for <code>"ABC"</code>, <code>{A: 1, B: 1, C: 1}</code>. Reading a character that isn't a key gives 0.</li>
+<li><code>missing</code> is the total still needed, starting at <code>len(t)</code>. The window is good exactly when <code>missing == 0</code>.</li>
+</ul>
+<p>When a character <strong>enters</strong>: if <code>need[c] &gt; 0</code> it was still wanted, so <code>missing</code> drops by 1. Either way <code>need[c]</code> drops by 1. It can go <strong>below 0</strong>: −1 means the window holds one more copy than needed.</p>
+<p>When a character <strong>leaves</strong>: <code>need[c]</code> rises by 1. If that makes it above 0, the window just lost a copy it needed, so <code>missing</code> rises by 1.</p>
+
+<h2 id="best">4. Remembering the best window</h2>
+
+<p><code>best</code> is a <strong>tuple</strong> (a fixed group of values in round brackets) holding three things: the window's length, where it starts, and where it ends plus one. It starts as <code>(float("inf"), 0, 0)</code>: <code>float("inf")</code> is "infinity", bigger than any real length, so the first good window always beats it. <code>best[0]</code> reads the first value.</p>
+<p>At the end, <code>s[best[1]:best[2]]</code> is a <strong>slice</strong>: the characters from index <code>best[1]</code> up to but not including <code>best[2]</code>. If <code>best[0]</code> is still infinity, no good window was found, so the answer is <code>""</code>.</p>
+
+<h2 id="plan">5. The plan</h2>
+
+<ol>
+<li>If either string is empty, return <code>""</code>.</li>
+<li><code>need = Counter(t)</code>, <code>missing = len(t)</code>, <code>left = 0</code>, <code>best</code> = infinity.</li>
+<li>For each <code>right</code>: let <code>s[right]</code> enter (update <code>missing</code> and <code>need</code>).</li>
+<li>While <code>missing == 0</code>: record the window if it's the shortest so far, then let <code>s[left]</code> leave and move <code>left</code> right.</li>
+<li>Return the best window, or <code>""</code>.</li>
+</ol>
+
+<h2 id="code">6. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Imports <code>Counter</code>.</td></tr>
+<tr><td>3–5</td><td>Defines the function; empty input gives <code>""</code>.</td></tr>
+<tr><td>6–7</td><td>How many of each character are still needed, and the total still missing.</td></tr>
+<tr><td>8–9</td><td>The left edge, and the best window so far (none yet).</td></tr>
+<tr><td>10</td><td>Moves the right edge across <code>s</code>.</td></tr>
+<tr><td>11–13</td><td>The new character enters: if it was still needed, one fewer is missing; its count drops either way.</td></tr>
+<tr><td>14</td><td>While the window contains all of <code>t</code>…</td></tr>
+<tr><td>15–16</td><td>…record it if it's the shortest so far…</td></tr>
+<tr><td>17–19</td><td>…let the leftmost character leave; if that loses a needed copy, one more is missing…</td></tr>
+<tr><td>20</td><td>…and move the left edge right.</td></tr>
+<tr><td>21</td><td>Returns the best window, or <code>""</code> if none was found.</td></tr>
+</table></div>
+
+<h2 id="walk">7. Interactive walkthrough</h2>
+<p>Pick an example, or type <code>s</code>, then <code>|</code>, then <code>t</code> (for example <code>ADOBECODEBANC | ABC</code>), and step through the code.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your input:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. ADOBECODEBANC | ABC">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>inside the window</span>
+<span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>character entering / leaving</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>best window so far</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">8. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>Let <code>n</code> be the length of <code>s</code> and <code>m</code> the length of <code>t</code>.</p>
+<h3>Time: <code>O(n + m)</code></h3>
+<p>Building <code>need</code> reads <code>t</code> once. Then the right edge moves <code>n</code> times and the left edge, which only moves right, moves at most <code>n</code> times in total. Each move updates a couple of numbers. (The notebook writes this as <code>O(n)</code>, since <code>t</code> can't usefully be longer than <code>s</code>.)</p>
+<h3>Space: <code>O(m)</code></h3>
+<p><code>need</code> has one entry per different character seen, bounded by the alphabet size. The notebook's brute force checks every start position and scans forward: much slower.</p>
+
+<h2 id="mistakes">9. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Counting distinct characters instead of copies.</strong> <code>t = "aa"</code> needs two <code>a</code>s; <code>missing = len(t)</code> counts copies.</li>
+<li><strong>Decreasing <code>missing</code> for extra copies.</strong> Only decrease it when <code>need[c] &gt; 0</code> <em>before</em> the update.</li>
+<li><strong>Recording the window after moving <code>left</code>.</strong> Record first: the window is good only before the character leaves.</li>
+<li><strong>Using <code>if missing == 0</code> instead of <code>while</code>.</strong> Several characters can leave in a row while the window stays good.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["from collections import Counter", "", "def min_window_slide(s: str, t: str) -> str:", "    if not t or not s:", "        return \"\"", "    need = Counter(t)                      # remaining count needed for each character", "    missing = len(t)                       # total characters still to cover (with repeats)", "    left = 0                               # left edge of the window", "    best = (float(\"inf\"), 0, 0)            # (window length, start, end+1) of the best so far", "    for right, c in enumerate(s):          # right edge sweeps across s", "        if need[c] > 0:                    # c is a character we still needed", "            missing -= 1                   # one fewer to cover", "        need[c] -= 1                       # (can go negative for extra copies)", "        while missing == 0:                # window covers all of t -> try to shrink it", "            if right - left + 1 < best[0]:", "                best = (right - left + 1, left, right + 1)   # record a smaller window", "            need[s[left]] += 1             # about to drop the leftmost char", "            if need[s[left]] > 0:          # dropping it breaks coverage", "                missing += 1               # we now need that character again", "            left += 1                      # move the left edge right", "    return \"\" if best[0] == float(\"inf\") else s[best[1]:best[2]]"];
+// ALGO-START
+
+const EXAMPLES = [
+  {name: "ADOBECODEBANC / ABC", text: "ADOBECODEBANC | ABC", input: {s: "ADOBECODEBANC", t: "ABC"}},
+  {name: "a / aa", text: "a | aa", input: {s: "a", t: "aa"}},
+  {name: "aabdac / aac", text: "aabdac | aac", input: {s: "aabdac", t: "aac"}},
+];
+function parseInput(x){
+  const h = x.split("|");
+  if (h.length !== 2) return {ok: false, err: "Write s, then |, then t, like ADOBECODEBANC | ABC."};
+  const s = h[0].trim(), t = h[1].trim();
+  if (!/^[A-Za-z]{0,16}$/.test(s) || !/^[A-Za-z]{0,6}$/.test(t)) return {ok: false, err: "Use letters only: up to 16 for s and up to 6 for t."};
+  return {ok: true, value: {s, t}};
+}
+function buildSteps({s, t}){
+  const steps = [];
+  if (!t || !s){
+    steps.push({s, t, need: [], missing: null, left: null, best: null, lines: [4, 5], vars: {}, tone: "fail", result: "", cap: `${!t ? "<code>t</code>" : "<code>s</code>"} is empty, so <code>return ""</code>.`});
+    return steps;
+  }
+  const need = new Map(); for (const c of t) need.set(c, (need.get(c) || 0) + 1);
+  let missing = t.length, left = 0, best = [Infinity, 0, 0];
+  const base = extra => Object.assign({s, t, need: [...need.entries()], missing, left, best: best.slice()}, extra);
+  steps.push(base({lines: [6, 7, 8, 9], vars: {missing, left, best: "(inf, 0, 0)"}, cap: `<code>need = Counter("${t}")</code> = {${[...need].map(([k, v]) => `${k}: ${v}`).join(", ")}}. <code>missing = ${missing}</code>, <code>left = 0</code>, <code>best = (inf, 0, 0)</code>.`}));
+  for (let right = 0; right < s.length; right++){
+    const c = s[right], had = need.get(c) || 0, wanted = had > 0;
+    if (wanted) missing--;
+    need.set(c, had - 1);
+    steps.push(base({right, act: right, lines: wanted ? [10, 11, 12, 13] : [10, 11, 13], vars: {right, left, missing},
+      row: [right, `"${c}" enters`, wanted ? "needed" : "not needed", missing, best[0] === Infinity ? "—" : `"${s.slice(best[1], best[2])}"`],
+      cap: `<code>right = ${right}</code>: "${c}" enters. ${wanted ? `<code>need["${c}"]</code> was ${had} &gt; 0, so it was wanted: <code>missing = ${missing}</code>.` : `<code>need["${c}"]</code> was ${had}, so it wasn't needed${had < 0 ? " (an extra copy)" : ""}.`} <code>need["${c}"]</code> becomes ${had - 1}.${missing === 0 ? " Nothing is missing: the window contains all of t." : ""}`}));
+    while (missing === 0){
+      const len = right - left + 1, better = len < best[0];
+      if (better) best = [len, left, right + 1];
+      steps.push(base({right, lines: better ? [14, 15, 16] : [14, 15], vars: {right, left, missing, "window length": len},
+        cap: `Window ${left}…${right} = <code>"${s.slice(left, right + 1)}"</code> contains all of t. ${better ? `Its length ${len} is the shortest so far: <code>best = (${len}, ${left}, ${right + 1})</code>.` : `Its length ${len} doesn't beat ${best[0]}.`}`}));
+      const d = s[left], nv = (need.get(d) || 0) + 1, lost = nv > 0;
+      need.set(d, nv);
+      if (lost) missing++;
+      steps.push(base({right, act: left, leaving: true, lines: lost ? [17, 18, 19, 20] : [17, 18, 20], vars: {right, left: left + 1, missing},
+        cap: `"${d}" at ${left} leaves: <code>need["${d}"]</code> becomes ${nv}. ${lost ? `That's above 0, so the window lost a copy it needed: <code>missing = ${missing}</code>.` : "Still covered (the window had a spare copy)."} <code>left = ${left + 1}</code>.`}));
+      left++;
+    }
+  }
+  const res = best[0] === Infinity ? "" : s.slice(best[1], best[2]);
+  steps.push(base({lines: [21], vars: {}, tone: res ? "win" : "fail", result: res, done: true,
+    cap: res ? `<code>return s[${best[1]}:${best[2]}]</code> = <code>"${res}"</code>, the shortest window containing all of t.` : `No window ever contained all of t, so <code>best[0]</code> is still infinity: <code>return ""</code>.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+// arrHtml(values, {ptrs: {index: "lo"}, cls: k => "cur"|"done"|..., idx: true, mini: false, fmt: v => text})
+function arrHtml(vals, o = {}){
+  const ptrs = o.ptrs || {}, cls = o.cls || (() => ""), fmt = o.fmt || (v => esc(v));
+  return `<div class="arr${o.mini ? " mini" : ""}"${o.left ? ' style="justify-content:flex-start"' : ""}>` + vals.map((v, k) =>
+    `<div class="acol"><div class="ptr">${ptrs[k] || ""}</div><div class="acell ${cls(k) || ""}">${fmt(v)}</div>${o.idx === false ? "" : `<div class="aidx">${k}</div>`}</div>`).join("") + `</div>`;
+}
+
+const TRACE_HEAD = ["right", "event", "was it needed?", "missing", "best so far"];
+function traceRow(s){ return s.row || null; }
+function renderViz(st, host){
+  const ptrs = {};
+  if (st.right !== undefined){ ptrs[st.left] = "left"; ptrs[st.right] = st.left === st.right ? "left,right" : "right"; }
+  const inWin = k => st.right !== undefined && k >= st.left && k <= st.right;
+  const inBest = k => st.best && st.best[0] !== Infinity && k >= st.best[1] && k < st.best[2];
+  const needRows = st.need.map(([k, v]) => `<tr><td>"${k}"</td><td>${v}${v < 0 ? ' <span class="muted">(extra copies)</span>' : v > 0 ? ' <span class="muted">(still needed)</span>' : ""}</td></tr>`).join("");
+  host.innerHTML = `<div class="panel"><h4>s · t = "${st.t}"</h4>${st.s ? arrHtml([...st.s], {ptrs, left: true, mini: st.s.length > 10,
+    cls: k => k === st.act ? "cur" : st.done && inBest(k) ? "good" : inWin(k) ? "seen" : inBest(k) ? "good" : ""}) : '<span class="emptyset">""</span>'}</div>` +
+    (st.missing !== null ? `<div class="row" style="justify-content:center"><span class="chip">missing = ${st.missing}</span><span class="chip probe-miss">best = ${st.best[0] === Infinity ? "none yet" : `"${st.s.slice(st.best[1], st.best[2])}"`}</span></div>` : "") +
+    (needRows ? `<div class="panel"><h4>need</h4><table class="kv"><tr><th>char</th><th>need</th></tr>${needRows}</table></div>` : "");
+}
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>

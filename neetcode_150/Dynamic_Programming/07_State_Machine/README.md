@@ -41,7 +41,7 @@ Existing shared versions remain linked. Auxiliary space excludes returned output
 
 | # | Problem | Difficulty | Twist on the template | Time / space | Notebook | Interactive |
 |---|---|---|---|---|---|---|
-| 1 | Best Time to Buy/Sell Stock with Cooldown | Medium | State machine hold/sold/rest | O(n) time, O(1) auxiliary space | [notebook](best_time_to_buy_and_sell_stock_with_cooldown.ipynb) | [walkthrough](best_time_to_buy_and_sell_stock_with_cooldown.html) |
+| 1 | Best Time to Buy/Sell Stock with Cooldown | Medium | State machine hold/sold/rest | O(n) time, O(1) auxiliary space | [notebook](best_time_to_buy_and_sell_stock_with_cooldown.ipynb) | [walkthrough](best_time_to_buy_and_sell_stock_with_cooldown.html) · [step by step](best_time_to_buy_and_sell_stock_with_cooldown_optimal_explained.html) |
 
 ## Traps and look-alikes
 

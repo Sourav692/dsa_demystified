@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search a 2D Matrix, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  .vizhost{overflow-x:auto;padding:6px 0}
+  input.txt{font:inherit;font-size:14px;font-family:ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 10px;flex:1 1 220px;min-width:0}
+  .out.err{color:var(--bad-bd);min-height:0;font-size:14px}
+  /* arrays */
+  .arr{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+  .acol{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:40px}
+  .acell{min-width:40px;height:40px;padding:0 8px;border:2px solid var(--border);border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;transition:background .15s,border-color .15s}
+  .acell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .acell.done{background:var(--done)}
+  .acell.good{background:var(--good);border-color:var(--good-bd)}
+  .acell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  .acell.seen{background:var(--seen);border-color:var(--seen-bd)}
+  .acell.dim{opacity:.4}
+  .aidx{font-size:11px;color:var(--muted);font-family:ui-monospace,Menlo,Consolas,monospace}
+  .ptr{font-size:11px;font-weight:700;color:var(--accent);min-height:14px}
+  .panel{border:1px solid var(--border);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .panel h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  table.kv{width:auto;min-width:200px}
+  table.kv td,table.kv th{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;padding:3px 10px}
+  table.kv tr.active td{background:var(--code-hi)}
+  .demo-out{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+  .arr.mini{gap:3px}
+  .arr.mini .acol{min-width:24px}
+  .arr.mini .acell{min-width:24px;height:28px;font-size:13px;padding:0 4px;border-radius:6px}
+  .arr.mini .acell.zero{color:var(--muted);font-weight:400}
+  .stkwrap{display:flex;justify-content:center;gap:18px;flex-wrap:wrap;margin:8px 0}
+  .stk{display:flex;flex-direction:column-reverse;gap:4px;min-width:92px;padding:6px;border:2px solid var(--border);border-top:none;border-radius:0 0 10px 10px;min-height:60px}
+  .stk .acell{width:100%}
+  .stklabel{font-size:12px;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head><body><div class="wrap">
+<div class="top"><a href="search_a_2d_matrix.ipynb">← Notebook (all approaches)</a><a href="search_a_2d_matrix.html">Short visual explainer</a><a href="README.md">Sorted Search pattern</a></div>
+<h1>Search a 2D Matrix, step by step</h1>
+<p class="lead">LeetCode 74 · the optimal solution (Approach 3: binary search on the flattened index), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+<div class="card"><strong>What's on this page</strong>
+<ol class="toc"><li><a href="#problem">The problem in plain words</a></li><li><a href="#flat">The key idea: the grid is one sorted list in disguise</a></li><li><a href="#bs">Binary search</a></li><li><a href="#python">The Python pieces</a></li><li><a href="#code">The code, line by line</a></li><li><a href="#walk">Interactive walkthrough</a></li><li><a href="#cost">How fast is it, and how much memory?</a></li><li><a href="#mistakes">Mistakes to avoid</a></li></ol></div>
+
+<h2 id="problem">1. The problem in plain words</h2>
+
+<p>A <strong>matrix</strong> is a grid of numbers with <code>m</code> rows and <code>n</code> columns. In Python it's a list of rows, each row a list: <code>matrix[r][c]</code> is the number in row <code>r</code>, column <code>c</code> (both counted from 0). This matrix has two properties:</p>
+<ul>
+<li>each row is sorted from smallest to largest;</li>
+<li>each row's first number is bigger than the previous row's last number.</li>
+</ul>
+<p>Return <code>True</code> if <code>target</code> is in the matrix. The search must take <code>O(log(m·n))</code> time.</p>
+<p>Example: <code>[[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]]</code> contains 3 (<code>True</code>) but not 13 (<code>False</code>).</p>
+
+<h2 id="flat">2. The key idea: the grid is one sorted list in disguise</h2>
+
+<p>Read the grid row by row, left to right (this is called <strong>row-major order</strong>): <code>1, 3, 5, 7, 10, 11, 16, 20, 23, 30, 34, 60</code>. Because of the two properties, that's one sorted list of <code>m · n</code> numbers. Number its positions 0 to <code>m·n − 1</code>: this is the <strong>flat index</strong>.</p>
+<p>The flat list never has to be built. Flat index <code>k</code> sits in row <code>k // n</code> and column <code>k % n</code>: <code>//</code> divides and drops the remainder, <code>%</code> gives the remainder. <code>divmod(k, n)</code> returns both at once. With <code>n = 4</code>, flat index 6 is <code>divmod(6, 4) = (1, 2)</code>: row 1, column 2, which holds 16. Tap a cell to check.</p>
+<div class="card"><div class="viz" id="flatGrid"></div><div class="out demo-out" id="flatOut">Tap a cell.</div></div>
+
+<h2 id="bs">3. Binary search</h2>
+<p><strong>Binary search</strong> finds something in a <em>sorted</em> range by repeatedly looking at the middle and throwing away the half that can't contain the answer, like looking up a word in a dictionary by opening it in the middle. The range is tracked by two positions, <code>lo</code> and <code>hi</code>. The middle is <code>mid = (lo + hi) // 2</code>, where <code>//</code> divides and drops the remainder (<code>7 // 2</code> is 3). Each look halves the range: 1,000 items need at most about 10 looks, and a million about 20. The number of halvings of <code>n</code> is written <code>log n</code> (logarithm base 2), so binary search takes <code>O(log n)</code> time.</p>
+<p>Here the search runs over flat indexes: <code>lo = 0</code>, <code>hi = m·n − 1</code>, and each <code>mid</code> is turned into a cell with <code>divmod</code> before reading its value.</p>
+
+<h2 id="python">4. The Python pieces</h2>
+
+<ul>
+<li><code>m, n = len(matrix), len(matrix[0])</code>: the number of rows, and the length of the first row (the number of columns).</li>
+<li><code>r, c = divmod(mid, n)</code> sets both names from the pair that <code>divmod</code> returns.</li>
+<li><code>while lo &lt;= hi</code> repeats while the range <code>lo … hi</code> (both included) isn't empty.</li>
+</ul>
+
+<h2 id="code">5. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged.</p>
+<pre class="code" id="codeStatic"></pre>
+<p class="muted">The <code>List</code> import is in the notebook's setup cell.</p><div class="tw"><table>
+<tr><th>Line</th><th>What it does</th></tr>
+<tr><td>1</td><td>Defines the function: the matrix and target in, <code>True</code>/<code>False</code> out.</td></tr>
+<tr><td>2</td><td>Rows and columns.</td></tr>
+<tr><td>3</td><td>The search range: every flat index.</td></tr>
+<tr><td>4–5</td><td>While the range isn't empty, take its middle flat index.</td></tr>
+<tr><td>6–7</td><td>Turn it into a row and column, and read the value there.</td></tr>
+<tr><td>8–9</td><td>Found.</td></tr>
+<tr><td>10–13</td><td>Too small: search later positions. Too big: search earlier ones.</td></tr>
+<tr><td>14</td><td>The range is empty: not in the matrix.</td></tr>
+</table></div>
+
+<h2 id="walk">6. Interactive walkthrough</h2>
+<p>Pick an example, or type rows separated by <code>/</code>, then <code>|</code>, then the target (for example <code>1, 3, 5 / 7, 9, 11 | 9</code>). Rows must all be the same length and the whole grid sorted in reading order.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="row"><label class="opt" for="custom">Your input:</label>
+    <input id="custom" class="txt" spellcheck="false" autocomplete="off" placeholder="e.g. 1, 3, 5 / 7, 9, 11 | 9">
+    <button id="runCustom">Run</button></div>
+  <div class="out err" id="customErr"></div>
+  <div class="legend"><span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>cell at mid</span>
+<span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>still in the range</span>
+<span><i class="sw" style="background:var(--good);border-color:var(--good-bd)"></i>found</span></div>
+  <div id="viz" class="vizhost"></div>
+  <div class="vars" id="vars"></div>
+  <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row"><label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label></div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <h3 style="font-size:15px">Trace so far</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<h2 id="cost">7. How fast is it, and how much memory?</h2>
+<p><strong>Big-O notation</strong> describes how the work grows as the input grows. <code>O(n)</code> means the work grows in step with <code>n</code>: twice the input, about twice the work. <code>O(1)</code> means the work stays about the same however big the input gets.</p>
+<p>The matrix has <code>m · n</code> numbers.</p>
+<h3>Time: <code>O(log(m·n))</code></h3>
+<p>One binary search over <code>m · n</code> flat positions; each round's <code>divmod</code> and lookup are <code>O(1)</code>.</p>
+<h3>Space: <code>O(1)</code></h3>
+<p>The flat list is never built. The notebook's other approaches: checking every cell is <code>O(m·n)</code>; walking a staircase from the top-right corner is <code>O(m + n)</code>.</p>
+
+<h2 id="mistakes">8. Mistakes to avoid</h2>
+
+<ol>
+<li><strong>Dividing by <code>m</code> instead of <code>n</code>.</strong> The row is <code>k // n</code>, where <code>n</code> is the row length (number of columns).</li>
+<li><strong>Building the flat list first.</strong> That costs <code>O(m·n)</code> time and memory, losing the point of binary search.</li>
+<li><strong>Using this on a matrix where only rows and columns are sorted.</strong> Without the "row starts after the previous row ends" property, row-major order isn't sorted.</li>
+</ol>
+
+</div>
+<script>
+const CODE = ["def search_matrix_flat(matrix: List[List[int]], target: int) -> bool:", "    m, n = len(matrix), len(matrix[0])", "    lo, hi = 0, m * n - 1                 # search space = every flat index, both ends inclusive", "    while lo <= hi:", "        mid = (lo + hi) // 2", "        r, c = divmod(mid, n)             # flat index -> (row, column): row = mid // n, col = mid % n", "        val = matrix[r][c]", "        if val == target:", "            return True", "        if val < target:", "            lo = mid + 1                  # target is later in row-major order", "        else:", "            hi = mid - 1                  # target is earlier in row-major order", "    return False"];
+// ALGO-START
+
+const M = [[1, 3, 5, 7], [10, 11, 16, 20], [23, 30, 34, 60]];
+const EXAMPLES = [
+  {name: "target 3 → True", text: "1, 3, 5, 7 / 10, 11, 16, 20 / 23, 30, 34, 60 | 3", input: {matrix: M, target: 3}},
+  {name: "target 13 → False", text: "1, 3, 5, 7 / 10, 11, 16, 20 / 23, 30, 34, 60 | 13", input: {matrix: M, target: 13}},
+  {name: "target 60 → True", text: "1, 3, 5, 7 / 10, 11, 16, 20 / 23, 30, 34, 60 | 60", input: {matrix: M, target: 60}},
+];
+function parseInput(x){
+  const h = x.split("|");
+  if (h.length !== 2) return {ok: false, err: "Write rows separated by /, then |, then the target."};
+  const rows = h[0].split("/").map(r => r.split(",").map(s => s.trim()).filter(Boolean)), t = h[1].trim();
+  if (!rows.length || rows.length > 5 || !rows[0].length || rows[0].length > 6) return {ok: false, err: "Use 1 to 5 rows of 1 to 6 numbers."};
+  if (rows.some(r => r.length !== rows[0].length)) return {ok: false, err: "All rows must have the same length."};
+  if (!rows.flat().every(p => /^-?\d+$/.test(p)) || !/^-?\d+$/.test(t)) return {ok: false, err: "Use whole numbers only."};
+  const flat = rows.flat().map(Number);
+  if (flat.some((v, i) => i && v < flat[i - 1])) return {ok: false, err: "Read row by row, the numbers must never decrease."};
+  return {ok: true, value: {matrix: rows.map(r => r.map(Number)), target: Number(t)}};
+}
+function buildSteps({matrix, target}){
+  const m = matrix.length, n = matrix[0].length, steps = [];
+  let lo = 0, hi = m * n - 1;
+  const base = extra => Object.assign({matrix, target, lo, hi}, extra);
+  steps.push(base({lines: [2, 3], vars: {m, n, lo, hi}, cap: `<code>m = ${m}</code> rows, <code>n = ${n}</code> columns, so flat indexes run from 0 to ${m * n - 1}. <code>lo = 0</code>, <code>hi = ${hi}</code>.`}));
+  while (lo <= hi){
+    const mid = Math.floor((lo + hi) / 2), r = Math.floor(mid / n), c = mid % n, v = matrix[r][c];
+    const head = `Range ${lo}…${hi}. <code>mid = (${lo} + ${hi}) // 2 = ${mid}</code>; <code>divmod(${mid}, ${n}) = (${r}, ${c})</code>, so <code>val = matrix[${r}][${c}] = ${v}</code>.`;
+    if (v === target){
+      steps.push(base({mid, found: mid, lines: [4, 5, 6, 7, 8, 9], vars: {lo, hi, mid, r, c, val: v}, tone: "win", result: true, row: [lo, hi, mid, `(${r}, ${c})`, v, "found"], cap: head + ` It equals the target: <code>return True</code>.`}));
+      return steps;
+    }
+    if (v < target){
+      steps.push(base({mid, lines: [4, 5, 6, 7, 8, 10, 11], vars: {lo, hi, mid, r, c, val: v}, row: [lo, hi, mid, `(${r}, ${c})`, v, `lo = ${mid + 1}`], cap: head + ` ${v} &lt; ${target}: search later positions, <code>lo = ${mid + 1}</code>.`}));
+      lo = mid + 1;
+    } else {
+      steps.push(base({mid, lines: [4, 5, 6, 7, 8, 10, 12, 13], vars: {lo, hi, mid, r, c, val: v}, row: [lo, hi, mid, `(${r}, ${c})`, v, `hi = ${mid - 1}`], cap: head + ` ${v} &gt; ${target}: search earlier positions, <code>hi = ${mid - 1}</code>.`}));
+      hi = mid - 1;
+    }
+  }
+  steps.push(base({lines: [4, 14], vars: {lo, hi}, tone: "fail", result: false, cap: `<code>lo = ${lo}</code> &gt; <code>hi = ${hi}</code>: the range is empty. ${target} isn't in the matrix: <code>return False</code>.`}));
+  return steps;
+}
+
+// ALGO-END
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+const TRACE_HEAD = ["lo", "hi", "mid", "(r, c)", "val", "decision"];
+function traceRow(s){ return s.row || null; }
+function grid(mat, cls, onTap){
+  const n = mat[0].length;
+  return `<div class="board" style="grid-template-columns:repeat(${n}, auto)">` + mat.flat().map((v, k) =>
+    `<div class="acol"><div class="acell ${cls(k)}" data-k="${k}" style="${onTap ? "cursor:pointer" : ""}">${v}</div><div class="aidx">#${k} (${Math.floor(k / n)},${k % n})</div></div>`).join("") + `</div>`;
+}
+function renderViz(st, host){
+  host.innerHTML = `<div class="panel"><h4>matrix · target = ${st.target} · each cell shows its flat index and (row, column)</h4><div class="viz">${grid(st.matrix,
+    k => k === st.found ? "good" : k === st.mid ? "cur" : k >= st.lo && k <= st.hi ? "seen" : "dim")}</div></div>`;
+}
+// flat-index demo (section 2)
+function flatDemo(sel){
+  $("flatGrid").innerHTML = grid(M, k => k === sel ? "cur" : "", true);
+  $("flatGrid").querySelectorAll(".acell").forEach(el => el.addEventListener("click", () => flatDemo(Number(el.dataset.k))));
+  if (sel === null) return;
+  const r = Math.floor(sel / 4), c = sel % 4;
+  $("flatOut").innerHTML = `row ${r}, column ${c} → flat index ${r} × 4 + ${c} = <strong>${sel}</strong><br>back again: divmod(${sel}, 4) = (${r}, ${c}) → matrix[${r}][${c}] = ${M[r][c]}`;
+}
+flatDemo(null);
+
+// ---- shared walkthrough engine (same on every *_optimal_explained.html page) ----
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+let steps = [], si = 0, timer = null, exIdx = 0;
+function load(input){ stop(); steps = buildSteps(input); si = 0; render(); }
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; $("custom").value = ex.text; $("customErr").textContent = ""; load(ex.input); });
+  $("exBtns").appendChild(bt);
+});
+function runCustom(){
+  const r = parseInput($("custom").value);
+  if (!r.ok){ $("customErr").textContent = r.err; return; }
+  $("customErr").textContent = ""; exIdx = -1; load(r.value);
+}
+$("runCustom").addEventListener("click", runCustom);
+$("custom").addEventListener("keydown", e => { if (e.key === "Enter") runCustom(); });
+function render(){
+  const s = steps[si];
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  renderViz(s, $("viz"));
+  renderCode($("codeLive"), s.lines || []);
+  $("vars").innerHTML = Object.entries(s.vars || {}).map(([k, v]) => `<span>${esc(k)} = ${esc(v)}</span>`).join("");
+  $("caption").className = "caption" + (s.tone ? " " + s.tone : "");
+  $("caption").innerHTML = s.cap;
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+  const rows = [];
+  for (let i = 0; i <= si; i++){ const r = traceRow(steps[i], i); if (r) rows.push(r); }
+  $("trace").innerHTML = `<tr>${TRACE_HEAD.map(h => `<th>${h}</th>`).join("")}</tr>` +
+    (rows.length ? rows.map((r, i) => `<tr${i === rows.length - 1 ? ' class="last"' : ""}>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("")
+                 : `<tr><td colspan="${TRACE_HEAD.length}" class="muted">Nothing yet.</td></tr>`);
+}
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("viz").getBoundingClientRect();
+  if (rect.bottom < -200 || rect.top > innerHeight) return;
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+$("custom").value = EXAMPLES[0].text;
+load(EXAMPLES[0].input);
+
+</script>
+</body></html>
