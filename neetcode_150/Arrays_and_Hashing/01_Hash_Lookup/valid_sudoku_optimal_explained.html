@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Valid Sudoku, Step by Step</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --fg:#1c2230; --muted:#5b6472; --card:#ffffff; --border:#e2e6ec;
+    --accent:#3563e9; --accent-soft:#e5edff;
+    --hi:#ffe08a; --hi-bd:#e0a800; --good:#b7ecc4; --good-bd:#2f9e52;
+    --bad:#f6c9c9; --bad-bd:#d24a4a; --seen:#d7ccff; --seen-bd:#7a5cff;
+    --zone:#eef2fb; --done:#eef8f1;
+    --code-bg:#f3f5f9; --code-hi:#fff3c4;
+    --shadow:0 1px 3px rgba(0,0,0,.08),0 6px 20px rgba(0,0,0,.04);
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      --bg:#0f1420; --fg:#e7ebf2; --muted:#9aa4b5; --card:#171d2b; --border:#28303f;
+      --accent:#6f9bff; --accent-soft:#1c2740;
+      --hi:#6b5a1f; --hi-bd:#d8b23c; --good:#1f5133; --good-bd:#4cc178;
+      --bad:#5a2830; --bad-bd:#e07a7a; --seen:#332a63; --seen-bd:#9b83ff;
+      --zone:#1b2335; --done:#16261e;
+      --code-bg:#121826; --code-hi:#3a3216;
+      --shadow:0 1px 3px rgba(0,0,0,.4),0 6px 20px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:16px/1.6 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:24px 16px 80px}
+  a{color:var(--accent)}
+  .top{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-bottom:6px}
+  .top a{text-decoration:none}
+  h1{font-size:27px;margin:.2em 0 .1em;line-height:1.25}
+  h2{font-size:21px;margin:1.8em 0 .4em}
+  h3{font-size:17px;margin:1.3em 0 .3em}
+  .lead{color:var(--muted)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:18px;margin:14px 0;box-shadow:var(--shadow)}
+  .note{background:var(--accent-soft);border:1px solid var(--border);border-radius:10px;padding:10px 14px;margin:12px 0}
+  code{background:var(--accent-soft);padding:1px 6px;border-radius:6px;font-size:.9em;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  .toc{columns:2;column-gap:28px;padding-left:20px;margin:6px 0}
+  @media (max-width:560px){.toc{columns:1}}
+  /* boards */
+  .viz{overflow-x:auto;display:flex;justify-content:center;padding:6px 0}
+  .board{display:inline-grid;gap:3px;padding:4px}
+  .gcell{width:38px;height:38px;border:2px solid var(--border);border-radius:7px;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:17px;background:var(--card);color:var(--fg);transition:background .15s,border-color .15s;padding:0;cursor:pointer;user-select:none}
+  .gcell.empty{color:var(--muted);font-weight:400}
+  .gcell.bxr{margin-right:6px} .gcell.bxb{margin-bottom:6px}
+  .gcell.zone{background:var(--zone)}
+  .gcell.done{background:var(--done)}
+  .gcell.zbox{background:var(--seen);border-color:var(--seen-bd)}
+  .gcell.cur{background:var(--hi);border-color:var(--hi-bd)}
+  .gcell.bad{background:var(--bad);border-color:var(--bad-bd)}
+  @media (max-width:520px){.gcell{width:30px;height:30px;font-size:14px;border-radius:5px}.gcell.bxr{margin-right:4px}.gcell.bxb{margin-bottom:4px}}
+  .idx{display:inline-grid;gap:3px;padding:4px}
+  .axis{font-size:12px;color:var(--muted);display:flex;align-items:center;justify-content:center}
+  /* buttons */
+  button{font:inherit;font-size:14px;cursor:pointer;border:1px solid var(--border);background:var(--card);color:var(--fg);border-radius:9px;padding:7px 12px}
+  button:hover{border-color:var(--accent);color:var(--accent)}
+  button:disabled{opacity:.4;cursor:not-allowed}
+  button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+  button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+  .row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+  .out{min-height:28px;font-size:15px;margin-top:8px}
+  /* chips */
+  .chips{display:inline-flex;flex-wrap:wrap;gap:5px;align-items:center}
+  .chip{background:var(--seen);border:1px solid var(--seen-bd);border-radius:7px;padding:0 7px;font-size:13px;font-weight:600;line-height:22px}
+  .chip.probe-miss{background:var(--good);border-color:var(--good-bd)}
+  .chip.probe-hit{background:var(--bad);border-color:var(--bad-bd)}
+  .chip.new{outline:2px solid var(--hi-bd)}
+  .emptyset{color:var(--muted);font-size:13px}
+  /* memory panel */
+  .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+  @media (max-width:700px){.mem{grid-template-columns:1fr}}
+  .memcol{border:1px solid var(--border);border-radius:10px;padding:8px 10px}
+  .memcol h4{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--muted)}
+  .unit{display:flex;gap:6px;align-items:center;font-size:13px;margin:2px 0;padding:1px 4px;border-radius:6px;border:2px solid transparent}
+  .unit .k{color:var(--muted);min-width:64px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+  .unit.active{border-color:var(--hi-bd)}
+  /* code */
+  pre.code{background:var(--code-bg);border:1px solid var(--border);border-radius:10px;padding:10px 0;overflow-x:auto;font-size:13.5px;line-height:1.55;margin:10px 0}
+  pre.code span.ln{display:block;padding:0 12px;white-space:pre}
+  pre.code span.ln.hl{background:var(--code-hi);box-shadow:inset 4px 0 0 var(--hi-bd)}
+  pre.code i{font-style:normal;color:var(--muted);display:inline-block;width:2.2em;user-select:none}
+  /* stepper */
+  .stepper-grid{display:grid;grid-template-columns:1fr;gap:8px}
+  .stepper-grid>*{min-width:0}
+  .vars{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;margin:6px 0}
+  .vars span{border:1px solid var(--border);border-radius:7px;padding:1px 8px;font-family:ui-monospace,Menlo,Consolas,monospace}
+  .caption{border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0;padding:10px 14px;margin:10px 0;min-height:64px}
+  .caption.fail{border-left-color:var(--bad-bd);background:var(--bad)}
+  .caption.win{border-left-color:var(--good-bd);background:var(--good)}
+  .counter{margin-left:auto;font-size:13px;color:var(--muted)}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--muted);margin:6px 0}
+  .legend span{display:inline-flex;align-items:center;gap:5px}
+  .sw{width:13px;height:13px;border-radius:4px;border:2px solid}
+  label.opt{font-size:14px;color:var(--muted);display:inline-flex;gap:6px;align-items:center}
+  /* tables */
+  .tw{overflow-x:auto}
+  table{border-collapse:collapse;width:100%;font-size:14px}
+  th,td{border:1px solid var(--border);padding:6px 9px;text-align:left;vertical-align:top}
+  th{background:var(--accent-soft);font-weight:600}
+  table.trace td,table.trace th{text-align:center;white-space:nowrap;font-size:13px}
+  table.trace tr.last td{background:var(--code-hi)}
+  .yes{color:var(--bad-bd);font-weight:700} .no{color:var(--good-bd);font-weight:600}
+  .muted{color:var(--muted)}
+  kbd{border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+</style>
+</head><body><div class="wrap">
+
+<div class="top">
+  <a href="valid_sudoku.ipynb">← Notebook (all three approaches)</a>
+  <a href="valid_sudoku.html">Short visual explainer</a>
+  <a href="README.md">Hash Lookup pattern</a>
+</div>
+<h1>Valid Sudoku, step by step</h1>
+<p class="lead">LeetCode 36 · the optimal solution (Approach 2: one pass with hash sets), explained from zero. Every idea the code uses gets its own short section before the code shows up.</p>
+
+<div class="card">
+  <strong>What's on this page</strong>
+  <ol class="toc">
+    <li><a href="#problem">The problem in plain words</a></li>
+    <li><a href="#grid">Naming a cell: row and column numbers</a></li>
+    <li><a href="#boxes">Which 3×3 box is a cell in?</a></li>
+    <li><a href="#sets">Sets: a collection that remembers</a></li>
+    <li><a href="#dicts">One set per row, column and box</a></li>
+    <li><a href="#plan">The plan</a></li>
+    <li><a href="#code">The code, line by line</a></li>
+    <li><a href="#walk">Interactive walkthrough</a></li>
+    <li><a href="#cost">How fast is it, and how much memory?</a></li>
+    <li><a href="#mistakes">Mistakes to avoid</a></li>
+  </ol>
+</div>
+
+<!-- 1 -->
+<h2 id="problem">1. The problem in plain words</h2>
+<p>A Sudoku board is a 9×9 grid. Some squares hold a digit from 1 to 9. The rest are empty, and LeetCode writes an empty square as a dot, <code>"."</code>.</p>
+<p>The board is <strong>valid</strong> when no digit appears twice in any of these groups:</p>
+<ul>
+  <li>any <strong>row</strong> (a horizontal line of 9 squares),</li>
+  <li>any <strong>column</strong> (a vertical line of 9 squares),</li>
+  <li>any of the nine <strong>3×3 boxes</strong> (the thick-bordered blocks).</li>
+</ul>
+<p>We call a row, a column or a box a <strong>unit</strong>. Every square belongs to exactly three units: its row, its column and its box.</p>
+<div class="note">You only check the digits that are already on the board. You do <em>not</em> have to solve the puzzle or prove a solution exists. A board with only two digits on it is valid as long as those two don't clash.</div>
+<p>The board arrives as a list of 9 lists, each holding 9 one-character strings. The digits are text (<code>"5"</code>), not numbers (<code>5</code>). That doesn't matter here: the code only asks whether two strings are equal.</p>
+
+<!-- 2 -->
+<h2 id="grid">2. Naming a cell: row and column numbers</h2>
+<p>To talk about one square we give it two numbers: <code>r</code>, its <strong>row number</strong>, and <code>c</code>, its <strong>column number</strong>. Python counts from <strong>0</strong>, so rows go 0 to 8 from top to bottom and columns go 0 to 8 from left to right. The top-left square is <code>(0, 0)</code> and the bottom-right one is <code>(8, 8)</code>.</p>
+<p>In code, <code>board[r][c]</code> means: take row <code>r</code> out of the board, then take position <code>c</code> out of that row. Tap any square below to see its numbers.</p>
+<div class="card">
+  <div class="viz"><div id="idxBoard"></div></div>
+  <div class="out" id="idxOut">Tap a square.</div>
+</div>
+
+<!-- 3 -->
+<h2 id="boxes">3. Which 3×3 box is a cell in?</h2>
+<p>Rows and columns are easy: square <code>(r, c)</code> sits in row <code>r</code> and column <code>c</code>. Boxes need one small trick, <strong>integer division</strong>.</p>
+<p>In Python, <code>//</code> divides and throws away the remainder: <code>7 // 3</code> is <code>2</code> (because 3 fits into 7 twice), <code>5 // 3</code> is <code>1</code>, and <code>2 // 3</code> is <code>0</code>. Dividing a row number by 3 this way groups the rows in threes:</p>
+<div class="tw"><table>
+  <tr><th>row <code>r</code></th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td></tr>
+  <tr><th><code>r // 3</code></th><td>0</td><td>0</td><td>0</td><td>1</td><td>1</td><td>1</td><td>2</td><td>2</td><td>2</td></tr>
+</table></div>
+<p>So <code>r // 3</code> says which <em>band</em> of boxes the square is in (top, middle or bottom), and <code>c // 3</code> says which <em>stack</em> (left, middle or right). The pair <code>(r // 3, c // 3)</code> names the box. The code calls this pair <code>box</code>. Tap a square to see its box.</p>
+<div class="card">
+  <div class="viz"><div id="boxBoard"></div></div>
+  <div class="out" id="boxOut">Tap a square.</div>
+</div>
+<p class="muted">The code writes <code>b</code> instead of <code>3</code>, where <code>b</code> is the box width. On a 9×9 board <code>b</code> is 3. Using <code>b</code> lets the same code check 4×4 boards (2×2 boxes) or 16×16 boards (4×4 boxes).</p>
+
+<!-- 4 -->
+<h2 id="sets">4. Sets: a collection that remembers</h2>
+<p>A Python <strong>set</strong> is a collection of values with two rules: each value is stored at most once, and the order doesn't matter. The code needs only three things from it:</p>
+<div class="tw"><table>
+  <tr><th>Code</th><th>What it does</th></tr>
+  <tr><td><code>seen = set()</code></td><td>Make a new, empty set.</td></tr>
+  <tr><td><code>"5" in seen</code></td><td>Ask "is <code>"5"</code> already stored?" The answer is <code>True</code> or <code>False</code>.</td></tr>
+  <tr><td><code>seen.add("5")</code></td><td>Store <code>"5"</code>. Adding a value that is already there changes nothing.</td></tr>
+</table></div>
+<p>The <code>in</code> question is fast because of <strong>hashing</strong>. When a value goes into a set, Python turns it into a number (its <em>hash</em>), and that number decides which slot of the set's internal table holds the value. To answer <code>in</code>, Python computes the hash again and looks in that one slot instead of reading every stored value. The time it takes stays about the same whether the set holds 2 values or 2,000. Computer scientists write that as <strong><code>O(1)</code></strong>, "constant time".</p>
+<p>Try the check-then-add routine the solution runs. Each button asks "is this digit already in <code>seen</code>?", and adds it if not.</p>
+<div class="card">
+  <div class="row" id="setBtns"></div>
+  <div><code>seen</code> = <span class="chips" id="setView"></span></div>
+  <div class="out" id="setOut">Pick a digit.</div>
+  <div class="row"><button id="setReset">Empty the set</button></div>
+</div>
+
+<!-- 5 -->
+<h2 id="dicts">5. One set per row, column and box</h2>
+<p>One set can watch one unit. A board has 27 units (9 rows, 9 columns, 9 boxes), so the solution keeps 27 sets. It files them in three <strong>dictionaries</strong>. A dictionary maps a <em>key</em> to a <em>value</em>, and here every value is a set:</p>
+<ul>
+  <li><code>rows[r]</code> is the set of digits seen so far in row <code>r</code> (key: a row number such as <code>4</code>).</li>
+  <li><code>cols[c]</code> is the set of digits seen so far in column <code>c</code>.</li>
+  <li><code>boxes[box]</code> is the set of digits seen so far in that box (key: a pair such as <code>(1, 2)</code>).</li>
+</ul>
+<p>The dictionaries are made with <code>defaultdict(set)</code>, from Python's <code>collections</code> module. A plain dictionary raises an error if you look up a key it has never seen. A <code>defaultdict(set)</code> instead creates an empty set for that key on the spot. The first time the code asks about <code>rows[4]</code>, it gets a fresh empty set, so it never has to create the 27 sets by hand.</p>
+
+<!-- 6 -->
+<h2 id="plan">6. The plan</h2>
+<ol>
+  <li>Start with all 27 sets empty.</li>
+  <li>Visit every square once, row by row, left to right, the way you read a page.</li>
+  <li>Skip empty squares (<code>"."</code>).</li>
+  <li>For a digit <code>v</code> at <code>(r, c)</code>, <strong>check</strong> its three units: is <code>v</code> already in <code>rows[r]</code>, in <code>cols[c]</code>, or in <code>boxes[box]</code>? If any answer is yes, an earlier square in the same unit holds the same digit. Stop and answer <code>False</code>.</li>
+  <li>Otherwise <strong>record</strong> <code>v</code> in all three sets and move on.</li>
+  <li>If the scan reaches the end without stopping, no unit has a repeat. Answer <code>True</code>.</li>
+</ol>
+<div class="note"><strong>Why check before recording?</strong> If the code recorded <code>v</code> first, the check would then find the <code>v</code> it had stored a moment ago, and every digit would look like a repeat.</div>
+<p>A repeat always gets caught. Suppose two squares in one unit both hold <code>7</code>. The scan reaches one of them first and records <code>7</code> in that unit's set. When it reaches the second, the check finds <code>7</code> there.</p>
+
+<!-- 7 -->
+<h2 id="code">7. The code, line by line</h2>
+<p>This is the function from the notebook, unchanged. The import lines sit in the notebook's setup cell.</p>
+<pre class="code" id="codeStatic"></pre>
+<div class="tw"><table>
+  <tr><th>Line</th><th>What it does</th></tr>
+  <tr><td>1–3</td><td>Bring in the tools: <code>List</code> (only a type hint for readers), <code>isqrt</code> and <code>defaultdict</code>.</td></tr>
+  <tr><td>5</td><td>Define the function. It takes the board and returns <code>True</code> or <code>False</code> (a <code>bool</code>).</td></tr>
+  <tr><td>6</td><td><code>n = len(board)</code>: the number of rows, 9 for a normal board.</td></tr>
+  <tr><td>7</td><td><code>b = isqrt(n)</code>: the whole-number square root of <code>n</code>, which is the box width. <code>isqrt(9)</code> is <code>3</code>.</td></tr>
+  <tr><td>8–10</td><td>Create the three dictionaries of sets from <a href="#dicts">section 5</a>.</td></tr>
+  <tr><td>11–12</td><td>Two nested loops. <code>range(n)</code> produces 0, 1, …, <code>n</code> − 1. The outer loop picks a row, and the inner loop walks across that row, so every square is visited once.</td></tr>
+  <tr><td>13</td><td>Read the square's content into <code>v</code>.</td></tr>
+  <tr><td>14–15</td><td>If the square is empty, <code>continue</code> jumps straight to the next square.</td></tr>
+  <tr><td>16</td><td>Work out the box key, as in <a href="#boxes">section 3</a>.</td></tr>
+  <tr><td>17</td><td>The check: three <code>in</code> questions joined by <code>or</code>. Python stops at the first <code>True</code>, so if the row already has <code>v</code>, it doesn't ask the column or the box.</td></tr>
+  <tr><td>18</td><td>A repeat was found. <code>return False</code> ends the function at once, and the rest of the board is never read.</td></tr>
+  <tr><td>19–21</td><td>No repeat. Record <code>v</code> in its row set, column set and box set.</td></tr>
+  <tr><td>22</td><td>The loops finished without finding a repeat, so the board is valid.</td></tr>
+</table></div>
+
+<!-- 8 -->
+<h2 id="walk">8. Interactive walkthrough</h2>
+<p>Pick a board and step through the code. The highlighted code line is the one running, and the panel underneath shows all 27 sets. You can also tap any square to change its digit (it cycles through <code>.</code>, 1, 2, … ) and watch what happens to your own board.</p>
+<div class="card">
+  <div class="row" id="exBtns"></div>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--hi);border-color:var(--hi-bd)"></i>square being read</span>
+    <span><i class="sw" style="background:var(--zone);border-color:var(--border)"></i>its row and column</span>
+    <span><i class="sw" style="background:var(--seen);border-color:var(--seen-bd)"></i>its box</span>
+    <span><i class="sw" style="background:var(--done);border-color:var(--border)"></i>already recorded</span>
+    <span><i class="sw" style="background:var(--bad);border-color:var(--bad-bd)"></i>the clash</span>
+  </div>
+  <div class="stepper-grid">
+    <div class="viz"><div id="mainBoard"></div></div>
+    <div>
+      <div class="vars" id="vars"></div>
+      <pre class="code" id="codeLive" style="font-size:12.5px"></pre>
+    </div>
+  </div>
+  <div class="caption" id="caption"></div>
+  <div class="row">
+    <button id="bReset" title="Back to the start (Home)">⏮ Start</button>
+    <button id="bPrev" title="Previous step (←)">← Back</button>
+    <button id="bNext" class="primary" title="Next step (→)">Next →</button>
+    <button id="bPlay" title="Play / pause (space)">▶ Play</button>
+    <button id="bEnd" title="Jump to the end (End)">End ⏭</button>
+    <span class="counter" id="counter"></span>
+  </div>
+  <div class="row">
+    <label class="opt">Speed <input type="range" id="speed" min="150" max="1500" step="50" value="700"></label>
+    <label class="opt"><input type="checkbox" id="showEmpty"> Show a step for every empty square too</label>
+  </div>
+  <p class="muted" style="font-size:13px;margin:4px 0 0">Keys: <kbd>←</kbd> <kbd>→</kbd> step, <kbd>space</kbd> play/pause.</p>
+  <div class="mem" id="mem"></div>
+  <h3 style="font-size:15px">Trace so far: one row per digit checked</h3>
+  <div class="tw"><table class="trace" id="trace"></table></div>
+</div>
+
+<!-- 9 -->
+<h2 id="cost">9. How fast is it, and how much memory?</h2>
+<p>Big-O notation describes how the work grows as the input grows. Let <code>n</code> be the side of the board, so the board has <code>n × n = n²</code> squares.</p>
+<h3>Time: <code>O(n²)</code></h3>
+<p>The loops visit each of the <code>n²</code> squares once. At a filled square the code does three <code>in</code> checks and three <code>add</code>s, and each of those is <code>O(1)</code> (<a href="#sets">section 4</a>). That's a small, fixed amount of work per square, times <code>n²</code> squares: <code>O(n²)</code>.</p>
+<p>No correct solution can do better. A repeat could hide in any square, so every square has to be read at least once.</p>
+<h3>Space: <code>O(n²)</code></h3>
+<p>Each filled digit is stored three times, once in each of its units. A full board holds <code>n²</code> digits, so the sets hold at most <code>3 × n²</code> entries: <code>O(n²)</code>.</p>
+<div class="note">LeetCode's board is always 9×9. Then the work is at most 81 squares and the memory at most 3 × 81 = 243 entries, fixed numbers that don't grow. On LeetCode, both count as <code>O(1)</code>. The <code>n²</code> versions describe what would happen on bigger boards.</div>
+<p>The notebook's brute-force approach (Approach 1) uses no sets. For every digit it rereads the digit's whole row, column and box, about 27 squares, looking for a twin. That's <code>n²</code> squares × about <code>3n</code> rereads = <code>O(n³)</code>. The sets replace those rereads with three <code>O(1)</code> questions. The notebook's Approach 3 keeps the same scan but stores each set as the bits of one integer, which cuts memory to <code>O(n)</code> integers.</p>
+
+<!-- 10 -->
+<h2 id="mistakes">10. Mistakes to avoid</h2>
+<ol>
+  <li><strong>Wrong box formula.</strong> <code>r // 3 + c // 3</code> looks tempting but gives box <code>(0, 1)</code> and box <code>(1, 0)</code> the same number, 1. Use the pair <code>(r // 3, c // 3)</code>, or the single number <code>(r // 3) * 3 + c // 3</code>, which runs 0 to 8 with no collisions.</li>
+  <li><strong>Recording before checking.</strong> Every digit then finds itself and the board always looks invalid (<a href="#plan">section 6</a>).</li>
+  <li><strong>Forgetting to skip <code>"."</code>.</strong> The second empty square in a row would look like a repeated <code>"."</code>.</li>
+  <li><strong>Checking only rows and columns.</strong> In Example 2 above, the clash between <code>(0, 0)</code> and <code>(2, 2)</code> is caught first by the box set. A 4×4 mini board in the walkthrough has a repeat that <em>only</em> a box set can see.</li>
+  <li><strong>Trying to solve the puzzle.</strong> The task asks only whether the digits already placed break a rule.</li>
+</ol>
+
+</div>
+<script>
+// ALGO-START
+const CODE = [
+  "from typing import List",
+  "from math import isqrt",
+  "from collections import defaultdict",
+  "",
+  "def is_valid_sudoku_sets(board: List[List[str]]) -> bool:",
+  "    n = len(board)",
+  "    b = isqrt(n)                                   # box width: 3 for a 9x9 board",
+  "    rows = defaultdict(set)                        # row index      -> digits seen in that row",
+  "    cols = defaultdict(set)                        # column index   -> digits seen in that column",
+  "    boxes = defaultdict(set)                       # (r//b, c//b)   -> digits seen in that box",
+  "    for r in range(n):",
+  "        for c in range(n):",
+  "            v = board[r][c]",
+  "            if v == \".\":                           # empty cells don't count",
+  "                continue",
+  "            box = (r // b, c // b)                 # which box this cell belongs to",
+  "            if v in rows[r] or v in cols[c] or v in boxes[box]:   # O(1) \"seen before?\" x3",
+  "                return False                       # a unit already holds v -> repeat",
+  "            rows[r].add(v)                         # record v AFTER the check,",
+  "            cols[c].add(v)                         # in all three units it belongs to",
+  "            boxes[box].add(v)",
+  "    return True"
+];
+
+function fromRows(rows){ return rows.map(r => r.split("")); }
+const EX1 = fromRows(["53..7....","6..195...",".98....6.","8...6...3","4..8.3..1","7...2...6",".6....28.","...419..5","....8..79"]);
+const EX2 = EX1.map(r => r.slice()); EX2[0][0] = "8";
+const MINI = fromRows(["1..4",".32.",".43.","2..3"]);
+
+// Simulate is_valid_sudoku_sets exactly, recording one step per event.
+function buildSteps(board, showEmpty){
+  const n = board.length, b = Math.round(Math.sqrt(n));
+  const rows = {}, cols = {}, boxes = {};              // defaultdict(set): created on first touch
+  const get = (d, k) => (d[k] || (d[k] = []));
+  const snap = () => ({rows: clone(rows), cols: clone(cols), boxes: clone(boxes)});
+  const clone = d => Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.slice()]));
+  const steps = [{kind: "start", lines: [6, 7, 8, 9, 10], n, b, state: snap()}];
+  let skipped = 0;
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++){
+    const v = board[r][c];
+    if (v === "."){
+      skipped++;
+      if (showEmpty) steps.push({kind: "skip", r, c, v, lines: [13, 14, 15], state: snap()});
+      continue;
+    }
+    const key = Math.floor(r / b) + "," + Math.floor(c / b);
+    const inRow = get(rows, r).includes(v);
+    const inCol = !inRow && get(cols, c).includes(v);                 // `or` short-circuits
+    const inBox = !inRow && !inCol && get(boxes, key).includes(v);
+    if (!inRow && !inCol) get(boxes, key);
+    const check = {kind: "check", r, c, v, key, inRow, inCol, inBox,
+                   asked: inRow ? 1 : inCol ? 2 : 3, skippedBefore: showEmpty ? 0 : skipped,
+                   lines: [13, 16, 17], state: snap()};
+    steps.push(check); skipped = 0;
+    if (inRow || inCol || inBox){
+      const unit = inRow ? "row" : inCol ? "column" : "box";
+      let clash = null;
+      for (let i = 0; i < r * n + c && !clash; i++){
+        const rr = Math.floor(i / n), cc = i % n;
+        if (board[rr][cc] !== v) continue;
+        const same = unit === "row" ? rr === r : unit === "column" ? cc === c
+                   : Math.floor(rr / b) === Math.floor(r / b) && Math.floor(cc / b) === Math.floor(c / b);
+        if (same) clash = [rr, cc];
+      }
+      steps.push({...check, kind: "fail", unit, clash, lines: [18], state: snap()});
+      return steps;
+    }
+    get(rows, r).push(v); get(cols, c).push(v); get(boxes, key).push(v);
+    steps.push({...check, kind: "record", lines: [19, 20, 21], state: snap()});
+  }
+  steps.push({kind: "done", lines: [22], skippedBefore: showEmpty ? 0 : skipped, state: snap()});
+  return steps;
+}
+// ALGO-END
+
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+const byNum = (a, b) => Number(a) - Number(b);
+
+function renderCode(el, hl){
+  el.innerHTML = CODE.map((t, i) =>
+    `<span class="ln${hl.includes(i + 1) ? " hl" : ""}"><i>${i + 1}</i>${esc(t)}</span>`).join("");
+}
+renderCode($("codeStatic"), []);
+
+function boardEl(host, n, cellFn, onTap){
+  const b = Math.round(Math.sqrt(n));
+  host.className = "board";
+  host.style.gridTemplateColumns = `repeat(${n}, auto)`;
+  host.innerHTML = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++){
+    const d = document.createElement("button");
+    d.type = "button";
+    const info = cellFn(r, c);
+    d.className = "gcell " + (info.cls || "") + ((c + 1) % b === 0 && c < n - 1 ? " bxr" : "") + ((r + 1) % b === 0 && r < n - 1 ? " bxb" : "");
+    d.textContent = info.text;
+    d.setAttribute("aria-label", `row ${r}, column ${c}: ${info.text === "." ? "empty" : info.text}`);
+    if (onTap) d.addEventListener("click", () => onTap(r, c));
+    host.appendChild(d);
+  }
+}
+
+/* section 2: index board */
+let idxSel = null;
+function drawIdx(){
+  boardEl($("idxBoard"), 9, (r, c) => ({
+    text: EX1[r][c],
+    cls: (EX1[r][c] === "." ? "empty " : "") + (idxSel ? (r === idxSel[0] && c === idxSel[1] ? "cur" : (r === idxSel[0] || c === idxSel[1]) ? "zone" : "") : "")
+  }), (r, c) => {
+    idxSel = [r, c];
+    const v = EX1[r][c];
+    $("idxOut").innerHTML = `Row <code>r = ${r}</code>, column <code>c = ${c}</code>. <code>board[${r}][${c}]</code> is <code>"${v}"</code>${v === "." ? " (empty)" : ""}. The tinted squares share its row or column.`;
+    drawIdx();
+  });
+}
+drawIdx();
+
+/* section 3: box board */
+let boxSel = null;
+function drawBox(){
+  boardEl($("boxBoard"), 9, (r, c) => {
+    let cls = EX1[r][c] === "." ? "empty " : "";
+    if (boxSel){
+      if (r === boxSel[0] && c === boxSel[1]) cls += "cur";
+      else if (Math.floor(r / 3) === Math.floor(boxSel[0] / 3) && Math.floor(c / 3) === Math.floor(boxSel[1] / 3)) cls += "zbox";
+    }
+    return {text: EX1[r][c], cls};
+  }, (r, c) => {
+    boxSel = [r, c];
+    const br = Math.floor(r / 3), bc = Math.floor(c / 3);
+    $("boxOut").innerHTML = `Square <code>(${r}, ${c})</code>: <code>${r} // 3 = ${br}</code> and <code>${c} // 3 = ${bc}</code>, so it is in box <code>(${br}, ${bc})</code>: band ${["top","middle","bottom"][br]}, stack ${["left","middle","right"][bc]}.`;
+    drawBox();
+  });
+}
+drawBox();
+
+/* section 4: set playground */
+let seen = [];
+function drawSet(){
+  $("setView").innerHTML = seen.length ? seen.slice().sort(byNum).map(d => `<span class="chip">"${d}"</span>`).join("") : `<span class="emptyset">{ } (empty)</span>`;
+}
+for (let d = 1; d <= 9; d++){
+  const bt = document.createElement("button");
+  bt.textContent = d;
+  bt.addEventListener("click", () => {
+    const v = String(d);
+    if (seen.includes(v)){
+      $("setOut").innerHTML = `<code>"${v}" in seen</code> → <span class="yes">True</span>. It is already stored: a <strong>repeat</strong>. The solution would <code>return False</code> here.`;
+    } else {
+      seen.push(v);
+      $("setOut").innerHTML = `<code>"${v}" in seen</code> → <span class="no">False</span>, not stored yet. So <code>seen.add("${v}")</code> records it.`;
+    }
+    drawSet();
+  });
+  $("setBtns").appendChild(bt);
+}
+$("setReset").addEventListener("click", () => { seen = []; drawSet(); $("setOut").textContent = "The set is empty again. Pick a digit."; });
+drawSet();
+
+/* section 8: main stepper */
+const EXAMPLES = [
+  {name: "Example 1 (valid)", board: EX1},
+  {name: "Example 2 (invalid)", board: EX2},
+  {name: "4×4 mini (box-only repeat)", board: MINI}
+];
+let board = EX1.map(r => r.slice()), exIdx = 0, steps = [], si = 0, timer = null;
+
+EXAMPLES.forEach((ex, i) => {
+  const bt = document.createElement("button");
+  bt.textContent = ex.name;
+  bt.addEventListener("click", () => { exIdx = i; board = ex.board.map(r => r.slice()); rebuild(); });
+  $("exBtns").appendChild(bt);
+});
+
+function rebuild(){
+  stop();
+  steps = buildSteps(board, $("showEmpty").checked);
+  si = 0;
+  [...$("exBtns").children].forEach((b, i) => b.classList.toggle("on", i === exIdx));
+  render();
+}
+
+function tapCell(r, c){
+  const n = board.length, cur = board[r][c];
+  const order = ["."].concat(Array.from({length: n}, (_, i) => String(i + 1)));
+  board[r][c] = order[(order.indexOf(cur) + 1) % order.length];
+  exIdx = -1;
+  rebuild();
+}
+
+const keyLabel = k => "(" + k.replace(",", ", ") + ")";
+const cellWord = (r, c) => `<code>(${r}, ${c})</code>`;
+
+function captionFor(s){
+  const skipNote = s.skippedBefore ? ` (The scan first skipped ${s.skippedBefore} empty square${s.skippedBefore > 1 ? "s" : ""}.)` : "";
+  switch (s.kind){
+    case "start": return `Set-up. The board is ${s.n}×${s.n}, so <code>n = ${s.n}</code> and the box width is <code>b = isqrt(${s.n}) = ${s.b}</code>. The three dictionaries start empty. Press <strong>Next</strong> to start reading squares.`;
+    case "skip": return `Square ${cellWord(s.r, s.c)} is <code>"."</code>, an empty square. <code>continue</code> moves straight on to the next square.`;
+    case "check": {
+      const parts = [`<code>"${s.v}" in rows[${s.r}]</code> → ${s.inRow ? '<span class="yes">True</span>' : '<span class="no">False</span>'}`];
+      if (s.asked >= 2) parts.push(`<code>"${s.v}" in cols[${s.c}]</code> → ${s.inCol ? '<span class="yes">True</span>' : '<span class="no">False</span>'}`);
+      if (s.asked >= 3) parts.push(`<code>"${s.v}" in boxes[${keyLabel(s.key)}]</code> → ${s.inBox ? '<span class="yes">True</span>' : '<span class="no">False</span>'}`);
+      const stopNote = s.asked < 3 ? " Python stopped asking after the first True." : "";
+      return `Square ${cellWord(s.r, s.c)} holds <code>"${s.v}"</code>; its box is <code>(${s.r} // ${Math.round(Math.sqrt(board.length))}, ${s.c} // ${Math.round(Math.sqrt(board.length))}) = ${keyLabel(s.key)}</code>.${skipNote}<br>Check: ${parts.join(", ")}.${stopNote}`;
+    }
+    case "record": return `None of the three sets had <code>"${s.v}"</code>, so it isn't a repeat. Record it: <code>rows[${s.r}]</code>, <code>cols[${s.c}]</code> and <code>boxes[${keyLabel(s.key)}]</code> now all contain <code>"${s.v}"</code>.`;
+    case "fail": return `<strong>Repeat found.</strong> <code>"${s.v}"</code> is already in this square's ${s.unit} set, because square ${cellWord(s.clash[0], s.clash[1])} earlier in the same ${s.unit} also holds <code>"${s.v}"</code>. <code>return False</code>: the board is <strong>invalid</strong>, and the remaining squares are never read.`;
+    case "done": return `Every square has been read and no check came back True.${skipNote} <code>return True</code>: the board is <strong>valid</strong>.`;
+  }
+}
+
+function render(){
+  const s = steps[si], n = board.length, b = Math.round(Math.sqrt(n));
+  const has = s.r !== undefined;
+  const pos = s.kind === "done" ? n * n : has ? s.r * n + s.c : -1;
+  boardEl($("mainBoard"), n, (r, c) => {
+    const v = board[r][c];
+    let cls = v === "." ? "empty " : "";
+    if (has && r === s.r && c === s.c) cls += s.kind === "fail" ? "bad" : "cur";
+    else if (s.kind === "fail" && s.clash && r === s.clash[0] && c === s.clash[1]) cls += "bad";
+    else if (has && s.kind !== "skip" && Math.floor(r / b) === Math.floor(s.r / b) && Math.floor(c / b) === Math.floor(s.c / b)) cls += "zbox";
+    else if (has && (r === s.r || c === s.c)) cls += "zone";
+    else if (v !== "." && r * n + c < pos) cls += "done";
+    return {text: v, cls};
+  }, tapCell);
+
+  renderCode($("codeLive"), s.lines);
+  $("vars").innerHTML = has
+    ? `<span>r = ${s.r}</span><span>c = ${s.c}</span><span>v = "${s.v}"</span>${s.key ? `<span>box = ${keyLabel(s.key)}</span>` : ""}`
+    : `<span>n = ${n}</span><span>b = ${b}</span>`;
+
+  const cap = $("caption");
+  cap.className = "caption" + (s.kind === "fail" ? " fail" : s.kind === "done" ? " win" : "");
+  cap.innerHTML = captionFor(s);
+  $("counter").textContent = `step ${si + 1} of ${steps.length}`;
+  $("bPrev").disabled = $("bReset").disabled = si === 0;
+  $("bNext").disabled = $("bEnd").disabled = si === steps.length - 1;
+  $("bPlay").textContent = timer ? "⏸ Pause" : "▶ Play";
+
+  // memory panel
+  const st = s.state, isCheck = s.kind === "check" || s.kind === "fail";
+  const unitRow = (label, set, active, probe) => {
+    let chips = set ? set.slice().sort(byNum).map(d => {
+      let cls = "chip";
+      if (probe && d === s.v) cls += " probe-hit";
+      if (s.kind === "record" && active && d === s.v) cls += " new";
+      return `<span class="${cls}">${d}</span>`;
+    }).join("") : "";
+    if (probe && !set?.includes(s.v)) chips += `<span class="chip probe-miss">${s.v}?</span>`;
+    if (!chips) chips = set ? `<span class="emptyset">{ }</span>` : `<span class="emptyset">not created yet</span>`;
+    return `<div class="unit${active ? " active" : ""}"><span class="k">${label}</span><span class="chips">${chips}</span></div>`;
+  };
+  const asked = s.asked || 0;
+  let html = `<div class="memcol"><h4>rows</h4>`;
+  for (let r = 0; r < n; r++) html += unitRow(`rows[${r}]`, st.rows[r], has && s.kind !== "skip" && r === s.r, isCheck && r === s.r && asked >= 1);
+  html += `</div><div class="memcol"><h4>cols</h4>`;
+  for (let c = 0; c < n; c++) html += unitRow(`cols[${c}]`, st.cols[c], has && s.kind !== "skip" && c === s.c, isCheck && c === s.c && asked >= 2);
+  html += `</div><div class="memcol"><h4>boxes</h4>`;
+  for (let br = 0; br < b; br++) for (let bc = 0; bc < b; bc++){
+    const k = br + "," + bc;
+    html += unitRow(`boxes[${keyLabel(k)}]`, st.boxes[k], s.key === k && s.kind !== "skip", isCheck && s.key === k && asked >= 3);
+  }
+  $("mem").innerHTML = html + `</div>`;
+
+  // trace table
+  const yn = (val, askedIt) => askedIt ? (val ? '<span class="yes">yes</span>' : '<span class="no">no</span>') : '<span class="muted">not asked</span>';
+  let rowsHtml = "", k = 0;
+  for (let i = 1; i <= si; i++){
+    const t = steps[i];
+    if (t.kind !== "record" && t.kind !== "fail") continue;
+    k++;
+    rowsHtml += `<tr><td>${k}</td><td>(${t.r}, ${t.c})</td><td>"${t.v}"</td><td>${keyLabel(t.key)}</td><td>${yn(t.inRow, true)}</td><td>${yn(t.inCol, t.asked >= 2)}</td><td>${yn(t.inBox, t.asked >= 3)}</td><td>${t.kind === "fail" ? "<strong>return False</strong>" : "record in 3 sets"}</td></tr>`;
+  }
+  $("trace").innerHTML = `<tr><th>#</th><th>square</th><th>v</th><th>box</th><th>in row set?</th><th>in col set?</th><th>in box set?</th><th>action</th></tr>` +
+    (rowsHtml || `<tr><td colspan="8" class="muted">No digit recorded yet.</td></tr>`);
+  const last = $("trace").rows[$("trace").rows.length - 1];
+  if (rowsHtml && last) last.className = "last";
+}
+
+function go(i){ si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function stop(){ if (timer){ clearInterval(timer); timer = null; } }
+function play(){
+  if (timer){ stop(); render(); return; }
+  if (si === steps.length - 1) si = 0;
+  timer = setInterval(() => { if (si >= steps.length - 1){ stop(); render(); } else go(si + 1); }, Number($("speed").value));
+  render();
+}
+$("bNext").addEventListener("click", () => { stop(); go(si + 1); });
+$("bPrev").addEventListener("click", () => { stop(); go(si - 1); });
+$("bReset").addEventListener("click", () => { stop(); go(0); });
+$("bEnd").addEventListener("click", () => { stop(); go(steps.length - 1); });
+$("bPlay").addEventListener("click", play);
+$("speed").addEventListener("input", () => { if (timer){ stop(); play(); } });
+$("showEmpty").addEventListener("change", rebuild);
+document.addEventListener("keydown", e => {
+  if (e.target.closest("input")) return;
+  const rect = $("mainBoard").getBoundingClientRect();
+  if (rect.bottom < 0 || rect.top > innerHeight) return;            // only when the walkthrough is on screen
+  if (e.key === "ArrowRight"){ stop(); go(si + 1); e.preventDefault(); }
+  else if (e.key === "ArrowLeft"){ stop(); go(si - 1); e.preventDefault(); }
+  else if (e.key === " "){ play(); e.preventDefault(); }
+  else if (e.key === "Home"){ stop(); go(0); }
+  else if (e.key === "End"){ stop(); go(steps.length - 1); }
+});
+rebuild();
+</script>
+</body></html>
